@@ -15,9 +15,10 @@ The overhaul is built: manual-only assignments with Blackboard sync removed (ADR
 ```bash
 npm run dev              # Next.js dev server (Turbopack)
 npm run build             # production build (also runs tsc)
-npx tsc --noEmit           # typecheck only
+npm run typecheck          # tsc --noEmit
 npm run lint               # eslint
-npm run test                # vitest run (all tests)
+npm run test                # vitest run (all tests, needs a database - see below)
+npm run test:unit            # vitest run, excluding live-database tests (what CI runs; no database needed)
 npx vitest run path/to/file.test.ts   # single test file
 ```
 
@@ -34,7 +35,7 @@ This local server **cannot create a shadow database**, so `prisma migrate dev` f
 
 Killing background Node processes (e.g. `taskkill //IM node.exe //F`) also kills this dev Postgres — restart it before testing again.
 
-Roughly a quarter of the test files are live-database tests (they import `prisma`; under `src/lib/{assignments,courses,grades,mail,profile,push,reminders}/`). They need `DATABASE_URL` pointing at a database with every migration applied (`npx prisma migrate deploy`), use fixed test user ids and delete their own rows, and `vitest.config.ts` runs files serially because the dev server can't serve concurrent connections. Run them against a scratch database (e.g. a separate named instance, `npx prisma dev -n <name> -d`, with `DATABASE_URL` set in the shell; dotenv doesn't override an existing variable), never one holding real data: the reminder tick test also queries every user with Reminders on.
+Roughly a quarter of the test files are live-database tests (they import `prisma`; under `src/lib/{accounts,assignments,courses,grades,mail,profile,push,reminders}/`), named `*.integration.test.ts` so `npm run test:unit` (and CI) can exclude them. They need `DATABASE_URL` pointing at a database with every migration applied (`npx prisma migrate deploy`), use fixed test user ids and delete their own rows, and `vitest.config.ts` runs files serially because the dev server can't serve concurrent connections. Run them against a scratch database (e.g. a separate named instance, `npx prisma dev -n <name> -d`, with `DATABASE_URL` set in the shell; dotenv doesn't override an existing variable), never one holding real data: the reminder tick test also queries every user with Reminders on.
 
 ## Architecture
 
@@ -48,6 +49,14 @@ Roughly a quarter of the test files are live-database tests (they import `prisma
 ### Migrations
 
 SQL files in `prisma/migrations/`, written by hand or derived from the schema (no `migrate dev` locally, see above) and checked with `prisma migrate deploy` against a scratch database. The `migrate` compose service runs `prisma migrate deploy` on every `docker compose up`, and `app` and `worker` wait for it, so a new migration reaches production the moment the stack is rebuilt. Never edit a migration that has shipped. Prefer additive migrations (new nullable column or defaulted column, new table); a destructive one (like `20261026000000_assignment_model`, which converts and drops the old `CalendarEvent` data) must tell the operator to back up first and ship a doc in `docs/deployment/` (see `assignment-migration.md`).
+
+### Owner accounts (`cli/account.ts`, `src/lib/accounts/`)
+
+Credentials (`User.username`, `passwordHash`, `sessionVersion`, `disabled`) are set only by the `cli/account.ts` CLI tool, run directly with `tsx` (`npx tsx cli/account.ts user:create <username>`, plus `user:set-password` / `user:disable` / `user:enable`) — never over HTTP. It is deliberately not imported by any Next.js page, server action, or route handler; the actual username/password login flow (reading these fields to authenticate) is a separate, later ticket. No subcommand takes a password as an argument; each prompts for it interactively without echoing to the terminal. Passwords are hashed with Argon2id via `@node-rs/argon2` (`src/lib/accounts/password.ts`), sized for a 512MB memory budget. `user:create`'s first-ever run bootstraps the existing single User row (`src/lib/accounts/store.ts`'s `bootstrapOwner`, which refuses to run again once any user has credentials); later runs insert a genuinely new row (`createAccount`). `setPassword`/`disableAccount`/`enableAccount` each increment `sessionVersion`, for invalidating existing sessions once that's wired up.
+
+### Database role (`prisma/migrations/20261204000000_app_runtime_role`)
+
+A least-privilege `app_runtime` Postgres role (`LOGIN`, no superuser/createdb/createrole/bypassrls, no password in the migration) can `SELECT/INSERT/UPDATE/DELETE` on every table and `USAGE/SELECT` on every sequence, including ones created by later migrations (via `ALTER DEFAULT PRIVILEGES FOR ROLE CURRENT_USER`, where `CURRENT_USER` is whichever role runs `prisma migrate deploy`). It owns nothing — ownership stays with the migration role. Nothing yet connects as this role; `DATABASE_URL` for the app/worker is switched to it in a later ticket.
 
 ### Auth (`src/lib/auth.ts`)
 
@@ -92,13 +101,17 @@ A separate long-running process (not part of the Next.js app). It runs exactly t
 - **Service worker:** `public/sw.js` is a static classic script served as-is at `/sw.js` (not bundled), registered by `ServiceWorkerRegister` in production builds only. It is deliberately online-only: it precaches `/offline.html` and serves it for a navigation that fails outright or gets a 502/503/504 from the proxy (Tailscale off, app down), and caches nothing else. If `public/offline.html` changes, bump `OFFLINE_CACHE` in `sw.js`. It also handles `push` (always shows a notification, because iOS revokes permission for a worker that doesn't) and `notificationclick` (opens or focuses `/assignments`, same-origin paths only). Its pure helpers are exported through a guarded `module.exports` so `src/lib/pwa/service-worker.test.ts` can test them. `next.config.ts` serves `/sw.js` with no-cache headers and a strict CSP, and `/offline.html` with no-cache.
 - **Push:** `src/lib/push/`. `vapid.ts` reads `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` from the runtime environment (never `NEXT_PUBLIC_*`; the Settings page hands the public key to the client as a prop; the subject falls back to an https `AUTH_URL`). `sendPushToUser` (`send.ts`) pushes to every enabled device, deletes subscriptions the push service reports gone (404/410), and never throws for delivery problems. `payload.ts` builds the deliberately generic, count-only text so no assignment titles pass through Apple's relay. Each device is one `PushSubscription` row, created by the "Enable reminders on this device" button; `User.remindersEnabled` is the separate overall switch. The VAPID pair must be generated once and kept stable, or every registered device silently stops receiving pushes. Server actions: `src/server-actions/push-actions.ts`. Setup and the manual checks are in `docs/deployment/push-notifications.md`.
 
-### Docker (`docker/Dockerfile`, `docker-compose.yml`)
+### Docker (`Dockerfile`, `docker-compose.yml`)
 
-Two build targets, three logical uses:
-- `runner` — the `app` service. Next's `output: "standalone"` traces and bundles first-party `src/` code (including the generated Prisma client) directly into `.next/server` chunks, so **no manual copying of `src/generated/prisma` into the image is needed** — verified by running the standalone server directly. `public/` (including `sw.js`, `offline.html` and the icons) is copied next to `server.js`.
+The Dockerfile lives at the repository root (not `docker/`) because the shared CI pipeline (see CI below) builds and Trivy-scans it with a plain `docker build .`. Base image is `node:24-alpine` in every stage. Two build targets, three logical uses:
+- `runner` — the `app` service. Next's `output: "standalone"` traces and bundles first-party `src/` code (including the generated Prisma client) directly into `.next/server` chunks, so **no manual copying of `src/generated/prisma` into the image is needed** — verified by running the standalone server directly. `public/` (including `sw.js`, `offline.html` and the icons) is copied next to `server.js`, all `--chown=node:node`. It runs as the base image's built-in non-root `node` user (`USER node`) and sets `ENV HOSTNAME=0.0.0.0`, overriding Docker's auto-set `HOSTNAME` (the container id), which Next's standalone `server.js` would otherwise bind to literally instead of all interfaces — breaking any same-container `127.0.0.1` health check. A `HEALTHCHECK` hits `/api/health` with Node's built-in `fetch` (no extra OS packages); `docker-compose.yml` adds the same check for the `app` service.
 - `builder` — has full `node_modules` + source, reused as-is for both the one-shot `migrate` service (`npx prisma migrate deploy`) and the long-running `worker` service (`npx tsx worker/index.ts`), just with different `command:` overrides in compose. There's no separate `Dockerfile.worker`.
 
 Postgres is **not** a compose service: all three services join the external `database-network` and use `DATABASE_URL` from `.env`, pointing at a Postgres container that runs separately. Compose passes the Entra credentials, `AUTH_SECRET`/`AUTH_URL` and the VAPID variables to `app`, and a subset to `worker` (see Worker). A new env var read by the code must be added to the relevant service in `docker-compose.yml` as well as to `.env.example`.
+
+### CI (`.github/workflows/ci.yml`)
+
+Calls a shared reusable workflow (`bennettsteg/ci-templates`) that runs this repo's `test-command` (install, `prisma generate`, lint, typecheck, `test:unit`, build — failing fast on the first failure), then builds the root `Dockerfile` and Trivy-scans it (fails on HIGH/CRITICAL), pushing to `ghcr.io` on `main`. `npm run test:unit` excludes the live-database tests (suffixed `*.integration.test.ts`; see Commands above) since CI has no database — `npm test` still runs everything locally. `/api/health` returns a bare `ok` as plain text (not JSON) so both the Dockerfile's `HEALTHCHECK` and compose's can check it without parsing anything.
 
 ### Server Actions vs. Route Handlers
 

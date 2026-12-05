@@ -21,6 +21,15 @@ model User {
   emailVerified DateTime?
   image         String?
 
+  // Owner credentials (issue #20). Set only by `cli/account.ts`'s subcommands, never over
+  // HTTP. `username`/`passwordHash` are both null until the CLI's bootstrap case runs.
+  // `sessionVersion` is bumped by set-password/disable/enable so existing sessions can be
+  // invalidated; `disabled` blocks login without deleting the account's data.
+  username       String?  @unique
+  passwordHash   String?
+  sessionVersion Int      @default(0)
+  disabled       Boolean  @default(false)
+
   // Profile and reminder preferences (Settings). The email above is the connected Microsoft
   // account's and is read-only in the app.
   program          String?
