@@ -38,7 +38,7 @@ export function describeDeviceSupport(facts: DeviceFacts): DeviceSupport {
     return {
       status: "insecure",
       message:
-        "Reminders need the secure HTTPS address of StudyDesk (the tailnet address), not plain http.",
+        "Reminders need the secure HTTPS address of StudyDesk, not plain http.",
     };
   }
   // iPhone and iPad only expose push to an installed Home Screen app, so a Safari tab lacks the

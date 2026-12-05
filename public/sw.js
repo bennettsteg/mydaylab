@@ -3,7 +3,7 @@
  *
  * Scope is deliberately tiny: the app is online-only. This worker caches exactly one thing
  * (the static offline page) and uses it when a page navigation can't reach the server, for
- * example when Tailscale is off. It never caches API/page data and never queues edits.
+ * example when the device is offline. It never caches API/page data and never queues edits.
  *
  * This is a classic script served as-is from /sw.js (see next.config.ts for its headers).
  * Layout:
@@ -18,7 +18,7 @@
 // ---------------------------------------------------------------------------------------
 
 /** Bump the suffix when public/offline.html changes so old copies are evicted on activate. */
-const OFFLINE_CACHE = "studydesk-offline-v1";
+const OFFLINE_CACHE = "studydesk-offline-v2";
 const OFFLINE_CACHE_PREFIX = "studydesk-offline-";
 const OFFLINE_URL = "/offline.html";
 
@@ -29,7 +29,7 @@ function shouldHandleFetch(request) {
 
 /**
  * The offline page replaces a response when the network request failed outright, or when the
- * reverse proxy (tailscale serve) answers 502/503/504 because the app container is down.
+ * tunnel in front of the app answers 502/503/504 because the app container is down.
  */
 function shouldServeOfflineFallback(outcome) {
   if (outcome.networkError) return true;
@@ -141,7 +141,7 @@ if (typeof ServiceWorkerGlobalScope !== "undefined" && self instanceof ServiceWo
     const cached = await caches.match(OFFLINE_URL, { cacheName: OFFLINE_CACHE });
     return (
       cached ||
-      new Response("Can't reach StudyDesk. Is Tailscale on?", {
+      new Response("Can't reach StudyDesk. Check your connection.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       })

@@ -1,90 +1,207 @@
-# What `app` and `worker` (and so the account CLI, run in a `worker` container) connect with: the
-# least-privilege app_runtime role, which can read and write rows but not change the schema.
-x-app-database-url: &app-database-url postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?APP_RUNTIME_PASSWORD missing}@${POSTGRES_HOST:?POSTGRES_HOST missing}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
+# The production stack. Deploying and operating it: docs/deployment/production.md.
+#
+# It needs no checkout on the server: this file and a .env next to it. Nothing publishes a port.
+# The app is reached only through the host's separately run Cloudflare tunnel, over the external
+# `web` network, as http://studydesk:3000 (ADR-0004).
+name: studydesk
+
+# One image for the app, the worker, the migrations and the account CLI. The tag is a commit SHA
+# that CI published; it changes only when you edit STUDYDESK_IMAGE_TAG.
+x-app-image: &app-image ghcr.io/bennettsteg/student-dashboard-app:${STUDYDESK_IMAGE_TAG:?STUDYDESK_IMAGE_TAG missing}
+x-postgres-image: &postgres-image postgres:17.12-alpine
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+# What `studydesk` and `worker` (and so the account CLI, run in a `worker` container) connect
+# with: the least-privilege app_runtime role, which can read and write rows but not change the
+# schema. `studydesk-db` is deliberately not a generic name: the app is also on `web`, where
+# another project's `db` would be resolvable.
+x-app-database-url: &app-database-url postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?APP_RUNTIME_PASSWORD missing}@studydesk-db:5432/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
+
+x-prepared-database: &prepared-database
+  studydesk-db:
+    condition: service_healthy
+  migrate:
+    condition: service_completed_successfully
+  role-password:
+    condition: service_completed_successfully
 
 services:
+  studydesk-db:
+    <<: *hardening
+    image: *postgres-image
+    command: ["postgres", "-c", "max_connections=20", "-c", "shared_buffers=128MB"]
+    restart: unless-stopped
+    # The official entrypoint starts as root and drops to the postgres user itself. After
+    # cap_drop that takes exactly these: change user and group, and (on a restart) look into the
+    # data directory that only postgres can read.
+    cap_add: [SETUID, SETGID, DAC_READ_SEARCH]
+    environment:
+      # Applied only when the data volume is empty. Changing them later changes nothing.
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER missing}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB missing}
+    volumes:
+      - studydesk-db-data:/var/lib/postgresql/data
+    tmpfs:
+      # Owned by the postgres user (uid 70), so the entrypoint doesn't need CHOWN.
+      - /var/run/postgresql:size=1m,uid=70,gid=70,mode=0775
+      - /tmp:size=16m
+    healthcheck:
+      # Over TCP: the temporary server of a first initialisation only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 5
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    networks: [internal]
+
+  # One-shot, on every `up`.
   migrate:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: builder
-    command: ["npx", "prisma", "migrate", "deploy"]
+    <<: *hardening
+    image: *app-image
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    restart: "no"
     environment:
       # The privileged connection: it owns the tables. No long-running service gets it.
-      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER missing}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}@${POSTGRES_HOST:?POSTGRES_HOST missing}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
-    networks:
-      - database-network
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER missing}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}@studydesk-db:5432/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
+    healthcheck:
+      disable: true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 100
+    networks: [internal]
+    depends_on:
+      studydesk-db:
+        condition: service_healthy
 
-  # One-shot, on every `up`: gives app_runtime the password in APP_RUNTIME_PASSWORD.
+  # One-shot, on every `up`: gives app_runtime the password in APP_RUNTIME_PASSWORD, so changing
+  # it there rotates it. The script is inline so the server needs no other file. `$$` is a
+  # literal `$` for the shell. The password must never be a command-line argument or appear in
+  # any output or log.
   role-password:
-    image: postgres:17-alpine
-    command: ["sh", "/set-app-runtime-password.sh"]
+    <<: *hardening
+    image: *postgres-image
+    user: postgres
+    restart: "no"
     environment:
-      PGHOST: ${POSTGRES_HOST:?POSTGRES_HOST missing}
-      PGPORT: ${POSTGRES_PORT:-5432}
+      PGHOST: studydesk-db
       PGDATABASE: ${POSTGRES_DB:?POSTGRES_DB missing}
       PGUSER: ${POSTGRES_USER:?POSTGRES_USER missing}
       PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}
       APP_RUNTIME_PASSWORD: ${APP_RUNTIME_PASSWORD:?APP_RUNTIME_PASSWORD missing}
-    volumes:
-      - ./db/set-app-runtime-password.sh:/set-app-runtime-password.sh:ro
-    networks:
-      - database-network
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+
+        # studydesk and worker embed the password in a connection string as it is.
+        case "$$APP_RUNTIME_PASSWORD" in
+          *[!A-Za-z0-9._~-]*)
+            echo "APP_RUNTIME_PASSWORD must be URL-safe (A-Z a-z 0-9 . _ ~ -). Generate one with: openssl rand -hex 32" >&2
+            exit 1
+            ;;
+        esac
+
+        psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
+        \set VERBOSITY terse
+        -- Fails here, before the password has been sent, if this user may not alter the role.
+        ALTER ROLE app_runtime LOGIN;
+        -- Keep the statement that carries the password out of the server's log, whatever the
+        -- server is configured to log. Only a superuser may change these.
+        SELECT current_setting('is_superuser') AS is_superuser \gset
+        \if :is_superuser
+          SET log_statement = 'none';
+          SET log_min_error_statement = 'panic';
+          SET log_min_duration_statement = -1;
+          SET log_min_duration_sample = -1;
+          SET log_transaction_sample_rate = 0;
+        \endif
+        \getenv app_runtime_password APP_RUNTIME_PASSWORD
+        ALTER ROLE app_runtime PASSWORD :'app_runtime_password';
+        SQL
+
+        echo "app_runtime password set."
+    # The image declares its data directory as a volume. Without this, Docker would give this
+    # container a writable one on disk.
+    tmpfs:
+      - /var/lib/postgresql/data:size=1m
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 100
+    networks: [internal]
     depends_on:
+      studydesk-db:
+        condition: service_healthy
       migrate:
         condition: service_completed_successfully
 
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: runner
+  studydesk:
+    <<: *hardening
+    image: *app-image
     restart: unless-stopped
-    ports:
-      # Loopback only: the app must not be reachable on the LAN or the internet. Host-installed
-      # Tailscale exposes it to the tailnet over HTTPS via `tailscale serve` (ADR-0003) - see
-      # docs/deployment/tailnet-https.md.
-      - "127.0.0.1:3000:3000"
     environment:
       DATABASE_URL: *app-database-url
       # Encrypts the session cookie; changing it signs every session out.
-      AUTH_SECRET: ${AUTH_SECRET}
-      AUTH_URL: ${AUTH_URL}
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET missing}
+      # The public https address the tunnel serves the app at.
+      AUTH_URL: ${AUTH_URL:?AUTH_URL missing}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY missing}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY missing}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-    networks:
-      - database-network
-    depends_on:
-      role-password:
-        condition: service_completed_successfully
+    tmpfs:
+      # Next's cache, the only thing the app writes. tmpfs counts against mem_limit.
+      - /app/.next/cache:size=64m,uid=1000,gid=1000
     healthcheck:
       test: ["CMD", "node", "--eval", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 3s
-      start_period: 10s
+      start_period: 30s
+      start_interval: 2s
       retries: 3
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    # `web` is shared with the tunnel (and whatever else is on it); no other service joins it.
+    networks: [web, internal]
+    depends_on: *prepared-database
 
+  # Run exactly one. Also where the account CLI runs (docs/deployment/accounts.md).
   worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: builder
-    command: ["npx", "tsx", "worker/index.ts"]
+    <<: *hardening
+    image: *app-image
+    command: ["node", "--import", "tsx", "worker/index.ts"]
     restart: unless-stopped
     environment:
       DATABASE_URL: *app-database-url
       # The worker sends the daily Reminder push, so it needs the same VAPID keys as the app.
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY missing}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY missing}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-      AUTH_URL: ${AUTH_URL:-}
-    networks:
-      - database-network
-    depends_on:
-      role-password:
-        condition: service_completed_successfully
+      AUTH_URL: ${AUTH_URL:?AUTH_URL missing}
+    healthcheck:
+      disable: true
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+    # `internal` has no route out. `egress` is how Reminders reach the push services; nothing
+    # else is on it.
+    networks: [internal, egress]
+    depends_on: *prepared-database
 
 networks:
-  database-network:
-    external: true
+  web:
+    external: true # shared with the tunnel; created once on the host: docker network create web
+  internal:
+    internal: true
+  egress: {}
+
+volumes:
+  studydesk-db-data:

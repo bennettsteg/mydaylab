@@ -11,7 +11,7 @@ This page is only needed when upgrading an install that had the feature. On a ne
 
 ## 1. Take a full database dump, immediately before applying
 
-The `migrate` service applies pending migrations on every `docker compose up`, so do this **before** pulling the new code. Stop the app and the worker first, so nothing is written between the dump and the migration:
+The `migrate` service applies pending migrations on every `docker compose up`, so do this **before** the new release first touches the data. Stop the old app and worker, so nothing is written between the dump and the migration. In the old install's folder:
 
 ```bash
 docker compose stop app worker
@@ -19,27 +19,27 @@ docker exec -i <postgres-container> sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POST
 ls -lh studydesk-before-data-purge.dump   # must not be empty
 ```
 
-`<postgres-container>` is your Postgres container's name (`docker ps`).
+`<postgres-container>` is the old install's Postgres container (`docker ps`). If the data is already in the production stack, dump it as in "Deploying a new release" in [production.md](production.md) instead.
 
 **The dump contains the tokens and emails the migration is about to delete.** Keep it somewhere private, and delete it once you are sure you won't need to roll back.
 
 ## 2. Deploy
 
+Deploy the production stack on that data ([production.md](production.md); to import the dump into its new database, "Restoring onto a new database" in [database-roles.md](database-roles.md)). The migration runs as part of `docker compose up -d`:
+
 ```bash
-git pull
-docker compose up -d --build
 docker compose logs migrate   # expect "All migrations have been successfully applied."
 ```
 
 Check that both tables are empty (both counts must be 0):
 
 ```bash
-docker exec -i <postgres-container> sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
+docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
 ```
 
 Then:
 
-- Remove `AUTH_MICROSOFT_ENTRA_ID_ID` and `AUTH_MICROSOFT_ENTRA_ID_SECRET` from the server's `.env`. Nothing reads them.
+- Remove `AUTH_MICROSOFT_ENTRA_ID_ID` and `AUTH_MICROSOFT_ENTRA_ID_SECRET` from any `.env` that still has them. Nothing reads them.
 - If you have no username and password yet, create them ([accounts.md](accounts.md)). On a database with several users, the first `user:create` goes to the one with the most Courses.
 - A browser that was signed in with Microsoft is not signed in any more. Until you sign in again or clear its cookies, the app log shows `JWTSessionError` for its old cookie.
 
@@ -62,13 +62,6 @@ If you ever restore a backup from before the purge on the current code, the rows
 
 ## Rolling back
 
-Stop the stack, restore the dump from step 1 and go back to the previous version of the code:
-
-```bash
-docker compose down
-git checkout <previous-commit>
-docker exec -i <postgres-container> sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < studydesk-before-data-purge.dump
-docker compose up -d --build
-```
+The new stack has its own database, so the old install's data is untouched: to go back to it, stop the new stack (`docker compose stop`) and start the old one again. If you purged a database in place, restore the dump into a fresh database and run the previous release ([production.md](production.md), "Rolling back").
 
 Restoring does not undo step 3: after deleting the app registration or its secret, the restored tokens no longer work.

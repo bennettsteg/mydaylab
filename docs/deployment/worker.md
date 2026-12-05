@@ -8,7 +8,7 @@ Do not scale the `worker` service (`docker compose up --scale worker=2`) and do 
 
 ## How the daily Reminders work
 
-- A tick every 5 minutes (and one at startup) looks at each user who has Reminders switched on. It reads only the local database: no external call apart from the push itself.
+- A tick every 5 minutes (and one at startup) looks at each user who has Reminders switched on. It reads only the database: no external call apart from the push itself.
 - There are two Reminders, evaluated independently against the same rule: a **Morning Reminder** (default 08:00) and a **Last-chance Reminder** (default 23:30), a final nudge late in the day. Each is due when the overall Reminders switch is on, the local time in your timezone has reached *that Reminder's own* time, *that* Reminder hasn't been sent for today's local date, and at least one Assignment is due today (same local calendar date, including one whose time has already passed today). There is no ordering enforced between the two times, and either can fire on its own schedule — both can fire the same day.
 - Each sends one push per enabled device, with only a count and no titles — the Morning Reminder says "2 assignments due today", the Last-chance Reminder says "Last chance: 2 assignments due today". Tapping it opens Assignments. See [push-notifications.md](push-notifications.md) for devices and VAPID keys.
 - Afterwards the local date is stored (per user, per Reminder, in the database), so later ticks and a worker restart never send a second instance of either Reminder that day. "At or after the reminder time" means a worker that was down at 08:00 and starts at 08:40 still sends the Morning Reminder that morning, and a reminder time that a daylight-saving jump skips fires right after the jump.
@@ -22,6 +22,6 @@ Do not scale the `worker` service (`docker compose up --scale worker=2`) and do 
 
 ## Environment
 
-The worker needs `DATABASE_URL` (in compose, built for the least-privilege `app_runtime` user: [database-roles.md](database-roles.md)), plus `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to send Reminders (`AUTH_URL` is only the VAPID subject fallback). `docker-compose.yml` passes all of them. The timezone, the two reminder times and the on/off switch are Settings, stored in the database, not environment variables.
+The worker needs `DATABASE_URL` (in compose, built for the least-privilege `app_runtime` user: [database-roles.md](database-roles.md)), plus `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to send Reminders (`AUTH_URL` is only the VAPID subject fallback). `docker-compose.yml` passes all of them. The worker is on the `internal` network (the database) and on `egress`, its only way out, which it needs to reach the push services; nothing else is on `egress`. The timezone, the two reminder times and the on/off switch are Settings, stored in the database, not environment variables.
 
 The `ReminderState` table (the stored last-sent dates, one per Reminder) comes from `prisma migrate deploy`, which the `migrate` service runs before the worker starts.

@@ -2,7 +2,7 @@
 
 StudyDesk sends Reminders with Web Push, from your own server, to the devices you enable in Settings. This page covers the one-time server setup and enabling a device. This covers the delivery plumbing and the Settings test push; when the daily Reminders (a Morning Reminder and a Last-chance Reminder) are sent is described in [worker.md](worker.md).
 
-Push needs the HTTPS tailnet address from [tailnet-https.md](tailnet-https.md) and, on iPhone, the installed app from [install-pwa.md](install-pwa.md).
+Push needs the app's HTTPS address ([production.md](production.md)) and, on iPhone, the installed app from [install-pwa.md](install-pwa.md).
 
 ## 1. Generate the VAPID keys (once)
 
@@ -11,10 +11,10 @@ VAPID keys identify your server to the push services (Apple, Google, Microsoft, 
 ```bash
 npx web-push generate-vapid-keys
 # on the server, without a local checkout:
-docker compose run --rm worker npx web-push generate-vapid-keys
+docker run --rm --network none ghcr.io/bennettsteg/student-dashboard-app:<sha> node_modules/.bin/web-push generate-vapid-keys
 ```
 
-Put the output in the `.env` next to `docker-compose.yml` (never commit it):
+Put the output in the `.env` next to `docker-compose.yml` (never commit it). The production stack won't start without both keys; the private key is a secret:
 
 ```
 VAPID_PUBLIC_KEY="<public key>"
@@ -26,13 +26,13 @@ VAPID_SUBJECT="mailto:you@example.com"
 - The keys are plain server environment variables, read when a page or push is served. They are not `NEXT_PUBLIC_*` and nothing is baked into the image at build time; the public key reaches the browser through the Settings page.
 - Back the keys up with the rest of your `.env`.
 
-Both the `app` service (Settings, test push) and the `worker` service (daily digest) receive them from `docker-compose.yml`. Restart after changing `.env`:
+Both the `studydesk` service (Settings, test push) and the `worker` service (daily digest) receive them from `docker-compose.yml`. Apply a change to `.env` with:
 
 ```bash
-docker compose up -d app worker
+docker compose up -d
 ```
 
-Without keys the app still works; Settings says push isn't set up on the server.
+In local development, without keys the app still works; Settings says push isn't set up on the server.
 
 ## 2. Enable a device
 
@@ -50,7 +50,7 @@ If a device cannot receive pushes, Settings explains why:
 
 | Message | Cause and fix |
 | --- | --- |
-| Reminders need the secure HTTPS address | Opened over plain http. Use the `https://<host>.<tailnet>.ts.net` address. |
+| Reminders need the secure HTTPS address | Opened over plain http. Use the app's `https://` address. |
 | Only work from the installed app | iPhone/iPad Safari tab. Share, Add to Home Screen, open from the Home Screen. |
 | This browser can't receive push notifications | Browser without Web Push (or iOS older than 16.4). |
 | Notifications are blocked | Permission was denied. iPhone: Settings, Notifications, StudyDesk. Desktop: site settings next to the address bar. Reload afterwards. |

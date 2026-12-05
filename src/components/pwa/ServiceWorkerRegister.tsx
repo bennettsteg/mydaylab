@@ -5,7 +5,7 @@ import { useEffect } from "react";
 /**
  * Registers /sw.js (the offline-fallback service worker) once the app has loaded.
  * Production only, so `next dev` is never affected by a lingering worker. Registration
- * needs a secure context, which is why the deployment serves HTTPS over the tailnet.
+ * needs a secure context, which is why the deployment serves HTTPS.
  */
 export function ServiceWorkerRegister() {
   useEffect(() => {

@@ -2,19 +2,19 @@
 
 Sign in at `/login` with a username and password; sign out from Settings. There is no sign-up page and no OAuth: accounts are created and changed only with the command-line tool below, on the server.
 
-Signing in is required for every page and action. Only the login page and its assets, the health check (`/api/health`) and what installing the app needs (service worker, manifest, icons, offline page) are reachable without it. Repeated failed logins are slowed and then refused (below). The app is still deployed on the tailnet only ([tailnet-https.md](tailnet-https.md)).
+Signing in is required for every page and action. Only the login page and its assets, the health check (`/api/health`) and what installing the app needs (service worker, manifest, icons, offline page) are reachable without it. Repeated failed logins are slowed and then refused (below). The deployed app is on a public address ([production.md](production.md)), so use a long password.
 
 A session lasts 30 days from the last page opened with it, so a device in regular use stays signed in.
 
 ## Managing accounts
 
-Run the tool in a one-off `worker` container (it has the full source, and connects as the least-privilege `app_runtime` user, [database-roles.md](database-roles.md)). Compose runs `migrate` and `role-password` first if needed. Each password is asked for interactively and not echoed; it is never passed as an argument.
+Run the tool in a one-off `worker` container (it connects as the least-privilege `app_runtime` user, [database-roles.md](database-roles.md)), from the folder with `docker-compose.yml`. Compose runs `migrate` and `role-password` first if needed. Each password is asked for interactively and not echoed; it is never passed as an argument.
 
 ```bash
-docker compose run --rm worker npx tsx cli/account.ts user:create <username>
-docker compose run --rm worker npx tsx cli/account.ts user:set-password <username>
-docker compose run --rm worker npx tsx cli/account.ts user:disable <username>
-docker compose run --rm worker npx tsx cli/account.ts user:enable <username>
+docker compose run --rm worker node --import tsx cli/account.ts user:create <username>
+docker compose run --rm worker node --import tsx cli/account.ts user:set-password <username>
+docker compose run --rm worker node --import tsx cli/account.ts user:disable <username>
+docker compose run --rm worker node --import tsx cli/account.ts user:enable <username>
 ```
 
 In local development, load `.env` explicitly: `npx tsx --env-file=.env cli/account.ts user:create <username>`.
@@ -41,14 +41,15 @@ Failed logins are counted two ways:
 - A successful login clears that username's earlier failures from that address.
 - Unknown usernames are counted exactly like real ones, so the limits don't reveal which accounts exist.
 - Someone who knows your username can keep it locked by continuing to guess.
-- **Requests without a `CF-Connecting-IP` header share one count.** `tailscale serve` doesn't add the header, so on the tailnet every device counts as the same address. The header is only trustworthy when the sole way to the app is through Cloudflare: anyone who can reach it directly can send any value and get around the per-address limit (not the per-username one).
+- **Requests without a `CF-Connecting-IP` header share one count** (local development, for example).
+- **The header is only trustworthy when the tunnel is the sole way to the app.** Anyone who can reach the app directly can send any value: get around the per-address limit (not the per-username one), or make someone else's address wait. In production that means any other container on the shared `web` network ([production.md](production.md), "The trust boundary").
 - No more than 4 passwords are checked at once; further attempts wait their turn.
 - The counts are kept in the database, so restarting the app doesn't reset them, and the worker deletes old ones hourly. If the database can't be reached, nobody can sign in.
 
 To lift every wait at once (for example after locking yourself out), empty the table on the database server:
 
 ```bash
-docker exec -i <postgres-container> sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM \"LoginFailure\";"'
+docker compose exec studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM \"LoginFailure\";"'
 ```
 
 ## Log out everywhere
@@ -59,10 +60,10 @@ A session is a cookie encrypted with `AUTH_SECRET`; nothing about it is stored o
 
 1. Generate a new value: `openssl rand -base64 32` (or `npx auth secret`).
 2. Replace `AUTH_SECRET` in the server's `.env`. Replace it; don't keep the old one anywhere (such as `AUTH_SECRET_1`), because Auth.js would still accept it.
-3. Recreate the app container: `docker compose up -d app`.
+3. Recreate the app container: `docker compose up -d`.
 
 Passwords are unaffected: sign in again with the same one. The app log may show `JWTSessionError: no matching decryption secret` for a browser that still holds an old cookie; that is the old session being rejected.
 
 ## Upgrading an older install
 
-Create your account with `user:create` (above); the dashboard can't be used until you do. Upgrading an install from before the data purge also deletes stored data irreversibly, so read [external-data-purge.md](external-data-purge.md) and take its backup **before** pulling the new code.
+Create your account with `user:create` (above); the dashboard can't be used until you do. Upgrading an install from before the data purge also deletes stored data irreversibly, so read [external-data-purge.md](external-data-purge.md) and take its backup **before** deploying the new release.
