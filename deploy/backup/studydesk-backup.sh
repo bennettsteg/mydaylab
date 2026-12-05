@@ -27,7 +27,7 @@ trap 'exit 143' TERM
 # Given the project name, `compose exec` finds the running container by its labels without
 # reading docker-compose.yml, so it needs none of the stack's variables.
 db() {
-  docker compose --project-name "${STUDYDESK_COMPOSE_PROJECT:-studydesk}" exec -T studydesk-db "$@"
+  docker compose --project-name studydesk exec -T studydesk-db "$@"
 }
 
 # -Z0: restic compresses, and finds more in common between nights if pg_dump hasn't.

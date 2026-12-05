@@ -56,6 +56,32 @@ describe("per-IP backoff", () => {
     }
   });
 
+  it("stays at 5 minutes for as long as the failures keep coming", async () => {
+    const clock = startClock();
+    const ip = newIp();
+    await failFromIp(clock, ip, 5);
+    for (const seconds of [1, 2, 4, 8, 16, 32, 64, 128, 256]) {
+      await expectBackoff(clock, ip, seconds * SECOND);
+    }
+
+    // Well over the 15 minutes and the hour after which the first failures stop counting.
+    for (let i = 0; i < 30; i++) {
+      await pruneLoginFailures(clock.now());
+      await expectBackoff(clock, ip, 5 * MINUTE);
+    }
+  });
+
+  it("ends after 15 minutes without a failure", async () => {
+    const clock = startClock();
+    const ip = newIp();
+    await failFromIp(clock, ip, 5);
+    await expectBackoff(clock, ip, 1 * SECOND);
+    clock.advance(15 * MINUTE);
+
+    await failFromIp(clock, ip, 5);
+    await expectBackoff(clock, ip, 1 * SECOND);
+  });
+
   it("leaves other IPs alone", async () => {
     const clock = startClock();
     await failFromIp(clock, newIp(), 5);

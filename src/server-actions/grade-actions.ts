@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import type { ActionResult } from "@/lib/actionResult";
 import {
   addCategory,
   addEntry,
@@ -19,8 +20,6 @@ import {
 } from "@/lib/grades/validation";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
-
-export type ActionResult = { ok: true } | { ok: false; error: string };
 
 // Another account's Course or item gets the same answer as one that was never there.
 const NOT_FOUND: ActionResult = { ok: false, error: "That course or item no longer exists." };

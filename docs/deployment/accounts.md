@@ -33,7 +33,7 @@ Failed logins are counted two ways:
 
 | Counted by | Limit | What happens |
 | --- | --- | --- |
-| Address (the `CF-Connecting-IP` header) | 5 failures within 15 minutes | That address must wait before its next attempt: 1 second, doubling with each further failure, at most 5 minutes |
+| Address (the `CF-Connecting-IP` header) | 5 failures within 15 minutes | That address must wait before its next attempt: 1 second, doubling with each further failure, at most 5 minutes. The waits go on growing until 15 minutes pass without a failure |
 | Username | 20 failures within an hour, from anywhere | That username can't sign in for 15 minutes. A further failure within the hour starts another 15 minutes |
 
 - **A refused attempt looks like a wrong password**: the login page says "Incorrect username or password." even if the password is right. If you are sure of it, stop and wait up to 15 minutes. Attempts made while waiting aren't counted, so they don't extend the wait.

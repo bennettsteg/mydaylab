@@ -1,8 +1,12 @@
 # StudyDesk
 
-A personal, single-user dashboard for one student: tracks courses, assignments and grades by hand, and is installed as an app on the student's own devices.
+A personal dashboard for one student: tracks courses, assignments and grades by hand, and is installed as an app on the student's own devices.
 
 ## Language
+
+**Account**:
+A username and password login with its own Courses, Assignments, grades, Links, Settings and Reminders, which no other Account can see. Made by the operator on the server; there is no sign-up.
+_Avoid_: Profile, tenant
 
 **Course**:
 A class the student is taking this term, created by hand, with a weekly meeting schedule, an instructor, and a Grade Scheme.

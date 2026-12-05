@@ -1,12 +1,9 @@
+import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 
 import { parseProfileInput, type ProfileInput } from "./validation";
 
-export type Profile = ProfileInput;
-
-export type UpdateProfileResult = { ok: true } | { ok: false; error: string };
-
-export async function getProfile(userId: string): Promise<Profile> {
+export async function getProfile(userId: string): Promise<ProfileInput> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -26,7 +23,7 @@ export async function getProfile(userId: string): Promise<Profile> {
 export async function updateProfile(
   userId: string,
   input: ProfileInput,
-): Promise<UpdateProfileResult> {
+): Promise<ActionResult> {
   const parsed = parseProfileInput(input);
   if (!parsed.ok) return parsed;
 

@@ -36,16 +36,33 @@ export interface LoginLimiter {
   succeeded: (ip: string, username: string) => Promise<void>;
 }
 
+/** An IP's failed attempt: when it was, and which one of its run it was. */
+interface IpFailure {
+  at: number;
+  count: number;
+}
+
 /**
- * When an IP with these failure times may next try, or 0 if it needn't wait. From the fifth
- * failure within 15 minutes the wait is 1s after the latest one, doubling with each further one.
+ * When an IP whose latest failure this is may next try, or 0 if it needn't wait. From the fifth
+ * failure the wait is 1s, doubling with each further one.
  */
-function ipBlockedUntil(failures: number[]): number {
-  if (failures.length === 0) return 0;
-  const latest = Math.max(...failures);
-  const count = failures.filter((at) => at > latest - IP_WINDOW).length;
-  if (count < IP_FREE_FAILURES) return 0;
-  return latest + Math.min(IP_FIRST_BACKOFF * 2 ** (count - IP_FREE_FAILURES), IP_MAX_BACKOFF);
+function ipBlockedUntil(latest: IpFailure | undefined): number {
+  if (!latest || latest.count < IP_FREE_FAILURES) return 0;
+  const wait = IP_FIRST_BACKOFF * 2 ** (latest.count - IP_FREE_FAILURES);
+  return latest.at + Math.min(wait, IP_MAX_BACKOFF);
+}
+
+/**
+ * Which failure of its run an attempt at `time` would be. The first five must fall within 15
+ * minutes of each other. Once there are five, the run goes on until 15 minutes pass without a
+ * failure: counting only the last 15 minutes would drop the wait back to nothing under steady
+ * guessing, because the waits themselves push the earlier failures out of that window.
+ */
+function nextIpCount(recent: IpFailure[], latest: IpFailure | undefined, time: number): number {
+  if (latest && latest.count >= IP_FREE_FAILURES && latest.at > time - IP_WINDOW) {
+    return latest.count + 1;
+  }
+  return recent.filter((failure) => failure.at > time - IP_WINDOW).length + 1;
 }
 
 /**
@@ -82,28 +99,36 @@ export function createLoginLimiter(
   now: () => Date = () => new Date(),
   db: Pick<typeof prisma, "loginFailure"> = prisma,
 ): LoginLimiter {
-  /** The times of the failures matching `where` that could still matter. */
-  async function failureTimes(
+  /** The failures matching `where` that could still matter, latest first. */
+  async function failures(
     where: { ip: string } | { usernameHash: string },
     reach: number,
     time: number,
   ) {
     const rows = await db.loginFailure.findMany({
       where: { ...where, failedAt: { gt: new Date(time - reach) } },
-      select: { failedAt: true },
+      select: { failedAt: true, ipCount: true },
+      orderBy: [{ failedAt: "desc" }, { ipCount: "desc" }],
     });
-    return rows.map((row) => row.failedAt.getTime());
+    return rows.map((row) => ({ at: row.failedAt.getTime(), count: row.ipCount }));
   }
 
   async function admit(ip: string, username: string) {
     const time = now().getTime();
     const usernameHash = hashOf(username);
-    const byIp = await failureTimes({ ip }, IP_WINDOW + IP_MAX_BACKOFF, time);
-    const byUsername = await failureTimes({ usernameHash }, USERNAME_WINDOW + USERNAME_DENY, time);
+    const byIp = await failures({ ip }, IP_WINDOW, time);
+    const byUsername = await failures({ usernameHash }, USERNAME_WINDOW + USERNAME_DENY, time);
+    const latest = byIp.at(0);
+    const usernameFailures = byUsername.map((failure) => failure.at);
     // A refused attempt records nothing, so it counts toward neither limit.
-    if (time < ipBlockedUntil(byIp) || time < usernameBlockedUntil(byUsername)) return false;
+    if (time < ipBlockedUntil(latest) || time < usernameBlockedUntil(usernameFailures)) {
+      return false;
+    }
 
-    await db.loginFailure.create({ data: { ip, usernameHash, failedAt: new Date(time) } });
+    const ipCount = nextIpCount(byIp, latest, time);
+    await db.loginFailure.create({
+      data: { ip, usernameHash, failedAt: new Date(time), ipCount },
+    });
     return true;
   }
 

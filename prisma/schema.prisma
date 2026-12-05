@@ -105,6 +105,8 @@ model LoginFailure {
   // be a password put in the wrong field).
   usernameHash String
   failedAt     DateTime
+  // Which failure this is in the IP's current run of them; sets the wait that follows it.
+  ipCount      Int      @default(1)
 
   @@index([ip, failedAt])
   @@index([usernameHash, failedAt])

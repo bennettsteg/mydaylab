@@ -2,45 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 
-import { prisma } from "@/lib/db";
+import type { ActionResult } from "@/lib/actionResult";
 import { isId } from "@/lib/ids";
+import {
+  createLink as createLinkForUser,
+  deleteLink as deleteLinkForUser,
+  type LinkInput,
+} from "@/lib/links/store";
 import { requireUserId } from "@/lib/session";
 
-function normalizeUrl(url: string): string {
-  const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
-
-export interface LinkInput {
-  name: string;
-  url: string;
-}
-
-export type LinkActionResult = { ok: true } | { ok: false; error: string };
-
 // Another account's Link gets the same answer as one that was never there.
-const NOT_FOUND: LinkActionResult = { ok: false, error: "That link no longer exists." };
+const NOT_FOUND: ActionResult = { ok: false, error: "That link no longer exists." };
 
 export async function createLink(input: LinkInput) {
-  const userId = await requireUserId();
-
-  await prisma.link.create({
-    data: {
-      userId,
-      name: input.name.trim(),
-      url: normalizeUrl(input.url),
-    },
-  });
-
+  await createLinkForUser(await requireUserId(), input);
   revalidatePath("/links");
 }
 
-export async function deleteLink(id: string): Promise<LinkActionResult> {
+export async function deleteLink(id: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!isId(id)) return NOT_FOUND;
-
-  const { count } = await prisma.link.deleteMany({ where: { id, userId } });
-  if (count === 0) return NOT_FOUND;
+  if (!(await deleteLinkForUser(userId, id))) return NOT_FOUND;
 
   revalidatePath("/links");
   return { ok: true };
