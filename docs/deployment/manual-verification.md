@@ -15,6 +15,7 @@ Details: [tailnet-https.md](tailnet-https.md).
 | # | Check (what should happen) | Status | Result | Date |
 | --- | --- | --- | --- | --- |
 | 1.1 | **Migrations:** after `docker compose up -d --build`, `docker compose logs migrate` ends with "All migrations have been successfully applied.". | Not yet run | | |
+| 1.1a | **Database users:** `docker compose logs role-password` says "app_runtime password set.", and `docker compose exec worker node -e 'console.log(new URL(process.env.DATABASE_URL).username)'` prints `app_runtime`. | Not yet run | | |
 | 1.2 | **Worker:** `docker compose logs worker` shows `[worker] started`, a `reminder tick` line and a `login-failure prune tick` line, and exactly one worker container is running (`docker compose ps`). | Not yet run | | |
 | 1.3 | **Desktop, Tailscale on:** `https://<host>.<tailnet>.ts.net` loads the dashboard with a valid certificate (padlock, no warning). | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.4 | **Phone, Tailscale on:** the same URL loads in Safari with a valid certificate. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |

@@ -1,3 +1,7 @@
+# What `app` and `worker` (and so the account CLI, run in a `worker` container) connect with: the
+# least-privilege app_runtime role, which can read and write rows but not change the schema.
+x-app-database-url: &app-database-url postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?APP_RUNTIME_PASSWORD missing}@${POSTGRES_HOST:?POSTGRES_HOST missing}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
+
 services:
   migrate:
     build:
@@ -6,9 +10,29 @@ services:
       target: builder
     command: ["npx", "prisma", "migrate", "deploy"]
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      # The privileged connection: it owns the tables. No long-running service gets it.
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER missing}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}@${POSTGRES_HOST:?POSTGRES_HOST missing}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
     networks:
       - database-network
+
+  # One-shot, on every `up`: gives app_runtime the password in APP_RUNTIME_PASSWORD.
+  role-password:
+    image: postgres:17-alpine
+    command: ["sh", "/set-app-runtime-password.sh"]
+    environment:
+      PGHOST: ${POSTGRES_HOST:?POSTGRES_HOST missing}
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGDATABASE: ${POSTGRES_DB:?POSTGRES_DB missing}
+      PGUSER: ${POSTGRES_USER:?POSTGRES_USER missing}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}
+      APP_RUNTIME_PASSWORD: ${APP_RUNTIME_PASSWORD:?APP_RUNTIME_PASSWORD missing}
+    volumes:
+      - ./db/set-app-runtime-password.sh:/set-app-runtime-password.sh:ro
+    networks:
+      - database-network
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   app:
     build:
@@ -22,7 +46,7 @@ services:
       # docs/deployment/tailnet-https.md.
       - "127.0.0.1:3000:3000"
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: *app-database-url
       # Encrypts the session cookie; changing it signs every session out.
       AUTH_SECRET: ${AUTH_SECRET}
       AUTH_URL: ${AUTH_URL}
@@ -32,7 +56,7 @@ services:
     networks:
       - database-network
     depends_on:
-      migrate:
+      role-password:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "--eval", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -49,7 +73,7 @@ services:
     command: ["npx", "tsx", "worker/index.ts"]
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: *app-database-url
       # The worker sends the daily Reminder push, so it needs the same VAPID keys as the app.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
@@ -58,7 +82,7 @@ services:
     networks:
       - database-network
     depends_on:
-      migrate:
+      role-password:
         condition: service_completed_successfully
 
 networks:

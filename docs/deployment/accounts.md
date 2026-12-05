@@ -8,7 +8,7 @@ A session lasts 30 days from the last page opened with it, so a device in regula
 
 ## Managing accounts
 
-Run the tool in a one-off `worker` container (it needs the full source and `DATABASE_URL`). Each password is asked for interactively and not echoed; it is never passed as an argument.
+Run the tool in a one-off `worker` container (it has the full source, and connects as the least-privilege `app_runtime` user, [database-roles.md](database-roles.md)). Compose runs `migrate` and `role-password` first if needed. Each password is asked for interactively and not echoed; it is never passed as an argument.
 
 ```bash
 docker compose run --rm worker npx tsx cli/account.ts user:create <username>

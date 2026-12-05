@@ -22,6 +22,6 @@ Do not scale the `worker` service (`docker compose up --scale worker=2`) and do 
 
 ## Environment
 
-The worker needs `DATABASE_URL`, plus `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to send Reminders (`AUTH_URL` is only the VAPID subject fallback). `docker-compose.yml` passes all of them. The timezone, the two reminder times and the on/off switch are Settings, stored in the database, not environment variables.
+The worker needs `DATABASE_URL` (in compose, built for the least-privilege `app_runtime` user: [database-roles.md](database-roles.md)), plus `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to send Reminders (`AUTH_URL` is only the VAPID subject fallback). `docker-compose.yml` passes all of them. The timezone, the two reminder times and the on/off switch are Settings, stored in the database, not environment variables.
 
 The `ReminderState` table (the stored last-sent dates, one per Reminder) comes from `prisma migrate deploy`, which the `migrate` service runs before the worker starts.
