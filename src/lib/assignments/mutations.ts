@@ -33,12 +33,22 @@ export async function createAssignment(userId: string, input: AssignmentInput): 
   return created.id;
 }
 
-export async function updateAssignment(userId: string, id: string, input: AssignmentInput) {
+/** False, with nothing written, when the user has no Assignment with this id. */
+export async function updateAssignment(
+  userId: string,
+  id: string,
+  input: AssignmentInput,
+): Promise<boolean> {
   const data = await validate(userId, input);
-  await prisma.assignment.updateMany({ where: { id, userId }, data });
+  const { count } = await prisma.assignment.updateMany({ where: { id, userId }, data });
+  return count > 0;
 }
 
-/** Complete = the student is finished with it, so it is permanently deleted. */
-export async function completeAssignment(userId: string, id: string) {
-  await prisma.assignment.deleteMany({ where: { id, userId } });
+/**
+ * Complete = the student is finished with it, so it is permanently deleted. False, with
+ * nothing deleted, when the user has no Assignment with this id.
+ */
+export async function completeAssignment(userId: string, id: string): Promise<boolean> {
+  const { count } = await prisma.assignment.deleteMany({ where: { id, userId } });
+  return count > 0;
 }

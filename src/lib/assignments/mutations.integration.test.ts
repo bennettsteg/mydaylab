@@ -93,7 +93,9 @@ describe("updateAssignment", () => {
     const theirs = await prisma.assignment.create({
       data: { userId: OTHER, courseId: theirCourse, title: "Theirs", dueAt: new Date(due) },
     });
-    await updateAssignment(ME, theirs.id, { title: "Hacked", courseId: myCourse, dueAt: due });
+    expect(
+      await updateAssignment(ME, theirs.id, { title: "Hacked", courseId: myCourse, dueAt: due }),
+    ).toBe(false);
     expect((await prisma.assignment.findUniqueOrThrow({ where: { id: theirs.id } })).title).toBe(
       "Theirs",
     );
@@ -111,7 +113,7 @@ describe("completeAssignment", () => {
     const theirs = await prisma.assignment.create({
       data: { userId: OTHER, courseId: theirCourse, title: "Theirs 2", dueAt: new Date(due) },
     });
-    await completeAssignment(ME, theirs.id);
+    expect(await completeAssignment(ME, theirs.id)).toBe(false);
     expect(await prisma.assignment.findUnique({ where: { id: theirs.id } })).not.toBeNull();
   });
 });
