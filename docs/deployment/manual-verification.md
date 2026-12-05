@@ -26,6 +26,7 @@ Details: [tailnet-https.md](tailnet-https.md).
 | 1.10 | **Sign in:** after `user:create` ([accounts.md](accounts.md)), `https://<host>.<tailnet>.ts.net/login` signs you in, with your existing data, on desktop and in the installed iPhone app; a wrong password shows "Incorrect username or password."; Settings, Sign out returns to the login page. | Not yet run | | |
 | 1.11 | **Login required:** in a private window, `https://<host>.<tailnet>.ts.net/assignments` lands on the login page, styled correctly. The installed app, once signed in, stays signed in after being closed and reopened. | Not yet run | | |
 | 1.12 | **Revocation:** while signed in on a device, run `user:set-password` ([accounts.md](accounts.md)); the next page or action on that device goes to the login page, and the new password signs in. | Not yet run | | |
+| 1.13 | **Login limits** ([accounts.md](accounts.md)): in a private window, enter a wrong password 5 times quickly, then keep trying: attempts made within the wait are refused with the same message, and the right password works again after waiting. A device already signed in is unaffected. | Not yet run | | |
 
 ## 2. Install the app
 

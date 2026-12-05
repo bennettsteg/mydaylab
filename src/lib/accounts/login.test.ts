@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { authenticate, type LoginRecord } from "./login";
+import { authenticate, type LoginDeps, type LoginRecord } from "./login";
 import { hashPassword, verifyPassword } from "./password";
 
-// The user lookup is replaced so these run without a database (as CI does); the Argon2 work is
-// real. The same cases against the real database and Auth.js are in auth.integration.test.ts.
+// The user lookup and the attempt limiter are replaced so these run without a database (as CI
+// does); the Argon2 work is real. The same cases against the real database and Auth.js are in
+// auth.integration.test.ts, and the limiter's own rules in rate-limit*.test.ts.
 
 let owner: LoginRecord;
 
@@ -18,17 +19,31 @@ beforeAll(async () => {
   };
 });
 
+const IP = "203.0.113.7";
+
+const admitAll: LoginDeps["limiter"] = { admit: async () => true, succeeded: async () => {} };
+
 /** Runs one login attempt, recording every hash Argon2 was asked to verify against. */
-async function attempt(record: LoginRecord | null, username: string, password: string) {
+async function attempt(
+  record: LoginRecord | null,
+  username: string,
+  password: string,
+  limiter = admitAll,
+) {
   const verifiedHashes: string[] = [];
-  const result = await authenticate(username, password, {
-    findUser: async () => record,
+  const lookups: string[] = [];
+  const result = await authenticate(username, password, IP, {
+    findUser: async (name) => {
+      lookups.push(name);
+      return record;
+    },
     verify: (hashed, candidate) => {
       verifiedHashes.push(hashed);
       return verifyPassword(hashed, candidate);
     },
+    limiter,
   });
-  return { result, verifiedHashes };
+  return { result, verifiedHashes, lookups };
 }
 
 /** "$argon2id$v=19$m=...,t=...,p=..." without the salt and digest. */
@@ -63,5 +78,55 @@ describe("authenticate", () => {
 
     expect(result).toBeNull();
     expect(verifiedHashes).toEqual([owner.passwordHash]);
+  });
+
+  it("refuses an attempt the limiter rejects before looking anything up or hashing", async () => {
+    const asked: string[][] = [];
+    const { result, verifiedHashes, lookups } = await attempt(owner, "owner", "correct horse", {
+      ...admitAll,
+      admit: async (ip, username) => {
+        asked.push([ip, username]);
+        return false;
+      },
+    });
+
+    expect(result).toBeNull();
+    expect(asked).toEqual([[IP, "owner"]]);
+    expect(lookups).toEqual([]);
+    expect(verifiedHashes).toEqual([]);
+  });
+
+  it("reports a successful login to the limiter, and a failed one not", async () => {
+    const successes: string[][] = [];
+    const limiter = {
+      ...admitAll,
+      succeeded: async (ip: string, username: string) => {
+        successes.push([ip, username]);
+      },
+    };
+
+    await attempt(owner, "owner", "wrong horse", limiter);
+    await attempt({ ...owner, disabled: true }, "owner", "correct horse", limiter);
+    expect(successes).toEqual([]);
+
+    await attempt(owner, "owner", "correct horse", limiter);
+    expect(successes).toEqual([[IP, "owner"]]);
+  });
+
+  it("denies the login, without hashing, when the limiter's storage is unavailable", async () => {
+    const verifiedHashes: string[] = [];
+    const unavailable = () => Promise.reject(new Error("database unreachable"));
+
+    const login = authenticate("owner", "correct horse", IP, {
+      findUser: async () => owner,
+      verify: async (hashed) => {
+        verifiedHashes.push(hashed);
+        return true;
+      },
+      limiter: { admit: unavailable, succeeded: unavailable },
+    });
+
+    await expect(login).rejects.toThrow("database unreachable");
+    expect(verifiedHashes).toEqual([]);
   });
 });

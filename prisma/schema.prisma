@@ -93,6 +93,24 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+// One failed login, counted by the attempt limiter (src/lib/accounts/rateLimit.ts). The row is
+// written when an attempt is admitted, before the password is checked, and deleted if the
+// password turns out to be right. Not tied to a User: unknown usernames count the same as real
+// ones. The worker prunes rows that are past any limit's reach.
+model LoginFailure {
+  id           String   @id @default(cuid())
+  // The CF-Connecting-IP header, or "unknown" for a request without one.
+  ip           String
+  // SHA-256 of the submitted username: fixed size, and never stores what was typed (which may
+  // be a password put in the wrong field).
+  usernameHash String
+  failedAt     DateTime
+
+  @@index([ip, failedAt])
+  @@index([usernameHash, failedAt])
+  @@index([failedAt])
+}
+
 // --- App models ---
 
 // A manually-created course, combined with its weekly schedule meeting time.

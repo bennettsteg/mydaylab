@@ -33,7 +33,7 @@ Prerequisites on the home server: Docker with Compose, a Postgres database that 
    ```
 
    This starts three services from one image build: `migrate` (one-shot `prisma migrate deploy`), `app` (the web app, published on `127.0.0.1:3000` only) and `worker` (background jobs). `app` and `worker` wait for `migrate` to finish.
-4. **Serve it over HTTPS on the tailnet** with `tailscale serve`, set `AUTH_URL` to match, and confirm Funnel is off. Follow [docs/deployment/tailnet-https.md](docs/deployment/tailnet-https.md). Do not open port 3000 to the LAN or the internet and never use Tailscale Funnel: nothing yet limits repeated login attempts.
+4. **Serve it over HTTPS on the tailnet** with `tailscale serve`, set `AUTH_URL` to match, and confirm Funnel is off. Follow [docs/deployment/tailnet-https.md](docs/deployment/tailnet-https.md). Do not open port 3000 to the LAN or the internet and never use Tailscale Funnel.
 5. **Create your account** (the app can't be used without one) and sign in at `/login`: `docker compose run --rm worker npx tsx cli/account.ts user:create <username>`. See [docs/deployment/accounts.md](docs/deployment/accounts.md).
 6. **Generate the VAPID keys once** for push Reminders and put them in `.env`. Keep them stable: changing them silently breaks every enabled device. See [docs/deployment/push-notifications.md](docs/deployment/push-notifications.md).
 7. **Install the app on your devices** (iPhone Safari Home Screen, Brave or Edge on desktop) and enable Reminders from Settings: [docs/deployment/install-pwa.md](docs/deployment/install-pwa.md).
@@ -55,7 +55,7 @@ The timezone, the two reminder times and the Reminders switch are Settings in th
 
 ### The worker: exactly one instance
 
-The `worker` service runs two ticks: an hourly automatic Mail Sync (at most one Microsoft Graph call per 24 hours) and a Reminders check every 5 minutes. **Run exactly one instance**; never `--scale worker=2` or start a second copy against the same database. Restarting it is safe. Details and log lines: [docs/deployment/worker.md](docs/deployment/worker.md).
+The `worker` service runs three ticks: an hourly automatic Mail Sync (at most one Microsoft Graph call per 24 hours), a Reminders check every 5 minutes, and an hourly clean-up of old failed-login counts. **Run exactly one instance**; never `--scale worker=2` or start a second copy against the same database. Restarting it is safe. Details and log lines: [docs/deployment/worker.md](docs/deployment/worker.md).
 
 ### Updating and migrations
 
@@ -76,6 +76,6 @@ Restoring from the dump, and what the one destructive migration (the Assignment 
 - [accounts.md](docs/deployment/accounts.md): creating accounts, signing in, logging out everywhere, upgrading from Microsoft sign-in
 - [install-pwa.md](docs/deployment/install-pwa.md): installing the PWA, the offline screen, service worker updates
 - [push-notifications.md](docs/deployment/push-notifications.md): VAPID keys, enabling a device, troubleshooting
-- [worker.md](docs/deployment/worker.md): the two background jobs and how they stay safe across restarts
+- [worker.md](docs/deployment/worker.md): the background jobs and how they stay safe across restarts
 - [assignment-migration.md](docs/deployment/assignment-migration.md): backup, migrate and roll back the Assignment model change
 - [manual-verification.md](docs/deployment/manual-verification.md): the real-device checklist to run after deploying

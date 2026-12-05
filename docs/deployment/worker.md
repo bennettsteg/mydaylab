@@ -1,6 +1,6 @@
 # The background worker
 
-The `worker` service in `docker-compose.yml` runs `worker/index.ts`, a separate long-running process. It does exactly two jobs: the automatic **Mail Sync** (ADR-0002) and the daily **Reminders** (a Morning Reminder and a Last-chance Reminder). Nothing else runs there.
+The `worker` service in `docker-compose.yml` runs `worker/index.ts`, a separate long-running process. It does exactly three jobs: the automatic **Mail Sync** (ADR-0002), the daily **Reminders** (a Morning Reminder and a Last-chance Reminder), and an hourly (and at startup) deletion of failed-login counts too old to matter ([accounts.md](accounts.md)), logged as `[worker] login-failure prune tick: ...`. Nothing else runs there.
 
 ## Run exactly one instance
 

@@ -1,6 +1,6 @@
 # HTTPS on the tailnet
 
-The app is served over HTTPS **on the tailnet only**, using `tailscale serve` on the home server (ADR-0003). HTTPS is what lets the app be installed as a PWA and use service workers and Web Push. The app requires a login ([accounts.md](accounts.md)) but does not yet limit repeated login attempts, so it must still never be reachable outside the tailnet.
+The app is served over HTTPS **on the tailnet only**, using `tailscale serve` on the home server (ADR-0003). HTTPS is what lets the app be installed as a PWA and use service workers and Web Push. The app requires a login and limits repeated attempts ([accounts.md](accounts.md)), but in this setup it must still never be reachable outside the tailnet.
 
 **Tailscale Funnel is deliberately not used, and neither is any other public exposure** (port forwarding, Cloudflare Tunnel, a public reverse proxy). Funnel would publish the app to the whole internet, and anyone who found the URL could try passwords against it. Don't turn it on.
 

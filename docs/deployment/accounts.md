@@ -2,7 +2,7 @@
 
 Sign in at `/login` with a username and password; sign out from Settings. There is no sign-up page and no OAuth: accounts are created and changed only with the command-line tool below, on the server.
 
-Signing in is required for every page and action. Only the login page and its assets, the health check (`/api/health`) and what installing the app needs (service worker, manifest, icons, offline page) are reachable without it. Nothing limits repeated login attempts yet, so keep the app on the tailnet ([tailnet-https.md](tailnet-https.md)): do not expose it more widely because it has a login.
+Signing in is required for every page and action. Only the login page and its assets, the health check (`/api/health`) and what installing the app needs (service worker, manifest, icons, offline page) are reachable without it. Repeated failed logins are slowed and then refused (below). The app is still deployed on the tailnet only ([tailnet-https.md](tailnet-https.md)).
 
 A session lasts 30 days from the last page opened with it, so a device in regular use stays signed in.
 
@@ -26,6 +26,30 @@ In local development, load `.env` explicitly: `npx tsx --env-file=.env cli/accou
 - Signing out from Settings only clears the cookie on that device. If a device or cookie is lost, change the password.
 - Signing out and revoking don't remove a device's push registration, so it keeps receiving Reminders (a count only) until it is turned off in Settings.
 - If the database can't be reached, signed-in requests are refused and land on the login page; the same session works again once it is back.
+
+## Limits on login attempts
+
+Failed logins are counted two ways:
+
+| Counted by | Limit | What happens |
+| --- | --- | --- |
+| Address (the `CF-Connecting-IP` header) | 5 failures within 15 minutes | That address must wait before its next attempt: 1 second, doubling with each further failure, at most 5 minutes |
+| Username | 20 failures within an hour, from anywhere | That username can't sign in for 15 minutes. A further failure within the hour starts another 15 minutes |
+
+- **A refused attempt looks like a wrong password**: the login page says "Incorrect username or password." even if the password is right. If you are sure of it, stop and wait up to 15 minutes. Attempts made while waiting aren't counted, so they don't extend the wait.
+- Only new logins are affected. Devices already signed in stay signed in.
+- A successful login clears that username's earlier failures from that address.
+- Unknown usernames are counted exactly like real ones, so the limits don't reveal which accounts exist.
+- Someone who knows your username can keep it locked by continuing to guess.
+- **Requests without a `CF-Connecting-IP` header share one count.** `tailscale serve` doesn't add the header, so on the tailnet every device counts as the same address. The header is only trustworthy when the sole way to the app is through Cloudflare: anyone who can reach it directly can send any value and get around the per-address limit (not the per-username one).
+- No more than 4 passwords are checked at once; further attempts wait their turn.
+- The counts are kept in the database, so restarting the app doesn't reset them, and the worker deletes old ones hourly. If the database can't be reached, nobody can sign in.
+
+To lift every wait at once (for example after locking yourself out), empty the table on the database server:
+
+```bash
+docker exec -i <postgres-container> sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM \"LoginFailure\";"'
+```
 
 ## Log out everywhere
 

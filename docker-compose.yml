@@ -17,9 +17,9 @@ services:
       target: runner
     restart: unless-stopped
     ports:
-      # Loopback only: the app has a login but no limit on attempts yet, so it must not be
-      # reachable on the LAN or the internet. Host-installed Tailscale exposes it to the tailnet over HTTPS via
-      # `tailscale serve` (ADR-0003) - see docs/deployment/tailnet-https.md.
+      # Loopback only: the app must not be reachable on the LAN or the internet. Host-installed
+      # Tailscale exposes it to the tailnet over HTTPS via `tailscale serve` (ADR-0003) - see
+      # docs/deployment/tailnet-https.md.
       - "127.0.0.1:3000:3000"
     environment:
       DATABASE_URL: ${DATABASE_URL}
