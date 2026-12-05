@@ -29,7 +29,7 @@ Put a new value in `APP_RUNTIME_PASSWORD` and run `docker compose up -d`. It set
 
 ## Restoring onto a new database
 
-This is for a dump taken elsewhere: from an older install's Postgres container, or from this stack on another machine. A dump doesn't contain roles, and the migration that creates `app_runtime` is already recorded as applied in a dump taken after it, so it won't run again. So create the role **before** `pg_restore`; the restore then brings its permissions with it. (For a dump older than that migration this does no harm: the migration finds the role and grants it what it needs.)
+This is for a dump taken elsewhere: from this stack on another machine, or a backup. To move an older install over, follow [cutover.md](cutover.md), which includes these steps. A dump doesn't contain roles, and the migration that creates `app_runtime` is already recorded as applied in a dump taken after it, so it won't run again. So create the role **before** `pg_restore`; the restore then brings its permissions with it. (For a dump older than that migration this does no harm: the migration finds the role and grants it what it needs.)
 
 The database must still be empty, so don't run a plain `docker compose up` first. Set `POSTGRES_USER` to the user that owned the database where the dump was taken (the dump refers to it by name). With `.env` filled in:
 

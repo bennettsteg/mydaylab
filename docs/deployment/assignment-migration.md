@@ -18,7 +18,7 @@ The migration is plain SQL and applies with `prisma migrate deploy` (no shadow d
 
 ## Steps
 
-This only matters for data that comes from an install older than this migration. The commands are for the production stack ([production.md](production.md)).
+This only matters for data that comes from an install older than this migration. Moving such an install onto the production stack is [cutover.md](cutover.md). The commands here are for the production stack ([production.md](production.md)).
 
 ### 1. Back up the database (optional)
 

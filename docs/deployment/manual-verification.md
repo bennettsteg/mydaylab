@@ -14,6 +14,7 @@ Details: [production.md](production.md).
 
 | # | Check (what should happen) | Status | Result | Date |
 | --- | --- | --- | --- | --- |
+| 1.0 | **Cutover** (existing install only, [cutover.md](cutover.md)): the dump was taken before anything was migrated, the inventory comparison says `identical` (or differs only as the runbook says), and after signing in, Assignments, Courses, Links and Grades are all present and correct. | Not yet run | | |
 | 1.1 | **Stack:** after `docker compose up -d`, `docker compose ps -a` shows `studydesk` and `studydesk-db` healthy, `worker` up, and `migrate` and `role-password` Exited (0). `docker compose logs migrate` ends with "All migrations have been successfully applied.". | Not yet run | | |
 | 1.1a | **Database users:** `docker compose logs role-password` says "app_runtime password set.", and `docker compose exec worker node -e 'console.log(new URL(process.env.DATABASE_URL).username)'` prints `app_runtime`. | Not yet run | | |
 | 1.2 | **Worker:** `docker compose logs worker` shows `[worker] started`, a `reminder tick` line and a `login-failure prune tick` line, and exactly one worker container is running. | Not yet run | | |

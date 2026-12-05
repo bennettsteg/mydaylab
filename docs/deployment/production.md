@@ -52,7 +52,7 @@ On every `docker compose up`: the database becomes healthy, `migrate` runs, then
    docker run --rm --network none ghcr.io/bennettsteg/student-dashboard-app:<sha> node_modules/.bin/web-push generate-vapid-keys
    ```
 
-   **Moving an existing install's data?** Do that before the first `up -d`, which creates an empty database: see "Restoring onto a new database" in [database-roles.md](database-roles.md), and [external-data-purge.md](external-data-purge.md) first.
+   **Moving the instance you run today onto this stack?** Follow [cutover.md](cutover.md) instead of the rest of this section: its data has to be imported before the first `up -d`, which creates an empty database.
 
 3. Start it:
 

@@ -66,4 +66,4 @@ Passwords are unaffected: sign in again with the same one. The app log may show 
 
 ## Upgrading an older install
 
-Create your account with `user:create` (above); the dashboard can't be used until you do. Upgrading an install from before the data purge also deletes stored data irreversibly, so read [external-data-purge.md](external-data-purge.md) and take its backup **before** deploying the new release.
+Moving an older install onto the production stack: follow [cutover.md](cutover.md). Create your account with `user:create` (above); the dashboard can't be used until you do. (If a user already has a username, use `user:set-password`: another `user:create` makes a second, empty account.) Upgrading an install from before the data purge also deletes stored data irreversibly, so read [external-data-purge.md](external-data-purge.md) and take its backup **before** deploying the new release.

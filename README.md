@@ -22,7 +22,9 @@ Checks: `npx tsc --noEmit`, `npm run lint`, `npm run test`, `npm run build`. Som
 
 The server needs Docker with Compose, the shared `web` network and a separately run Cloudflare tunnel on it. It needs no copy of this repository: only `docker-compose.yml` and a `.env`. The stack includes its own Postgres, publishes no ports and builds nothing; it runs the image CI published, pinned to a commit SHA.
 
-Follow [docs/deployment/production.md](docs/deployment/production.md): configure, `docker compose up -d`, point the tunnel at `http://studydesk:3000`, create your account, and set up the nightly off-VM backup ([backups.md](docs/deployment/backups.md): a systemd timer on the host, with the files in [deploy/backup/](deploy/backup/)). Then install the app on your devices ([install-pwa.md](docs/deployment/install-pwa.md)), enable Reminders from Settings and run the [manual verification checklist](docs/deployment/manual-verification.md) once.
+Moving an instance that already holds data onto this stack is its own procedure: [cutover.md](docs/deployment/cutover.md).
+
+For a new install, follow [docs/deployment/production.md](docs/deployment/production.md): configure, `docker compose up -d`, point the tunnel at `http://studydesk:3000`, create your account, and set up the nightly off-VM backup ([backups.md](docs/deployment/backups.md): a systemd timer on the host, with the files in [deploy/backup/](deploy/backup/)). Then install the app on your devices ([install-pwa.md](docs/deployment/install-pwa.md)), enable Reminders from Settings and run the [manual verification checklist](docs/deployment/manual-verification.md) once.
 
 ### Configuration
 
@@ -58,6 +60,7 @@ A release is deployed by changing `STUDYDESK_IMAGE_TAG` and running `docker comp
 - [install-pwa.md](docs/deployment/install-pwa.md): installing the PWA, the offline screen, service worker updates
 - [push-notifications.md](docs/deployment/push-notifications.md): VAPID keys, enabling a device, troubleshooting
 - [worker.md](docs/deployment/worker.md): the background jobs and how they stay safe across restarts
+- [cutover.md](docs/deployment/cutover.md): moving an existing instance's data onto the production stack, once, with verification and rollback
 - [assignment-migration.md](docs/deployment/assignment-migration.md): backup, migrate and roll back the Assignment model change
 - [external-data-purge.md](docs/deployment/external-data-purge.md): the irreversible data purge, what to dump first and what to revoke externally
 - [manual-verification.md](docs/deployment/manual-verification.md): the real-device checklist to run after deploying

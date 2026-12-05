@@ -7,7 +7,7 @@ StudyDesk no longer has any Microsoft or Outlook mail feature. Migration `prisma
 
 **It is irreversible.** The only way back is a database dump taken beforehand. The tables themselves, and the sync bookkeeping in `MailSyncState`, are left in place; dropping them is a separate, later change. Nothing else is touched.
 
-This page is only needed when upgrading an install that had the feature. On a new database the migration deletes nothing.
+This page is only needed when upgrading an install that had the feature. On a new database the migration deletes nothing. Moving an old install onto the production stack is [cutover.md](cutover.md), which covers steps 1 and 2 here; steps 3 and 4 still apply.
 
 ## 1. Take a full database dump, immediately before applying
 
