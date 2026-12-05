@@ -1,13 +1,12 @@
-import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { getProfile } from "@/lib/profile/profile";
 import { listSubscriptions } from "@/lib/push/subscriptions";
 import { readVapidConfig } from "@/lib/push/vapid";
 import { requireUserId } from "@/lib/session";
-import { logout } from "@/server-actions/auth-actions";
 
 import { EnableRemindersControl } from "./EnableRemindersControl";
 import { ProfileForm } from "./ProfileForm";
+import { SignOutButton } from "./SignOutButton";
 
 export default async function SettingsPage() {
   const userId = await requireUserId();
@@ -55,11 +54,7 @@ export default async function SettingsPage() {
         <h2 className="text-lg font-bold">Account</h2>
         <p className="text-sm text-muted-foreground">Signed in as {username}.</p>
         {/* Sign-out lives here because the app shell has no header. */}
-        <form action={logout}>
-          <button type="submit" className={buttonVariants({ variant: "outline" })}>
-            Sign out
-          </button>
-        </form>
+        <SignOutButton />
       </section>
     </div>
   );

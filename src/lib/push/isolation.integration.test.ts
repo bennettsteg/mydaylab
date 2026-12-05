@@ -209,20 +209,33 @@ function sharedBrowser(next: ReturnType<typeof device>): BrowserPushManager {
   return manager;
 }
 
-describe("one browser, two accounts", () => {
-  beforeEach(async () => {
-    actAs(A);
-    await logout();
-  });
+describe("signing out", () => {
+  beforeEach(() => actAs(A));
 
-  it("keeps the first account's registration through sign-out, so its Reminders still arrive", async () => {
-    expect(await endpointsOf(A)).toEqual([aLaptop.endpoint, aPhone.endpoint]);
+  it("removes the registration of the device signed out on, and no other", async () => {
+    await logout(aPhone.endpoint);
 
+    expect(await endpointsOf(A)).toEqual([aLaptop.endpoint]);
     await sendPushToUser(A, buildTestPayload());
-
-    expect(pushedTo().sort()).toEqual([aLaptop.endpoint, aPhone.endpoint]);
+    expect(pushedTo()).toEqual([aLaptop.endpoint]);
   });
 
+  it("removes nothing without this account's endpoint", async () => {
+    const [aBefore, bBefore] = [await everything(A), await everything(B)];
+
+    // Whatever the client sends, whatever the type says.
+    for (const endpoint of [undefined, bPhone.endpoint, { not: "" } as unknown as string]) {
+      await logout(endpoint);
+    }
+
+    expect(await everything(A)).toEqual(aBefore);
+    expect(await everything(B)).toEqual(bBefore);
+  });
+});
+
+describe("one browser, two accounts", () => {
+  // The first account's session ended without signing out (it expired or was revoked by
+  // AUTH_SECRET), so its registration is still there.
   it("gives the second account a new subscription, and the old one is tidied away when next sent to", async () => {
     const fresh = device("shared-browser-again");
     actAs(B);

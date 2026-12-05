@@ -7,7 +7,7 @@ name: studydesk
 
 # One image for the app, the worker, the migrations and the account CLI. The tag is a commit SHA
 # that CI published; it changes only when you edit STUDYDESK_IMAGE_TAG.
-x-app-image: &app-image ghcr.io/bennettsteg/student-dashboard-app:${STUDYDESK_IMAGE_TAG:?STUDYDESK_IMAGE_TAG missing}
+x-app-image: &app-image ghcr.io/bennettsteg/study-desk:${STUDYDESK_IMAGE_TAG:?STUDYDESK_IMAGE_TAG missing}
 x-postgres-image: &postgres-image postgres:17.12-alpine
 
 x-hardening: &hardening

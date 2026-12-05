@@ -86,6 +86,7 @@ beforeEach(async () => {
       morningReminderTime: "08:00",
       lastChanceReminderTime: "23:30",
       remindersEnabled: true,
+      disabled: false,
     },
   });
   // Due at 11:59 PM local on the Monday: due today, still in the future at 08:00.
@@ -162,6 +163,18 @@ describe("runReminderTick", () => {
 
     expect(calls).toHaveLength(0);
     expect(await prisma.pushSubscription.count({ where: { userId: USER } })).toBe(2);
+  });
+
+  it("sends nothing to a disabled account, and resumes once it is enabled again", async () => {
+    await prisma.user.update({ where: { id: USER }, data: { disabled: true } });
+
+    const disabled = await tick(EIGHT_AM);
+
+    expect(disabled.calls).toHaveLength(0);
+    expect(await lastMorningSent()).toBeNull();
+
+    await prisma.user.update({ where: { id: USER }, data: { disabled: false } });
+    expect((await tick(NOON)).calls).toHaveLength(2);
   });
 
   it("evaluates each user in their own timezone", async () => {

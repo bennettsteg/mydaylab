@@ -105,6 +105,43 @@ describe("setPassword", () => {
   });
 });
 
+describe("registered devices", () => {
+  const OTHER_ID = `account-store-other-${RUN}`;
+
+  const addDevice = (userId: string, name: string) =>
+    prisma.pushSubscription.create({
+      data: { userId, endpoint: `https://push.example/${RUN}/${name}`, p256dh: "p", auth: "a" },
+    });
+  const devicesOf = (userId: string) => prisma.pushSubscription.count({ where: { userId } });
+
+  beforeEach(async () => {
+    await prisma.user.deleteMany({ where: { id: OTHER_ID } });
+    await bootstrapOwner("owner", "first-password");
+    await prisma.user.create({ data: { id: OTHER_ID } });
+    await addDevice(USER_ID, "phone");
+    await addDevice(USER_ID, "laptop");
+    await addDevice(OTHER_ID, "other");
+  });
+
+  afterAll(async () => {
+    await prisma.user.deleteMany({ where: { id: OTHER_ID } });
+  });
+
+  it("are all removed by a new password, for that account only", async () => {
+    await setPassword("owner", "second-password");
+
+    expect(await devicesOf(USER_ID)).toBe(0);
+    expect(await devicesOf(OTHER_ID)).toBe(1);
+  });
+
+  it("are kept through disabling and enabling", async () => {
+    await disableAccount("owner");
+    await enableAccount("owner");
+
+    expect(await devicesOf(USER_ID)).toBe(2);
+  });
+});
+
 describe("disableAccount and enableAccount", () => {
   it("toggle disabled and increment sessionVersion each time", async () => {
     await bootstrapOwner("owner", "first-password");

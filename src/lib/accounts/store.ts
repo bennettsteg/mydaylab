@@ -44,9 +44,14 @@ export async function createAccount(username: string, password: string): Promise
 
 export async function setPassword(username: string, password: string): Promise<void> {
   const passwordHash = await hashPassword(password);
+  // A new password is what a lost device calls for, so no device keeps getting Reminders.
   await prisma.user.update({
     where: { username },
-    data: { passwordHash, sessionVersion: { increment: 1 } },
+    data: {
+      passwordHash,
+      sessionVersion: { increment: 1 },
+      pushSubscriptions: { deleteMany: {} },
+    },
   });
 }
 

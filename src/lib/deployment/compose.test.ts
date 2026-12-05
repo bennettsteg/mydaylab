@@ -45,7 +45,7 @@ const { services } = compose;
 const all = Object.entries(services);
 
 const APP_IMAGE =
-  "ghcr.io/bennettsteg/student-dashboard-app:${STUDYDESK_IMAGE_TAG:?STUDYDESK_IMAGE_TAG missing}";
+  "ghcr.io/bennettsteg/study-desk:${STUDYDESK_IMAGE_TAG:?STUDYDESK_IMAGE_TAG missing}";
 const ONE_SHOT = ["migrate", "role-password"];
 const SECRETS = ["POSTGRES_PASSWORD", "APP_RUNTIME_PASSWORD", "AUTH_SECRET", "VAPID_PRIVATE_KEY"];
 

@@ -22,9 +22,11 @@ In local development, load `.env` explicitly: `npx tsx --env-file=.env cli/accou
 - The **first** `user:create` puts the username and password on the existing user (the one with the most Courses, if there are several), so what is already in the dashboard belongs to that account. Later ones create new, empty accounts.
 - Usernames are matched exactly, including case.
 - A disabled account can't sign in. The login page answers a disabled account, a wrong password and an unknown username with the same message.
+- Only this tool changes a password; there is nothing in the app for it.
 - `user:set-password`, `user:disable` and `user:enable` sign that account out everywhere: every session it already has is refused at its next request, and goes to the login page. Other accounts are unaffected.
-- Signing out from Settings only clears the cookie on that device. If a device or cookie is lost, change the password.
-- Signing out and revoking don't remove a device's push registration, so it keeps receiving Reminders (a count only) until it is turned off in Settings.
+- A disabled account gets no Reminders. Its devices stay registered, so Reminders resume when it is enabled again.
+- Signing out from Settings clears the cookie on that device and stops Reminders to it; other devices are unaffected. Enable them again after signing back in.
+- If a device or cookie is lost, change the password: `user:set-password` also removes every device's push registration, so enable Reminders again on the devices you still have.
 - If the database can't be reached, signed-in requests are refused and land on the login page; the same session works again once it is back.
 
 ## Limits on login attempts

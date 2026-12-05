@@ -99,7 +99,10 @@ async function main() {
     case "user:set-password": {
       const password = await promptPassword("New password");
       await setPassword(username, password);
-      console.log(`Password updated for "${username}"; existing sessions are now invalid.`);
+      console.log(
+        `Password updated for "${username}"; existing sessions are now invalid and its devices ` +
+          "get no Reminders until enabled again.",
+      );
       break;
     }
     case "user:disable": {

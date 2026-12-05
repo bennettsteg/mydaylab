@@ -88,7 +88,7 @@ export async function runReminderTick(
   const now = (deps.now ?? (() => new Date()))();
 
   const users = await prisma.user.findMany({
-    where: { remindersEnabled: true },
+    where: { remindersEnabled: true, disabled: false },
     select: {
       id: true,
       timezone: true,

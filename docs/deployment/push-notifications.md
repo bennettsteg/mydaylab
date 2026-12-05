@@ -11,7 +11,7 @@ VAPID keys identify your server to the push services (Apple, Google, Microsoft, 
 ```bash
 npx web-push generate-vapid-keys
 # on the server, without a local checkout:
-docker run --rm --network none ghcr.io/bennettsteg/student-dashboard-app:<sha> node_modules/.bin/web-push generate-vapid-keys
+docker run --rm --network none ghcr.io/bennettsteg/study-desk:<sha> node_modules/.bin/web-push generate-vapid-keys
 ```
 
 Put the output in the `.env` next to `docker-compose.yml` (never commit it). The production stack won't start without both keys; the private key is a secret:
@@ -42,7 +42,7 @@ In local development, without keys the app still works; Settings says push isn't
 
 Each device is separate: enable it on the phone and on the laptop if you want both. **Turn off on this device** removes only that device. The Reminders checkbox in the profile section is the overall switch and keeps your device registrations.
 
-**Signing out does not turn Reminders off.** A device you enabled keeps receiving your Reminders (a count, no titles) while you are signed out. Before handing a browser to someone else, press **Turn off on this device**.
+**Signing out from Settings turns Reminders off on that device**, and `user:set-password` ([accounts.md](accounts.md)) removes every device; enable them again afterwards. A session that merely expires leaves the device registered, so it keeps receiving Reminders (a count, no titles). Before handing a browser to someone else, sign out.
 
 **One browser holds one account's Reminders.** If another account signs in on the same browser, Settings there offers **Enable reminders on this device**. Pressing it replaces the browser's push subscription with a new one for that account, so the first account's Reminders stop arriving there; its old entry is removed the next time a push is sent to it. Until someone presses it, the first account's Reminders keep arriving. If the browser can't create the new subscription, press the button again.
 
