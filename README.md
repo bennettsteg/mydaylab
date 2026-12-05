@@ -1,6 +1,6 @@
 # StudyDesk
 
-A personal, single-user dashboard for one student: courses, assignments and grades entered by hand, Outlook mail shown read-only, and daily push Reminders for assignments due today. It is self-hosted with Docker on a home server, reached only over a private Tailscale network, and installed as an app (PWA) on the student's own devices. It is not multi-tenant. Everything requires a username and password login, on top of the private network.
+A personal, single-user dashboard for one student: courses, assignments and grades entered by hand, and daily push Reminders for assignments due today. It is self-hosted with Docker on a home server, reached only over a private Tailscale network, and installed as an app (PWA) on the student's own devices. It is not multi-tenant. Everything requires a username and password login, on top of the private network.
 
 Built with Next.js, Prisma 7 + Postgres, NextAuth (username and password) and Web Push. Domain terms are defined in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and code conventions in [CLAUDE.md](CLAUDE.md).
 
@@ -48,14 +48,13 @@ All variables live in `.env`; `docker-compose.yml` passes them to the services t
 | `DATABASE_URL` | app, worker, migrate | Postgres connection string (host is your Postgres container's name on `database-network`) |
 | `AUTH_SECRET` | app | Encrypts the session cookie (`npx auth secret` or `openssl rand -base64 32`). Changing it signs every session out |
 | `AUTH_URL` | app (worker: VAPID subject fallback) | The public base URL, `https://<host>.<tailnet>.ts.net` when deployed |
-| `AUTH_MICROSOFT_ENTRA_ID_ID`, `AUTH_MICROSOFT_ENTRA_ID_SECRET` | app, worker | Entra app registration. Not used for signing in: only Mail Sync of an already-connected Microsoft account needs them |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | app, worker | Web Push. Optional: without them the app works and Settings says push isn't set up. Subject is `mailto:you@example.com` or an https URL |
 
 The timezone, the two reminder times and the Reminders switch are Settings in the app, stored in the database, not environment variables.
 
 ### The worker: exactly one instance
 
-The `worker` service runs three ticks: an hourly automatic Mail Sync (at most one Microsoft Graph call per 24 hours), a Reminders check every 5 minutes, and an hourly clean-up of old failed-login counts. **Run exactly one instance**; never `--scale worker=2` or start a second copy against the same database. Restarting it is safe. Details and log lines: [docs/deployment/worker.md](docs/deployment/worker.md).
+The `worker` service runs two ticks: a Reminders check every 5 minutes, and an hourly clean-up of old failed-login counts. **Run exactly one instance**; never `--scale worker=2` or start a second copy against the same database. Restarting it is safe. Details and log lines: [docs/deployment/worker.md](docs/deployment/worker.md).
 
 ### Updating and migrations
 
@@ -68,14 +67,15 @@ docker compose up -d --build
 docker compose logs migrate
 ```
 
-Restoring from the dump, and what the one destructive migration (the Assignment model) does to existing data, are in [docs/deployment/assignment-migration.md](docs/deployment/assignment-migration.md). Back up `.env` (especially the VAPID keys) too.
+Two migrations are destructive. Before upgrading past either, read its page: the Assignment model ([docs/deployment/assignment-migration.md](docs/deployment/assignment-migration.md), which also covers restoring from a dump) and the data purge, which is irreversible without a dump taken immediately before it ([docs/deployment/external-data-purge.md](docs/deployment/external-data-purge.md)). Back up `.env` (especially the VAPID keys) too.
 
 ### Deployment docs
 
 - [tailnet-https.md](docs/deployment/tailnet-https.md): HTTPS on the tailnet, `AUTH_URL`
-- [accounts.md](docs/deployment/accounts.md): creating accounts, signing in, logging out everywhere, upgrading from Microsoft sign-in
+- [accounts.md](docs/deployment/accounts.md): creating accounts, signing in, logging out everywhere, upgrading an older install
 - [install-pwa.md](docs/deployment/install-pwa.md): installing the PWA, the offline screen, service worker updates
 - [push-notifications.md](docs/deployment/push-notifications.md): VAPID keys, enabling a device, troubleshooting
 - [worker.md](docs/deployment/worker.md): the background jobs and how they stay safe across restarts
 - [assignment-migration.md](docs/deployment/assignment-migration.md): backup, migrate and roll back the Assignment model change
+- [external-data-purge.md](docs/deployment/external-data-purge.md): the irreversible data purge, what to dump first and what to revoke externally
 - [manual-verification.md](docs/deployment/manual-verification.md): the real-device checklist to run after deploying

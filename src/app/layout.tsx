@@ -12,7 +12,7 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: "StudyDesk",
-  description: "Personal dashboard for courses, assignments, grades and Outlook mail.",
+  description: "Personal dashboard for courses, assignments and grades.",
   applicationName: "StudyDesk",
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],

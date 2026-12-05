@@ -63,8 +63,8 @@ const REMINDER_KINDS = [
 /**
  * One tick of the daily Reminders, called by the worker every few minutes. For every user with
  * Reminders switched on it evaluates the Reminder guard, independently for the Morning Reminder
- * and the Last-chance Reminder, from persisted state and the local database only (no Graph or
- * other external call apart from the push itself), and sends one count-only digest per
+ * and the Last-chance Reminder, from persisted state and the local database only (no
+ * external call apart from the push itself), and sends one count-only digest per
  * subscribed device to those that are due.
  *
  * Holds no state between calls, so a worker restart or repeated ticks cannot resend: each

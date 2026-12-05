@@ -11,9 +11,9 @@ datasource db {
 }
 
 // --- Auth.js (NextAuth) standard models ---
-// Shaped by the Prisma adapter the app used for Microsoft sign-in. Sign-in is now stateless
-// (JWT, no adapter): `Account` is only read by Mail Sync, and `Session` and
-// `VerificationToken` are unused.
+// Shaped by the database adapter the app no longer uses. Sign-in is stateless (JWT), so
+// `Account` (emptied by migration 20261204000300), `Session` and `VerificationToken` are
+// unused; dropping them is a separate, later change.
 
 model User {
   id            String    @id @default(cuid())
@@ -31,8 +31,8 @@ model User {
   sessionVersion Int      @default(0)
   disabled       Boolean  @default(false)
 
-  // Profile and reminder preferences (Settings). The email above came from the Microsoft
-  // account once connected and is read-only in the app.
+  // Profile and reminder preferences (Settings). `name` above is the Profile's full name;
+  // `email`, `emailVerified` and `image` are unused.
   program          String?
   // Free-text Term label shown in page headers and the Dashboard greeting; not an entity.
   termLabel        String?
@@ -217,24 +217,20 @@ enum NotificationSource {
   EMAIL
 }
 
-// A Notification: one email from the student's Outlook account, shown read-only.
+// Unused: the feature that wrote these rows is gone and migration 20261204000300 emptied the
+// table. Dropping it (and MailSyncState below) is a separate, later change.
 model NotificationItem {
   id          String             @id @default(cuid())
   userId      String
   source      NotificationSource
-  // Graph message id.
   externalId  String
-  // Graph conversationId, for grouping/threading.
   threadId    String?
   subject     String?
   preview     String?
   fromName    String?
   fromAddress String?
-  // Graph `webLink`: where "Open in Outlook" goes.
   webLink     String?
   receivedAt  DateTime
-  // App-only flag. Seeded from Outlook's read state when the row is first created and never
-  // overwritten by a later sync (the app only holds Mail.Read, so it can't write back).
   isRead      Boolean            @default(false)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
@@ -282,23 +278,14 @@ model ReminderState {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// Per-user Mail Sync bookkeeping. Written by every sync, manual or automatic (ADR-0002).
+// Unused (see NotificationItem above).
 model MailSyncState {
   userId         String    @id
-  // When the last sync that completed successfully finished. Drives the "last synced" display
-  // and the 24-hour auto-sync guard.
   lastSuccessAt  DateTime?
-  // When the last successful sync stored at least one message not seen before. Drives the
-  // "Emails updated to" display, so it only moves when new mail actually arrives.
   lastNewMailAt  DateTime?
-  // When the last sync (successful or not) started. Drives the manual-sync cooldown.
   lastAttemptAt  DateTime?
-  // Error message of the last attempt, or null if it succeeded.
   lastError      String?
-  // Set when Microsoft rejects the refresh token; auto-sync stays paused until a sync succeeds
-  // again after the student reconnects Microsoft.
   needsReconnect Boolean   @default(false)
-  // Set while a sync is running, so at most one runs per user. Stale after a few minutes.
   syncStartedAt  DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

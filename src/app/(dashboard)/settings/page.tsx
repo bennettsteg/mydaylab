@@ -1,6 +1,5 @@
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
-import { microsoftConnectionState } from "@/lib/mail/connection";
 import { getProfile } from "@/lib/profile/profile";
 import { listSubscriptions } from "@/lib/push/subscriptions";
 import { readVapidConfig } from "@/lib/push/vapid";
@@ -9,36 +8,17 @@ import { logout } from "@/server-actions/auth-actions";
 
 import { EnableRemindersControl } from "./EnableRemindersControl";
 import { ProfileForm } from "./ProfileForm";
-import { SyncMailControl } from "./SyncMailControl";
-
-const CONNECTION_COPY = {
-  "not-connected": { label: "Not connected", dot: "bg-destructive" },
-  connected: { label: "Connected", dot: "bg-success" },
-  "needs-reconnect": { label: "Needs reconnecting", dot: "bg-destructive" },
-} as const;
 
 export default async function SettingsPage() {
   const userId = await requireUserId();
 
-  const [profile, { username }, account, syncState, pushSubscriptions] = await Promise.all([
+  const [profile, { username }, pushSubscriptions] = await Promise.all([
     getProfile(userId),
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { username: true } }),
-    prisma.account.findFirst({
-      where: { userId, provider: "microsoft-entra-id" },
-      select: { id: true },
-    }),
-    prisma.mailSyncState.findUnique({ where: { userId } }),
     listSubscriptions(userId),
   ]);
   // Read at request time (not build time) so the VAPID public key can come from the container env.
   const vapid = readVapidConfig();
-
-  // Derived from stored state only; opening Settings never calls Microsoft.
-  const connection = microsoftConnectionState({
-    hasAccount: account !== null,
-    needsReconnect: syncState?.needsReconnect ?? false,
-  });
-  const copy = CONNECTION_COPY[connection.status];
 
   // Computed here (not in the client form) so server render and hydration see the same list.
   const timeZones = Array.from(new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]));
@@ -52,19 +32,7 @@ export default async function SettingsPage() {
         </p>
       </div>
 
-      <ProfileForm
-        initial={{
-          name: profile.name,
-          program: profile.program,
-          termLabel: profile.termLabel,
-          timezone: profile.timezone,
-          morningReminderTime: profile.morningReminderTime,
-          lastChanceReminderTime: profile.lastChanceReminderTime,
-          remindersEnabled: profile.remindersEnabled,
-        }}
-        email={account ? profile.email : null}
-        timeZones={timeZones}
-      />
+      <ProfileForm initial={profile} timeZones={timeZones} />
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-bold">Reminders on this device</h2>
@@ -92,44 +60,6 @@ export default async function SettingsPage() {
             Sign out
           </button>
         </form>
-      </section>
-
-      <section className="space-y-4 rounded-xl border border-border bg-card p-6">
-        <h2 className="text-lg font-bold">Microsoft account</h2>
-        <p className="flex items-center gap-2 text-sm">
-          <span className={`h-2.5 w-2.5 rounded-full ${copy.dot}`} />
-          {copy.label}
-        </p>
-        {connection.status === "needs-reconnect" && (
-          <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
-            Microsoft stopped accepting the saved sign-in, so mail can&apos;t sync and automatic
-            mail sync is paused.
-          </p>
-        )}
-        <p className="text-sm text-muted-foreground">
-          Microsoft sign-in has been replaced by the username and password login, so a Microsoft
-          account can no longer be connected or reconnected.
-        </p>
-      </section>
-
-      <section className="space-y-4 rounded-xl border border-border bg-card p-6">
-        <h2 className="text-lg font-bold">Mail</h2>
-        <p className="text-sm text-muted-foreground">
-          Mail also syncs automatically once every 24 hours. Use Sync mail to fetch your newest
-          Outlook mail now.
-        </p>
-        {connection.status === "needs-reconnect" && (
-          <p className="text-sm text-destructive">
-            Automatic sync is paused.
-          </p>
-        )}
-        <SyncMailControl
-          sync={{
-            lastSuccessAt: syncState?.lastSuccessAt?.toISOString() ?? null,
-            lastError: syncState?.lastError ?? null,
-            needsReconnect: syncState?.needsReconnect ?? false,
-          }}
-        />
       </section>
     </div>
   );

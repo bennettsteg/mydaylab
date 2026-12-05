@@ -1,5 +1,4 @@
 import {
-  Bell,
   BookOpen,
   CalendarDays,
   ClipboardList,
@@ -18,14 +17,13 @@ export interface NavSection {
   phoneTab: boolean;
 }
 
-/** The app's eight sections, in sidebar order. */
+/** The app's seven sections, in sidebar order. */
 export const NAV_SECTIONS: readonly NavSection[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, phoneTab: true },
   { href: "/assignments", label: "Assignments", icon: ClipboardList, phoneTab: true },
   { href: "/courses", label: "Courses", icon: BookOpen, phoneTab: true },
   { href: "/schedule", label: "Schedule", icon: Clock, phoneTab: false },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, phoneTab: false },
-  { href: "/notifications", label: "Notifications", icon: Bell, phoneTab: true },
   { href: "/links", label: "Links", icon: Link2, phoneTab: false },
   { href: "/settings", label: "Settings", icon: SlidersHorizontal, phoneTab: false },
 ];

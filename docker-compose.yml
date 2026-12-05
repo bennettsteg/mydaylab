@@ -23,9 +23,6 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       DATABASE_URL: ${DATABASE_URL}
-      # Not used for signing in: manual "Sync mail" refreshes the Microsoft token with these.
-      AUTH_MICROSOFT_ENTRA_ID_ID: ${AUTH_MICROSOFT_ENTRA_ID_ID}
-      AUTH_MICROSOFT_ENTRA_ID_SECRET: ${AUTH_MICROSOFT_ENTRA_ID_SECRET}
       # Encrypts the session cookie; changing it signs every session out.
       AUTH_SECRET: ${AUTH_SECRET}
       AUTH_URL: ${AUTH_URL}
@@ -58,9 +55,6 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       AUTH_URL: ${AUTH_URL:-}
-      # The daily mail auto-sync refreshes the Microsoft access token itself.
-      AUTH_MICROSOFT_ENTRA_ID_ID: ${AUTH_MICROSOFT_ENTRA_ID_ID}
-      AUTH_MICROSOFT_ENTRA_ID_SECRET: ${AUTH_MICROSOFT_ENTRA_ID_SECRET}
     networks:
       - database-network
     depends_on:

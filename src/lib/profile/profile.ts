@@ -2,10 +2,7 @@ import { prisma } from "@/lib/db";
 
 import { parseProfileInput, type ProfileInput } from "./validation";
 
-export interface Profile extends ProfileInput {
-  /** The connected Microsoft account's address. Read-only: no input path writes it. */
-  email: string | null;
-}
+export type Profile = ProfileInput;
 
 export type UpdateProfileResult = { ok: true } | { ok: false; error: string };
 
@@ -14,7 +11,6 @@ export async function getProfile(userId: string): Promise<Profile> {
     where: { id: userId },
     select: {
       name: true,
-      email: true,
       program: true,
       termLabel: true,
       timezone: true,
@@ -26,7 +22,7 @@ export async function getProfile(userId: string): Promise<Profile> {
   return user;
 }
 
-/** Validates and saves the Settings profile and reminder preferences. Never touches email. */
+/** Validates and saves the Settings profile and reminder preferences. */
 export async function updateProfile(
   userId: string,
   input: ProfileInput,

@@ -125,7 +125,7 @@ describe("without a session", () => {
       expect.arrayContaining(["app/(dashboard)/page.tsx", "app/(dashboard)/layout.tsx"]),
     );
     expect(actions.map(([name]) => name)).toEqual(
-      expect.arrayContaining(["createAssignment", "syncMail", "saveProfile", "logout"]),
+      expect.arrayContaining(["createAssignment", "saveProfile", "logout"]),
     );
   });
 });

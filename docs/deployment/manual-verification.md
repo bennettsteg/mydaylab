@@ -1,6 +1,6 @@
 # Manual verification checklist
 
-**Status: partly run.** Items 1.3 to 1.9 (the HTTPS and tailnet checks) were ticked off by the student before this checklist replaced the one in tailnet-https.md; everything else is not yet run. Every item below needs a real device, the real tailnet or the real server, so none of it could be run or checked in development, and no other result has been recorded. This is the checklist for GitHub issue #17 (Docs refresh and manual verification). The student runs it after deploying and fills in the Result column (pass, fail, or what happened) and the date. Do not mark an item as run until you have actually done it.
+**Status: partly run.** Items 1.3, 1.4 and 1.6 to 1.9 (the HTTPS and tailnet checks) were ticked off by the student before this checklist replaced the one in tailnet-https.md; everything else is not yet run. Every item below needs a real device, the real tailnet or the real server, so none of it could be run or checked in development, and no other result has been recorded. This is the checklist for GitHub issue #17 (Docs refresh and manual verification). The student runs it after deploying and fills in the Result column (pass, fail, or what happened) and the date. Do not mark an item as run until you have actually done it.
 
 Automated checks (typecheck, lint, tests, production build) do not replace any of this; they are run separately.
 
@@ -15,10 +15,9 @@ Details: [tailnet-https.md](tailnet-https.md).
 | # | Check (what should happen) | Status | Result | Date |
 | --- | --- | --- | --- | --- |
 | 1.1 | **Migrations:** after `docker compose up -d --build`, `docker compose logs migrate` ends with "All migrations have been successfully applied.". | Not yet run | | |
-| 1.2 | **Worker:** `docker compose logs worker` shows `[worker] started`, a `mail tick` line and a `reminder tick` line, and exactly one worker container is running (`docker compose ps`). | Not yet run | | |
+| 1.2 | **Worker:** `docker compose logs worker` shows `[worker] started`, a `reminder tick` line and a `login-failure prune tick` line, and exactly one worker container is running (`docker compose ps`). | Not yet run | | |
 | 1.3 | **Desktop, Tailscale on:** `https://<host>.<tailnet>.ts.net` loads the dashboard with a valid certificate (padlock, no warning). | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.4 | **Phone, Tailscale on:** the same URL loads in Safari with a valid certificate. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
-| 1.5 | **Connect Microsoft** (obsolete: Microsoft sign-in has since been removed; replaced by 1.10): at the HTTPS address, Settings, Connect Microsoft account completes and returns to the app, and Sync mail works afterwards. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.6 | **Phone, Tailscale off, on cellular:** the URL does not load (the name does not resolve or the connection fails). | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.7 | **LAN device not on Tailscale:** `curl -m 5 http://<server-lan-ip>:3000` fails (refused or timeout), and `https://<server-lan-ip>` does not serve the app. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.8 | **On the server:** `ss -ltnp \| grep 3000` shows the port bound to `127.0.0.1` only, not `0.0.0.0` or `*`. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
@@ -27,6 +26,7 @@ Details: [tailnet-https.md](tailnet-https.md).
 | 1.11 | **Login required:** in a private window, `https://<host>.<tailnet>.ts.net/assignments` lands on the login page, styled correctly. The installed app, once signed in, stays signed in after being closed and reopened. | Not yet run | | |
 | 1.12 | **Revocation:** while signed in on a device, run `user:set-password` ([accounts.md](accounts.md)); the next page or action on that device goes to the login page, and the new password signs in. | Not yet run | | |
 | 1.13 | **Login limits** ([accounts.md](accounts.md)): in a private window, enter a wrong password 5 times quickly, then keep trying: attempts made within the wait are refused with the same message, and the right password works again after waiting. A device already signed in is unaffected. | Not yet run | | |
+| 1.14 | **Data purge** (upgrades only, [external-data-purge.md](external-data-purge.md)): a database dump was taken immediately before deploying, the count query shows 0 and 0, access has been revoked externally and older backups have been checked. | Not yet run | | |
 
 ## 2. Install the app
 

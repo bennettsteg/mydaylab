@@ -33,6 +33,24 @@ describe("bootstrapOwner", () => {
     expect(await verifyPassword(user!.passwordHash!, "first-password")).toBe(true);
   });
 
+  it("picks the row that holds the dashboard's data when there is more than one", async () => {
+    // Sorts before USER_ID, so choosing by id alone would take it.
+    const emptyId = `aaa-account-store-empty-${RUN}`;
+    await prisma.user.create({ data: { id: emptyId } });
+    await prisma.course.create({
+      data: { userId: USER_ID, name: "Biology", daysOfWeek: [], startTime: "", endTime: "" },
+    });
+
+    try {
+      await bootstrapOwner("owner", "first-password");
+
+      expect((await prisma.user.findUnique({ where: { id: USER_ID } }))?.username).toBe("owner");
+      expect((await prisma.user.findUnique({ where: { id: emptyId } }))?.username).toBeNull();
+    } finally {
+      await prisma.user.delete({ where: { id: emptyId } });
+    }
+  });
+
   it("refuses to run again once an owner already has credentials", async () => {
     await bootstrapOwner("owner", "first-password");
 

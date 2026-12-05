@@ -3,33 +3,27 @@ import { describe, expect, it } from "vitest";
 import { MORE_SECTIONS, NAV_SECTIONS, PHONE_TABS, isMoreActive, isNavActive } from "./nav";
 
 describe("nav sections", () => {
-  it("lists the eight sections in the agreed sidebar order", () => {
+  it("lists the seven sections in the agreed sidebar order", () => {
     expect(NAV_SECTIONS.map((s) => [s.label, s.href])).toEqual([
       ["Dashboard", "/"],
       ["Assignments", "/assignments"],
       ["Courses", "/courses"],
       ["Schedule", "/schedule"],
       ["Calendar", "/calendar"],
-      ["Notifications", "/notifications"],
       ["Links", "/links"],
       ["Settings", "/settings"],
     ]);
   });
 
-  it("puts four sections in the phone tab bar and the rest behind More", () => {
-    expect(PHONE_TABS.map((s) => s.label)).toEqual([
-      "Dashboard",
-      "Assignments",
-      "Courses",
-      "Notifications",
-    ]);
+  it("puts three sections in the phone tab bar and the rest behind More", () => {
+    expect(PHONE_TABS.map((s) => s.label)).toEqual(["Dashboard", "Assignments", "Courses"]);
     expect(MORE_SECTIONS.map((s) => s.label)).toEqual(["Schedule", "Calendar", "Links", "Settings"]);
   });
 
   it("highlights More when the current page is one of its sections", () => {
     expect(isMoreActive("/links")).toBe(true);
     expect(isMoreActive("/settings")).toBe(true);
-    expect(isMoreActive("/notifications")).toBe(false);
+    expect(isMoreActive("/courses")).toBe(false);
     expect(isMoreActive("/")).toBe(false);
   });
 });

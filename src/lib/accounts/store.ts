@@ -22,10 +22,11 @@ export async function bootstrapOwner(username: string, password: string): Promis
   }
 
   const passwordHash = await hashPassword(password);
-  // Prefer the row with a linked Microsoft Account, then break ties by id: the rule the app
-  // used to pick its one user before logins, so existing data stays with the owner.
+  // A database from before logins normally has one row. If it has more, take the one holding
+  // the dashboard's data (Courses, which Assignments and grades hang off, then Links), so that
+  // data stays with the owner.
   const existing = await prisma.user.findFirst({
-    orderBy: [{ accounts: { _count: "desc" } }, { id: "asc" }],
+    orderBy: [{ courses: { _count: "desc" } }, { links: { _count: "desc" } }, { id: "asc" }],
     select: { id: true },
   });
 

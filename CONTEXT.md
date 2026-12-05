@@ -1,6 +1,6 @@
 # StudyDesk
 
-A personal, single-user dashboard for one student: tracks courses, assignments and grades by hand, surfaces Outlook mail, and is installed as an app on the student's own devices.
+A personal, single-user dashboard for one student: tracks courses, assignments and grades by hand, and is installed as an app on the student's own devices.
 
 ## Language
 
@@ -50,20 +50,10 @@ _Avoid_: Mark, result
 A Course's weighted percentage, computed over only the Grade Categories that have Grade Entries, with their weights rescaled to total 100.
 _Avoid_: Course grade, average
 
-### Mail
-
-**Notification**:
-An email received by the student's Outlook account, shown read-only in the Notifications section with its sender and a link to open it in Outlook.
-_Avoid_: Message, email item, alert
-
-**Mail Sync**:
-Fetching recent Notifications from Outlook, either on demand by the student or automatically once every 24 hours.
-_Avoid_: Mail refresh, mail poll
-
 ### Navigation
 
 **Dashboard**:
-The home page: summary cards, the next due Assignments, recent Notifications, the week ahead and each Course's Current Grade.
+The home page: summary cards, the next due Assignments, the week ahead and each Course's Current Grade.
 _Avoid_: Home, overview
 
 **Schedule**:

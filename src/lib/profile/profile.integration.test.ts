@@ -9,6 +9,7 @@ import type { ProfileInput } from "./validation";
 // and deleted in teardown, so nothing else's data is touched.
 
 const USER_ID = `profile-test-${process.pid}-${Date.now()}`;
+// A leftover from the removed external sign-in: stored on the row, but not part of the Profile.
 const EMAIL = `${USER_ID}@example.edu`;
 
 const input: ProfileInput = {
@@ -31,10 +32,9 @@ afterAll(async () => {
 });
 
 describe("profile", () => {
-  it("starts with reminders off, 08:00/23:30 and America/Chicago, and the connected account's email", async () => {
+  it("starts with reminders off, 08:00/23:30 and America/Chicago, and exposes no email", async () => {
     expect(await getProfile(USER_ID)).toEqual({
       name: null,
-      email: EMAIL,
       program: null,
       termLabel: null,
       timezone: "America/Chicago",
@@ -48,7 +48,7 @@ describe("profile", () => {
     const result = await updateProfile(USER_ID, input);
 
     expect(result).toEqual({ ok: true });
-    expect(await getProfile(USER_ID)).toEqual({ ...input, email: EMAIL });
+    expect(await getProfile(USER_ID)).toEqual(input);
   });
 
   it("turns reminders off without losing the chosen time or timezone", async () => {
@@ -78,12 +78,6 @@ describe("profile", () => {
     const result = await updateProfile(USER_ID, { ...input, timezone: "Mars/Phobos", name: "Nope" });
 
     expect(result).toEqual({ ok: false, error: "Choose a valid timezone." });
-    expect(await getProfile(USER_ID)).toEqual({ ...input, email: EMAIL });
-  });
-
-  it("never changes the email, which belongs to the connected account", async () => {
-    await updateProfile(USER_ID, input);
-
-    expect((await getProfile(USER_ID)).email).toBe(EMAIL);
+    expect(await getProfile(USER_ID)).toEqual(input);
   });
 });
