@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { isId } from "@/lib/ids";
 
 export interface AssignmentInput {
   title: string;
@@ -13,7 +14,7 @@ async function validate(userId: string, input: AssignmentInput) {
   if (!input.title.trim()) {
     throw new Error("Give this assignment a title.");
   }
-  const course = input.courseId
+  const course = isId(input.courseId)
     ? await prisma.course.findFirst({ where: { id: input.courseId, userId } })
     : null;
   if (!course) {

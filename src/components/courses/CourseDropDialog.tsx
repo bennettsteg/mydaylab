@@ -47,8 +47,10 @@ export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialo
     null,
   );
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState<{ courseId: string; error: string } | null>(null);
   const courseId = course?.id ?? null;
   const impact = loaded && loaded.courseId === courseId ? loaded.impact : null;
+  const error = failed && failed.courseId === courseId ? failed.error : null;
 
   useEffect(() => {
     if (!courseId) return;
@@ -65,8 +67,12 @@ export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialo
     if (!course) return;
     setSubmitting(true);
     try {
-      await deleteCourse(course.id);
-      onDropped();
+      const result = await deleteCourse(course.id);
+      onDropped(); // refreshes the list, whether this dropped the Course or it was already gone
+      if (!result.ok) {
+        setFailed({ courseId: course.id, error: result.error });
+        return;
+      }
       onClose();
     } finally {
       setSubmitting(false);
@@ -84,6 +90,7 @@ export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialo
               : dropSentence(impact)}
           </DialogDescription>
         </DialogHeader>
+        {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             Cancel
@@ -92,7 +99,7 @@ export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialo
             type="button"
             variant="destructive"
             onClick={handleConfirm}
-            disabled={submitting || impact === null}
+            disabled={submitting || impact === null || error !== null}
           >
             {submitting ? "Dropping…" : "Drop course"}
           </Button>

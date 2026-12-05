@@ -95,6 +95,32 @@ describe("another account's Assignment, by id", () => {
   });
 });
 
+// Server action arguments are whatever the client sends, whatever their TypeScript types say.
+describe("an id that isn't a string", () => {
+  const ownAssignments = () =>
+    prisma.assignment.findMany({ where: { userId: A }, orderBy: { id: "asc" } });
+
+  beforeEach(async () => {
+    await prisma.assignment.create({
+      data: { userId: A, courseId: aCourse, title: "Alpha quiz", dueAt: new Date() },
+    });
+    actAs(A);
+  });
+
+  it.each([undefined, null, {}, { not: "" }])(
+    "%j completes and updates none of the caller's own rows",
+    async (crafted) => {
+      const before = await ownAssignments();
+      const id = crafted as unknown as string;
+
+      expect(await completeAssignment(id)).toEqual(NOT_FOUND);
+      expect(await updateAssignment(id, input(aCourse))).toEqual(NOT_FOUND);
+
+      expect(await ownAssignments()).toEqual(before);
+    },
+  );
+});
+
 describe("another account's ids inside the input", () => {
   const assignmentsOfBoth = () =>
     prisma.assignment.findMany({ where: { userId: { in: [A, B] } }, orderBy: { id: "asc" } });
@@ -108,6 +134,16 @@ describe("another account's ids inside the input", () => {
 
     await expect(attempt(aCourse)).rejects.toThrow(refusal);
     await expect(attempt(NO_SUCH_ID)).rejects.toThrow(refusal);
+
+    expect(await assignmentsOfBoth()).toEqual(before);
+  });
+
+  it.each([{}, { not: "" }])("%j is not taken for a Course", async (crafted) => {
+    const before = await assignmentsOfBoth();
+
+    await expect(createAssignment(input(crafted as unknown as string))).rejects.toThrow(
+      "Choose a course for this assignment.",
+    );
 
     expect(await assignmentsOfBoth()).toEqual(before);
   });

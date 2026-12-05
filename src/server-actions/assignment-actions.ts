@@ -8,6 +8,7 @@ import {
   updateAssignment as updateAssignmentForUser,
   type AssignmentInput,
 } from "@/lib/assignments/mutations";
+import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 
 export type AssignmentActionResult = { ok: true } | { ok: false; error: string };
@@ -40,10 +41,14 @@ export async function updateAssignment(
   id: string,
   input: AssignmentInput,
 ): Promise<AssignmentActionResult> {
-  return result(await updateAssignmentForUser(await requireUserId(), id, input));
+  const userId = await requireUserId();
+  if (!isId(id)) return NOT_FOUND;
+  return result(await updateAssignmentForUser(userId, id, input));
 }
 
 /** Complete: the Assignment is permanently deleted. Callers must confirm first. */
 export async function completeAssignment(id: string): Promise<AssignmentActionResult> {
-  return result(await completeAssignmentForUser(await requireUserId(), id));
+  const userId = await requireUserId();
+  if (!isId(id)) return NOT_FOUND;
+  return result(await completeAssignmentForUser(userId, id));
 }
