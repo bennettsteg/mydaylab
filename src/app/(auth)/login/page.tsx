@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { UserRound } from "lucide-react";
 
-import { auth } from "@/lib/auth";
+import { verifySession } from "@/lib/session";
 
 import { LoginForm } from "./LoginForm";
 
 export default async function LoginPage() {
-  const session = await auth();
-  if (session) {
+  // The guard, not just the token: a revoked session must see the form, not bounce back to /.
+  if (await verifySession()) {
     redirect("/");
   }
 

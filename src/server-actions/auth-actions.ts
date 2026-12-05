@@ -2,7 +2,8 @@
 
 import { AuthError, CredentialsSignin } from "next-auth";
 
-import { signIn } from "@/lib/auth";
+import { signIn, signOut } from "@/lib/auth";
+import { requireUserId } from "@/lib/session";
 
 export interface LoginState {
   error: string | null;
@@ -10,6 +11,7 @@ export interface LoginState {
   username: string;
 }
 
+/** The one action that can't require a session: it is how one is made. */
 export async function login(_previous: LoginState, formData: FormData): Promise<LoginState> {
   const username = String(formData.get("username") ?? "");
   const password = String(formData.get("password") ?? "");
@@ -30,4 +32,9 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
     };
   }
   return { username, error: null };
+}
+
+export async function logout() {
+  await requireUserId();
+  await signOut({ redirectTo: "/login" });
 }

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { resolveUserId } from "@/lib/session";
+import { requireUserId } from "@/lib/session";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Sidebar } from "@/components/layout/Sidebar";
 
@@ -10,7 +10,7 @@ export default async function DashboardLayout({
 }) {
   // Only needed for the phone tab bar's Notifications badge. Microsoft connection status
   // and sign-out live in Settings.
-  const userId = await resolveUserId();
+  const userId = await requireUserId();
   const unreadCount = await prisma.notificationItem.count({
     where: { userId, source: "EMAIL", isRead: false },
   });

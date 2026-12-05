@@ -24,6 +24,8 @@ Details: [tailnet-https.md](tailnet-https.md).
 | 1.8 | **On the server:** `ss -ltnp \| grep 3000` shows the port bound to `127.0.0.1` only, not `0.0.0.0` or `*`. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.9 | **On the server:** `tailscale serve status` says "tailnet only", and `tailscale funnel status` shows no Funnel. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.10 | **Sign in:** after `user:create` ([accounts.md](accounts.md)), `https://<host>.<tailnet>.ts.net/login` signs you in, with your existing data, on desktop and in the installed iPhone app; a wrong password shows "Incorrect username or password."; Settings, Sign out returns to the login page. | Not yet run | | |
+| 1.11 | **Login required:** in a private window, `https://<host>.<tailnet>.ts.net/assignments` lands on the login page, styled correctly. The installed app, once signed in, stays signed in after being closed and reopened. | Not yet run | | |
+| 1.12 | **Revocation:** while signed in on a device, run `user:set-password` ([accounts.md](accounts.md)); the next page or action on that device goes to the login page, and the new password signs in. | Not yet run | | |
 
 ## 2. Install the app
 

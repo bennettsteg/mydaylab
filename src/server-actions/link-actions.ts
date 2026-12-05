@@ -3,15 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { prisma } from "@/lib/db";
-import { resolveUserId } from "@/lib/session";
-
-async function requireUserId() {
-  const userId = await resolveUserId();
-  if (!userId) {
-    throw new Error("Not authenticated");
-  }
-  return userId;
-}
+import { requireUserId } from "@/lib/session";
 
 function normalizeUrl(url: string): string {
   const trimmed = url.trim();

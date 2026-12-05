@@ -2,9 +2,8 @@ import { prisma } from "@/lib/db";
 
 import { hashPassword } from "./password";
 
-// Same id session.ts's getLocalUserId falls back to for the single-user app's one row.
-// Not imported from session.ts directly: that module pulls in auth.ts/next-auth, which this
-// module (also run by the CLI) has no use for.
+// The id of the row the app created for itself before it required a login; the owner account
+// keeps it on a fresh database.
 const LOCAL_USER_ID = "local-user";
 
 export async function isBootstrapped(): Promise<boolean> {
@@ -23,8 +22,8 @@ export async function bootstrapOwner(username: string, password: string): Promis
   }
 
   const passwordHash = await hashPassword(password);
-  // Same selection rule as session.ts's getLocalUserId, so this attaches credentials to the
-  // row everything else already reads/writes, never a second one.
+  // Prefer the row with a linked Microsoft Account, then break ties by id: the rule the app
+  // used to pick its one user before logins, so existing data stays with the owner.
   const existing = await prisma.user.findFirst({
     orderBy: [{ accounts: { _count: "desc" } }, { id: "asc" }],
     select: { id: true },

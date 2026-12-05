@@ -1,6 +1,6 @@
 # StudyDesk
 
-A personal, single-user dashboard for one student: courses, assignments and grades entered by hand, Outlook mail shown read-only, and daily push Reminders for assignments due today. It is self-hosted with Docker on a home server, reached only over a private Tailscale network, and installed as an app (PWA) on the student's own devices. It is not multi-tenant. It has a username and password login, but does not yet require it: the network boundary is the access control.
+A personal, single-user dashboard for one student: courses, assignments and grades entered by hand, Outlook mail shown read-only, and daily push Reminders for assignments due today. It is self-hosted with Docker on a home server, reached only over a private Tailscale network, and installed as an app (PWA) on the student's own devices. It is not multi-tenant. Everything requires a username and password login, on top of the private network.
 
 Built with Next.js, Prisma 7 + Postgres, NextAuth (username and password) and Web Push. Domain terms are defined in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and code conventions in [CLAUDE.md](CLAUDE.md).
 
@@ -12,7 +12,7 @@ cp .env.example .env              # then fill in what you need (see Configuratio
 npx prisma generate               # generates src/generated/prisma
 npx prisma dev -d                 # local Postgres (no Docker needed); see CLAUDE.md
 npx prisma migrate deploy         # or `npx prisma db push` while iterating on the schema
-npx tsx --env-file=.env cli/account.ts user:create <username>   # to sign in at /login (needs AUTH_SECRET)
+npx tsx --env-file=.env cli/account.ts user:create <username>   # required: the app needs a login (and AUTH_SECRET)
 npm run dev
 ```
 
@@ -33,8 +33,8 @@ Prerequisites on the home server: Docker with Compose, a Postgres database that 
    ```
 
    This starts three services from one image build: `migrate` (one-shot `prisma migrate deploy`), `app` (the web app, published on `127.0.0.1:3000` only) and `worker` (background jobs). `app` and `worker` wait for `migrate` to finish.
-4. **Serve it over HTTPS on the tailnet** with `tailscale serve`, set `AUTH_URL` to match, and confirm Funnel is off. Follow [docs/deployment/tailnet-https.md](docs/deployment/tailnet-https.md). Do not open port 3000 to the LAN or the internet and never use Tailscale Funnel: the app does not require a login.
-5. **Create your account** to sign in at `/login`: `docker compose run --rm worker npx tsx cli/account.ts user:create <username>`. See [docs/deployment/accounts.md](docs/deployment/accounts.md).
+4. **Serve it over HTTPS on the tailnet** with `tailscale serve`, set `AUTH_URL` to match, and confirm Funnel is off. Follow [docs/deployment/tailnet-https.md](docs/deployment/tailnet-https.md). Do not open port 3000 to the LAN or the internet and never use Tailscale Funnel: nothing yet limits repeated login attempts.
+5. **Create your account** (the app can't be used without one) and sign in at `/login`: `docker compose run --rm worker npx tsx cli/account.ts user:create <username>`. See [docs/deployment/accounts.md](docs/deployment/accounts.md).
 6. **Generate the VAPID keys once** for push Reminders and put them in `.env`. Keep them stable: changing them silently breaks every enabled device. See [docs/deployment/push-notifications.md](docs/deployment/push-notifications.md).
 7. **Install the app on your devices** (iPhone Safari Home Screen, Brave or Edge on desktop) and enable Reminders from Settings: [docs/deployment/install-pwa.md](docs/deployment/install-pwa.md).
 8. **Run the manual verification checklist** once on real devices: [docs/deployment/manual-verification.md](docs/deployment/manual-verification.md).
