@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
@@ -149,10 +148,7 @@ export function NotificationList({
 
       {sync.needsReconnect && (
         <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
-          Microsoft needs to be reconnected before mail can sync.{" "}
-          <Link href="/settings" className="font-medium text-highlight underline underline-offset-4">
-            Reconnect Microsoft in Settings
-          </Link>
+          Microsoft stopped accepting the saved sign-in, so mail can no longer sync.
         </p>
       )}
       {syncMessage ? (

@@ -11,8 +11,9 @@ datasource db {
 }
 
 // --- Auth.js (NextAuth) standard models ---
-// Schema follows https://authjs.dev/getting-started/adapters/prisma exactly,
-// since @auth/prisma-adapter expects these exact fields/relations.
+// Shaped by the Prisma adapter the app used for Microsoft sign-in. Sign-in is now stateless
+// (JWT, no adapter): `Account` is only read by Mail Sync, and `Session` and
+// `VerificationToken` are unused.
 
 model User {
   id            String    @id @default(cuid())
@@ -30,8 +31,8 @@ model User {
   sessionVersion Int      @default(0)
   disabled       Boolean  @default(false)
 
-  // Profile and reminder preferences (Settings). The email above is the connected Microsoft
-  // account's and is read-only in the app.
+  // Profile and reminder preferences (Settings). The email above came from the Microsoft
+  // account once connected and is read-only in the app.
   program          String?
   // Free-text Term label shown in page headers and the Dashboard greeting; not an entity.
   termLabel        String?

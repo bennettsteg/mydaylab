@@ -18,11 +18,12 @@ Details: [tailnet-https.md](tailnet-https.md).
 | 1.2 | **Worker:** `docker compose logs worker` shows `[worker] started`, a `mail tick` line and a `reminder tick` line, and exactly one worker container is running (`docker compose ps`). | Not yet run | | |
 | 1.3 | **Desktop, Tailscale on:** `https://<host>.<tailnet>.ts.net` loads the dashboard with a valid certificate (padlock, no warning). | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.4 | **Phone, Tailscale on:** the same URL loads in Safari with a valid certificate. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
-| 1.5 | **Connect Microsoft:** at the HTTPS address, Settings, Connect Microsoft account completes and returns to the app, and Sync mail works afterwards. (Entra redirect URI and `AUTH_URL` updated together.) | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
+| 1.5 | **Connect Microsoft** (obsolete: Microsoft sign-in has since been removed; replaced by 1.10): at the HTTPS address, Settings, Connect Microsoft account completes and returns to the app, and Sync mail works afterwards. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.6 | **Phone, Tailscale off, on cellular:** the URL does not load (the name does not resolve or the connection fails). | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.7 | **LAN device not on Tailscale:** `curl -m 5 http://<server-lan-ip>:3000` fails (refused or timeout), and `https://<server-lan-ip>` does not serve the app. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.8 | **On the server:** `ss -ltnp \| grep 3000` shows the port bound to `127.0.0.1` only, not `0.0.0.0` or `*`. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
 | 1.9 | **On the server:** `tailscale serve status` says "tailnet only", and `tailscale funnel status` shows no Funnel. | Pass | Ticked off by the student in the old tailnet-https.md checklist before it moved here (date not recorded) | |
+| 1.10 | **Sign in:** after `user:create` ([accounts.md](accounts.md)), `https://<host>.<tailnet>.ts.net/login` signs you in, with your existing data, on desktop and in the installed iPhone app; a wrong password shows "Incorrect username or password."; Settings, Sign out returns to the login page. | Not yet run | | |
 
 ## 2. Install the app
 

@@ -108,7 +108,7 @@ export function ProfileForm({ initial, email, timeZones }: ProfileFormProps) {
               readOnly
               aria-readonly="true"
               value={email ?? ""}
-              placeholder="Connect Microsoft to show your email"
+              placeholder="No email on file"
               className="h-10 cursor-default text-muted-foreground"
             />
             <p className="text-xs text-muted-foreground">From your connected Microsoft account.</p>

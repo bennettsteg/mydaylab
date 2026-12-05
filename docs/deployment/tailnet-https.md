@@ -1,6 +1,6 @@
 # HTTPS on the tailnet
 
-The app is served over HTTPS **on the tailnet only**, using `tailscale serve` on the home server (ADR-0003). HTTPS is what lets the app be installed as a PWA and use service workers and Web Push. The app has no login, so it must never be reachable outside the tailnet. The network boundary is the only access control.
+The app is served over HTTPS **on the tailnet only**, using `tailscale serve` on the home server (ADR-0003). HTTPS is what lets the app be installed as a PWA and use service workers and Web Push. The app does not require a login, so it must never be reachable outside the tailnet. The network boundary is the only access control.
 
 **Tailscale Funnel is deliberately not used, and neither is any other public exposure** (port forwarding, Cloudflare Tunnel, a public reverse proxy). Funnel would publish the app to the whole internet, and anyone who found the URL would have full access to the dashboard. Don't turn it on.
 
@@ -18,7 +18,7 @@ docker compose `app` container  (published on 127.0.0.1 only, not on the LAN)
 
 - Tailscale runs **on the host**, not in a container. `docker-compose.yml` publishes the app as `127.0.0.1:3000:3000`, so plain HTTP is reachable only from the server itself. Tailscale serve is the only way in from other devices.
 - Why not a Tailscale sidecar container? It would need its own auth key, a persistent state volume, and `network_mode` sharing with the app. That's more moving parts for the same result, and the host already runs Tailscale for SSH and admin access.
-- Auth.js builds the Microsoft redirect URI from `AUTH_URL`. Setting `AUTH_URL` also makes Auth.js trust the proxied host, so `AUTH_TRUST_HOST` is not needed. `tailscale serve` keeps the original `Host` header and adds `X-Forwarded-*` headers, so Next.js Server Actions' same-origin check passes without any `serverActions.allowedOrigins` config.
+- Auth.js builds its redirects (after signing in or out) from `AUTH_URL`. Setting `AUTH_URL` also makes Auth.js trust the proxied host, so `AUTH_TRUST_HOST` is not needed. `tailscale serve` keeps the original `Host` header and adds `X-Forwarded-*` headers, so Next.js Server Actions' same-origin check passes without any `serverActions.allowedOrigins` config.
 
 ## One-time setup
 
@@ -75,32 +75,16 @@ Make sure Funnel is off:
 tailscale funnel status     # must not list this server/port as "Funnel on"
 ```
 
-### 5. Update the Microsoft Entra redirect URI
+### 5. Sign in
 
-Do this together with step 3. If `AUTH_URL` and the redirect URI disagree, "Connect Microsoft" fails with `AADSTS50011: redirect URI mismatch`.
-
-1. Go to <https://entra.microsoft.com> (or the Azure portal), then **App registrations**, then this app, then **Authentication**.
-2. Under the **Web** platform, add the redirect URI:
-
-   ```
-   https://<host>.<tailnet>.ts.net/api/auth/callback/microsoft-entra-id
-   ```
-
-3. Remove the old deployed redirect URI (the previous `http://...` address). You can keep `http://localhost:3000/api/auth/callback/microsoft-entra-id` for local development.
-4. Save.
-
-The client ID and secret don't change.
-
-### 6. Reconnect Microsoft if needed
-
-The stored Microsoft `Account` row (and its refresh token) survives the address change, so mail sync should keep working without doing anything. The browser session cookie for the old `http://` address doesn't carry over to the new origin. That doesn't matter because the dashboard never requires login. If mail sync reports a token problem, use **Settings → Connect Microsoft account** at the new address.
+Create your account if you haven't ([accounts.md](accounts.md)) and sign in at `https://<host>.<tailnet>.ts.net/login`. A session cookie belongs to one address, so after changing the address you sign in again.
 
 ## Verification checklist
 
-These checks need real devices and the real tailnet, so they are done by hand. The list (valid certificate on desktop and phone, Connect Microsoft over HTTPS, unreachable off the tailnet, port bound to loopback only, Funnel off) is section 1 of [manual-verification.md](manual-verification.md), where results are recorded.
+These checks need real devices and the real tailnet, so they are done by hand. The list (valid certificate on desktop and phone, signing in over HTTPS, unreachable off the tailnet, port bound to loopback only, Funnel off) is section 1 of [manual-verification.md](manual-verification.md), where results are recorded.
 
 ## Troubleshooting
 
-- **`AADSTS50011` redirect URI mismatch:** the Entra redirect URI doesn't exactly match `<AUTH_URL>/api/auth/callback/microsoft-entra-id`. Check scheme, hostname, and trailing slashes, and make sure the container was recreated after editing `.env`.
+- **Signing in fails or redirects to the wrong address:** `AUTH_URL` doesn't match the address you are using. Check scheme, hostname and trailing slashes, and make sure the container was recreated after editing `.env`.
 - **Server Action fails with an origin mismatch:** something between the browser and Next.js is rewriting the `Host` header. With plain `tailscale serve` this shouldn't happen. If it does, add `experimental.serverActions.allowedOrigins: ["<host>.<tailnet>.ts.net"]` to `next.config.ts`.
 - **Certificate error on first load:** HTTPS certificates aren't enabled in the admin console (step 2), or the cert is still being issued. Retry after a few seconds.

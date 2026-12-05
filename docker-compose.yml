@@ -17,14 +17,16 @@ services:
       target: runner
     restart: unless-stopped
     ports:
-      # Loopback only: the app has no login, so it must not be reachable on the LAN or
-      # the internet. Host-installed Tailscale exposes it to the tailnet over HTTPS via
+      # Loopback only: the app doesn't require a login, so it must not be reachable on the LAN
+      # or the internet. Host-installed Tailscale exposes it to the tailnet over HTTPS via
       # `tailscale serve` (ADR-0003) - see docs/deployment/tailnet-https.md.
       - "127.0.0.1:3000:3000"
     environment:
       DATABASE_URL: ${DATABASE_URL}
+      # Not used for signing in: manual "Sync mail" refreshes the Microsoft token with these.
       AUTH_MICROSOFT_ENTRA_ID_ID: ${AUTH_MICROSOFT_ENTRA_ID_ID}
       AUTH_MICROSOFT_ENTRA_ID_SECRET: ${AUTH_MICROSOFT_ENTRA_ID_SECRET}
+      # Encrypts the session cookie; changing it signs every session out.
       AUTH_SECRET: ${AUTH_SECRET}
       AUTH_URL: ${AUTH_URL}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}

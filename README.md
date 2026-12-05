@@ -1,8 +1,8 @@
 # StudyDesk
 
-A personal, single-user dashboard for one student: courses, assignments and grades entered by hand, Outlook mail shown read-only, and daily push Reminders for assignments due today. It is self-hosted with Docker on a home server, reached only over a private Tailscale network, and installed as an app (PWA) on the student's own devices. It is not multi-tenant and has no login wall: the network boundary is the access control.
+A personal, single-user dashboard for one student: courses, assignments and grades entered by hand, Outlook mail shown read-only, and daily push Reminders for assignments due today. It is self-hosted with Docker on a home server, reached only over a private Tailscale network, and installed as an app (PWA) on the student's own devices. It is not multi-tenant. It has a username and password login, but does not yet require it: the network boundary is the access control.
 
-Built with Next.js, Prisma 7 + Postgres, NextAuth (Microsoft Entra ID, optional) and Web Push. Domain terms are defined in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and code conventions in [CLAUDE.md](CLAUDE.md).
+Built with Next.js, Prisma 7 + Postgres, NextAuth (username and password) and Web Push. Domain terms are defined in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and code conventions in [CLAUDE.md](CLAUDE.md).
 
 ## Local development
 
@@ -12,6 +12,7 @@ cp .env.example .env              # then fill in what you need (see Configuratio
 npx prisma generate               # generates src/generated/prisma
 npx prisma dev -d                 # local Postgres (no Docker needed); see CLAUDE.md
 npx prisma migrate deploy         # or `npx prisma db push` while iterating on the schema
+npx tsx --env-file=.env cli/account.ts user:create <username>   # to sign in at /login (needs AUTH_SECRET)
 npm run dev
 ```
 
@@ -32,10 +33,11 @@ Prerequisites on the home server: Docker with Compose, a Postgres database that 
    ```
 
    This starts three services from one image build: `migrate` (one-shot `prisma migrate deploy`), `app` (the web app, published on `127.0.0.1:3000` only) and `worker` (background jobs). `app` and `worker` wait for `migrate` to finish.
-4. **Serve it over HTTPS on the tailnet** with `tailscale serve`, set `AUTH_URL` and the Microsoft redirect URI to match, and confirm Funnel is off. Follow [docs/deployment/tailnet-https.md](docs/deployment/tailnet-https.md). Do not open port 3000 to the LAN or the internet and never use Tailscale Funnel: the app has no login.
-5. **Generate the VAPID keys once** for push Reminders and put them in `.env`. Keep them stable: changing them silently breaks every enabled device. See [docs/deployment/push-notifications.md](docs/deployment/push-notifications.md).
-6. **Install the app on your devices** (iPhone Safari Home Screen, Brave or Edge on desktop) and enable Reminders from Settings: [docs/deployment/install-pwa.md](docs/deployment/install-pwa.md).
-7. **Run the manual verification checklist** once on real devices: [docs/deployment/manual-verification.md](docs/deployment/manual-verification.md).
+4. **Serve it over HTTPS on the tailnet** with `tailscale serve`, set `AUTH_URL` to match, and confirm Funnel is off. Follow [docs/deployment/tailnet-https.md](docs/deployment/tailnet-https.md). Do not open port 3000 to the LAN or the internet and never use Tailscale Funnel: the app does not require a login.
+5. **Create your account** to sign in at `/login`: `docker compose run --rm worker npx tsx cli/account.ts user:create <username>`. See [docs/deployment/accounts.md](docs/deployment/accounts.md).
+6. **Generate the VAPID keys once** for push Reminders and put them in `.env`. Keep them stable: changing them silently breaks every enabled device. See [docs/deployment/push-notifications.md](docs/deployment/push-notifications.md).
+7. **Install the app on your devices** (iPhone Safari Home Screen, Brave or Edge on desktop) and enable Reminders from Settings: [docs/deployment/install-pwa.md](docs/deployment/install-pwa.md).
+8. **Run the manual verification checklist** once on real devices: [docs/deployment/manual-verification.md](docs/deployment/manual-verification.md).
 
 ### Configuration
 
@@ -44,11 +46,10 @@ All variables live in `.env`; `docker-compose.yml` passes them to the services t
 | Variable | Needed by | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | app, worker, migrate | Postgres connection string (host is your Postgres container's name on `database-network`) |
-| `AUTH_SECRET` | app | Auth.js session secret (`npx auth secret` or `openssl rand -base64 32`) |
-| `AUTH_URL` | app (worker: VAPID subject fallback) | The public base URL, `https://<host>.<tailnet>.ts.net` when deployed; must match the Entra redirect URI `<AUTH_URL>/api/auth/callback/microsoft-entra-id` |
-| `AUTH_MICROSOFT_ENTRA_ID_ID`, `AUTH_MICROSOFT_ENTRA_ID_SECRET` | app, worker | Entra app registration (multi-tenant + personal accounts). Only used for the optional Microsoft connection and Mail Sync |
+| `AUTH_SECRET` | app | Encrypts the session cookie (`npx auth secret` or `openssl rand -base64 32`). Changing it signs every session out |
+| `AUTH_URL` | app (worker: VAPID subject fallback) | The public base URL, `https://<host>.<tailnet>.ts.net` when deployed |
+| `AUTH_MICROSOFT_ENTRA_ID_ID`, `AUTH_MICROSOFT_ENTRA_ID_SECRET` | app, worker | Entra app registration. Not used for signing in: only Mail Sync of an already-connected Microsoft account needs them |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | app, worker | Web Push. Optional: without them the app works and Settings says push isn't set up. Subject is `mailto:you@example.com` or an https URL |
-| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | app | Leave unset (defaults to the `common` endpoint). Not in `.env.example` on purpose |
 
 The timezone, the two reminder times and the Reminders switch are Settings in the app, stored in the database, not environment variables.
 
@@ -71,7 +72,8 @@ Restoring from the dump, and what the one destructive migration (the Assignment 
 
 ### Deployment docs
 
-- [tailnet-https.md](docs/deployment/tailnet-https.md): HTTPS on the tailnet, `AUTH_URL`, Entra redirect URI
+- [tailnet-https.md](docs/deployment/tailnet-https.md): HTTPS on the tailnet, `AUTH_URL`
+- [accounts.md](docs/deployment/accounts.md): creating accounts, signing in, logging out everywhere, upgrading from Microsoft sign-in
 - [install-pwa.md](docs/deployment/install-pwa.md): installing the PWA, the offline screen, service worker updates
 - [push-notifications.md](docs/deployment/push-notifications.md): VAPID keys, enabling a device, troubleshooting
 - [worker.md](docs/deployment/worker.md): the two background jobs and how they stay safe across restarts

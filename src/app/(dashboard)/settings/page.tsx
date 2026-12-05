@@ -1,4 +1,7 @@
-import { auth, signIn, signOut } from "@/lib/auth";
+import Link from "next/link";
+
+import { buttonVariants } from "@/components/ui/button";
+import { auth, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { microsoftConnectionState } from "@/lib/mail/connection";
 import { getProfile } from "@/lib/profile/profile";
@@ -38,10 +41,9 @@ export default async function SettingsPage() {
   });
   const copy = CONNECTION_COPY[connection.status];
 
-  // Sign-out lives here now that the app shell has no header. Signing out only ends the
-  // browser session; the stored Account row (and so mail sync) is kept.
-  // Exception to the resolveUserId() rule: auth() is only used to decide whether to show the
-  // Sign out button, not to identify the user.
+  // Sign-in state and sign-out live here because the app shell has no header.
+  // Exception to the resolveUserId() rule: auth() is only used to decide between the Sign in
+  // link and the Sign out button, not to identify the user.
   const session = await auth();
 
   // Computed here (not in the client form) so server render and hydration see the same list.
@@ -88,6 +90,32 @@ export default async function SettingsPage() {
       </section>
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-6">
+        <h2 className="text-lg font-bold">Account</h2>
+        {session ? (
+          <>
+            <p className="text-sm text-muted-foreground">Signed in as {session.user.name}.</p>
+            <form
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/login" });
+              }}
+            >
+              <button type="submit" className={buttonVariants({ variant: "outline" })}>
+                Sign out
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">You&apos;re not signed in.</p>
+            <Link href="/login" className={buttonVariants()}>
+              Sign in
+            </Link>
+          </>
+        )}
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-bold">Microsoft account</h2>
         <p className="flex items-center gap-2 text-sm">
           <span className={`h-2.5 w-2.5 rounded-full ${copy.dot}`} />
@@ -96,39 +124,13 @@ export default async function SettingsPage() {
         {connection.status === "needs-reconnect" && (
           <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
             Microsoft stopped accepting the saved sign-in, so mail can&apos;t sync and automatic
-            mail sync is paused until you reconnect.
+            mail sync is paused.
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          <form
-            action={async () => {
-              "use server";
-              await signIn("microsoft-entra-id", { redirectTo: "/settings" });
-            }}
-          >
-            <button
-              type="submit"
-              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              {connection.action === "connect" ? "Connect Microsoft account" : "Reconnect Microsoft"}
-            </button>
-          </form>
-          {session && (
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/settings" });
-              }}
-            >
-              <button
-                type="submit"
-                className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-accent"
-              >
-                Sign out
-              </button>
-            </form>
-          )}
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Microsoft sign-in has been replaced by the username and password login, so a Microsoft
+          account can no longer be connected or reconnected.
+        </p>
       </section>
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-6">
@@ -139,7 +141,7 @@ export default async function SettingsPage() {
         </p>
         {connection.status === "needs-reconnect" && (
           <p className="text-sm text-destructive">
-            Automatic sync is paused. Reconnect Microsoft above to resume it.
+            Automatic sync is paused.
           </p>
         )}
         <SyncMailControl
