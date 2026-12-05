@@ -42,6 +42,10 @@ Without keys the app still works; Settings says push isn't set up on the server.
 
 Each device is separate: enable it on the phone and on the laptop if you want both. **Turn off on this device** removes only that device. The Reminders checkbox in the profile section is the overall switch and keeps your device registrations.
 
+**Signing out does not turn Reminders off.** A device you enabled keeps receiving your Reminders (a count, no titles) while you are signed out. Before handing a browser to someone else, press **Turn off on this device**.
+
+**One browser holds one account's Reminders.** If another account signs in on the same browser, Settings there offers **Enable reminders on this device**. Pressing it replaces the browser's push subscription with a new one for that account, so the first account's Reminders stop arriving there; its old entry is removed the next time a push is sent to it. Until someone presses it, the first account's Reminders keep arriving. If the browser can't create the new subscription, press the button again.
+
 If a device cannot receive pushes, Settings explains why:
 
 | Message | Cause and fix |

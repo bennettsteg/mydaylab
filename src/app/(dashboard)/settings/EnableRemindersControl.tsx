@@ -8,6 +8,7 @@ import {
   describeSubscribeError,
   type DeviceFacts,
 } from "@/lib/push/deviceSupport";
+import { enableThisDevice } from "@/lib/push/enableThisDevice";
 import { disableDevicePush, enableDevicePush, sendTestPush } from "@/server-actions/push-actions";
 
 interface EnableRemindersControlProps {
@@ -129,24 +130,7 @@ export function EnableRemindersControl({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(publicKey),
       };
-      let subscription: PushSubscription;
-      try {
-        subscription = await registration.pushManager.subscribe(options);
-      } catch (error) {
-        // A subscription made with a different VAPID key blocks a new one: replace it.
-        if (error instanceof Error && error.name === "InvalidStateError") {
-          await (await registration.pushManager.getSubscription())?.unsubscribe();
-          subscription = await registration.pushManager.subscribe(options);
-        } else {
-          throw error;
-        }
-      }
-
-      const json = subscription.toJSON();
-      const result = await enableDevicePush({
-        endpoint: json.endpoint ?? subscription.endpoint,
-        keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" },
-      });
+      const result = await enableThisDevice(registration.pushManager, options, enableDevicePush);
       setMessage(
         result.ok
           ? { text: "Reminders are on for this device.", isError: false }

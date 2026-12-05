@@ -57,6 +57,7 @@ Details: [push-notifications.md](push-notifications.md) and [worker.md](worker.m
 | 3.8 | **Desktop Edge:** enable and send a test push; tapping it opens Assignments in the app window. | Not yet run | | |
 | 3.9 | **Desktop Brave:** enabling fails with the Google services message until "Use Google services for push messaging" is on; it works afterwards (optional, only if you want Reminders in Brave). | Not yet run | | |
 | 3.10 | **Stale device cleanup:** uninstall the app from the phone (or revoke its notification permission), then wait for the next daily Reminder from the remaining device (Send test push targets only the current device). The dead device disappears from the "devices enabled" count. | Not yet run | | |
+| 3.11 | **Two accounts, one browser** (only if a second account exists): enable reminders as the first account, sign out, sign in as the second and press Enable reminders on this device. It succeeds, and Send test push arrives. Sign back in as the first account: Settings offers Enable again for this browser, and after the next push to that account the old device leaves its count. | Not yet run | | |
 
 ## 4. Review items
 
