@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 export async function GET() {
-  return NextResponse.json({ status: "ok" });
+  return new Response("ok", { headers: { "Content-Type": "text/plain" } });
 }

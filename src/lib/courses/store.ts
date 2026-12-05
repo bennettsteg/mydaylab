@@ -1,3 +1,4 @@
+import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 
 import { parseCourseInput, type CourseInput } from "./validation";
@@ -7,11 +8,13 @@ import { parseCourseInput, type CourseInput } from "./validation";
  * `parseCourseInput`), and a Course that is not the user's behaves as if it did not exist.
  */
 
-export type CourseResult = { ok: true } | { ok: false; error: string };
+
+/** Another account's Course gets the same answer as one that was never there. */
+export const COURSE_NOT_FOUND: ActionResult = { ok: false, error: "That course no longer exists." };
 
 const COURSE_COLORS = ["#9e1b32", "#c9a15a", "#5b7c99", "#6b8f71", "#7c5295", "#4a8c8c"];
 
-export async function createCourse(userId: string, input: CourseInput): Promise<CourseResult> {
+export async function createCourse(userId: string, input: CourseInput): Promise<ActionResult> {
   const parsed = parseCourseInput(input);
   if (!parsed.ok) return parsed;
 
@@ -26,7 +29,7 @@ export async function updateCourse(
   userId: string,
   courseId: string,
   input: CourseInput,
-): Promise<CourseResult> {
+): Promise<ActionResult> {
   const parsed = parseCourseInput(input);
   if (!parsed.ok) return parsed;
 
@@ -34,5 +37,5 @@ export async function updateCourse(
     where: { id: courseId, userId },
     data: parsed.value,
   });
-  return count > 0 ? { ok: true } : { ok: false, error: "That course no longer exists." };
+  return count > 0 ? { ok: true } : COURSE_NOT_FOUND;
 }

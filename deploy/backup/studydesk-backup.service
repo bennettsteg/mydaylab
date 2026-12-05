@@ -1,0 +1,31 @@
+[Unit]
+Description=StudyDesk: encrypted off-VM database backup
+# Install and operate: docs/deployment/backups.md.
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/studydesk-backup
+# The restic repository password and the storage key. Root-only, on the host, and nowhere else.
+EnvironmentFile=/etc/studydesk-backup.env
+# /var/lib/studydesk-backup, where the dump waits to be uploaded.
+StateDirectory=studydesk-backup
+StateDirectoryMode=0700
+CacheDirectory=studydesk-backup
+CacheDirectoryMode=0700
+Environment=RESTIC_CACHE_DIR=/var/cache/studydesk-backup
+UMask=0077
+# A hung upload fails instead of blocking every later night.
+TimeoutStartSec=2h
+
+# The script reaches the database through the Docker socket, which is as good as root: these
+# limit accidents, not a hostile script.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true

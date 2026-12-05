@@ -1,5 +1,7 @@
 /** Pure validation of Grade Category and Grade Entry input, shared by the server actions. */
 
+import { isId } from "@/lib/ids";
+
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export interface CategoryInput {
@@ -45,7 +47,7 @@ function parseDate(value: string): Date | null {
 export function parseEntryInput(input: EntryInput): Parsed<ParsedEntry> {
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Enter an entry name." };
-  if (!input.categoryId) return { ok: false, error: "Choose a category." };
+  if (!isId(input.categoryId)) return { ok: false, error: "Choose a category." };
   if (!Number.isFinite(input.pointsEarned) || input.pointsEarned < 0) {
     return { ok: false, error: "Points earned must be 0 or more." };
   }

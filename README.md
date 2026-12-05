@@ -1,8 +1,8 @@
 # StudyDesk
 
-A personal, single-user dashboard for one student: courses, assignments and grades entered by hand, Outlook mail shown read-only, and daily push Reminders for assignments due today. It is self-hosted with Docker on a home server, reached only over a private Tailscale network, and installed as an app (PWA) on the student's own devices. It is not multi-tenant and has no login wall: the network boundary is the access control.
+A personal dashboard for one student: courses, assignments and grades entered by hand, and daily push Reminders for assignments due today. It is self-hosted with Docker on a VM, reached on a public HTTPS address through the host's Cloudflare tunnel, and installed as an app (PWA) on the student's own devices. It is not a multi-tenant service: there is no sign-up, though more than one account can be created on the server. Everything requires a username and password login.
 
-Built with Next.js, Prisma 7 + Postgres, NextAuth (Microsoft Entra ID, optional) and Web Push. Domain terms are defined in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and code conventions in [CLAUDE.md](CLAUDE.md).
+Built with Next.js, Prisma 7 + Postgres, NextAuth (username and password) and Web Push. Domain terms are defined in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and code conventions in [CLAUDE.md](CLAUDE.md).
 
 ## Local development
 
@@ -12,6 +12,7 @@ cp .env.example .env              # then fill in what you need (see Configuratio
 npx prisma generate               # generates src/generated/prisma
 npx prisma dev -d                 # local Postgres (no Docker needed); see CLAUDE.md
 npx prisma migrate deploy         # or `npx prisma db push` while iterating on the schema
+npx tsx --env-file=.env cli/account.ts user:create <username>   # required: the app needs a login (and AUTH_SECRET)
 npm run dev
 ```
 
@@ -19,61 +20,47 @@ Checks: `npx tsc --noEmit`, `npm run lint`, `npm run test`, `npm run build`. Som
 
 ## Install and operate (Docker)
 
-Prerequisites on the home server: Docker with Compose, a Postgres database that runs as its own container, and Tailscale installed on the host (not in a container).
+The server needs Docker with Compose, the shared `web` network and a separately run Cloudflare tunnel on it. It needs no copy of this repository: only `docker-compose.yml` and a `.env`. The stack includes its own Postgres, publishes no ports and builds nothing; it runs the image CI published, pinned to a commit SHA.
 
-1. **Network and database.** `docker-compose.yml` does not define Postgres. Its services join the external Docker network `database-network` (`docker network create database-network` if it doesn't exist) and reach your separate Postgres container over it. Create an empty database and user there first.
-2. **Configure.** Copy `.env.example` to `.env` next to `docker-compose.yml` and fill it in (table below). Never commit `.env`.
-3. **Build and run.**
+Moving an instance that already holds data onto this stack is its own procedure: [cutover.md](docs/deployment/cutover.md).
 
-   ```bash
-   docker compose up -d --build
-   docker compose logs migrate     # expect "All migrations have been successfully applied."
-   curl -sI http://127.0.0.1:3000/api/health   # 200
-   ```
-
-   This starts three services from one image build: `migrate` (one-shot `prisma migrate deploy`), `app` (the web app, published on `127.0.0.1:3000` only) and `worker` (background jobs). `app` and `worker` wait for `migrate` to finish.
-4. **Serve it over HTTPS on the tailnet** with `tailscale serve`, set `AUTH_URL` and the Microsoft redirect URI to match, and confirm Funnel is off. Follow [docs/deployment/tailnet-https.md](docs/deployment/tailnet-https.md). Do not open port 3000 to the LAN or the internet and never use Tailscale Funnel: the app has no login.
-5. **Generate the VAPID keys once** for push Reminders and put them in `.env`. Keep them stable: changing them silently breaks every enabled device. See [docs/deployment/push-notifications.md](docs/deployment/push-notifications.md).
-6. **Install the app on your devices** (iPhone Safari Home Screen, Brave or Edge on desktop) and enable Reminders from Settings: [docs/deployment/install-pwa.md](docs/deployment/install-pwa.md).
-7. **Run the manual verification checklist** once on real devices: [docs/deployment/manual-verification.md](docs/deployment/manual-verification.md).
+For a new install, follow [docs/deployment/production.md](docs/deployment/production.md): configure, `docker compose up -d`, point the tunnel at `http://studydesk:3000`, create your account, and set up the nightly off-VM backup ([backups.md](docs/deployment/backups.md): a systemd timer on the host, with the files in [deploy/backup/](deploy/backup/)). Then install the app on your devices ([install-pwa.md](docs/deployment/install-pwa.md)), enable Reminders from Settings and run the [manual verification checklist](docs/deployment/manual-verification.md) once.
 
 ### Configuration
 
-All variables live in `.env`; `docker-compose.yml` passes them to the services that need them.
+Production values live in `.env` next to `docker-compose.yml` (names in `.env.example`).
 
 | Variable | Needed by | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | app, worker, migrate | Postgres connection string (host is your Postgres container's name on `database-network`) |
-| `AUTH_SECRET` | app | Auth.js session secret (`npx auth secret` or `openssl rand -base64 32`) |
-| `AUTH_URL` | app (worker: VAPID subject fallback) | The public base URL, `https://<host>.<tailnet>.ts.net` when deployed; must match the Entra redirect URI `<AUTH_URL>/api/auth/callback/microsoft-entra-id` |
-| `AUTH_MICROSOFT_ENTRA_ID_ID`, `AUTH_MICROSOFT_ENTRA_ID_SECRET` | app, worker | Entra app registration (multi-tenant + personal accounts). Only used for the optional Microsoft connection and Mail Sync |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | app, worker | Web Push. Optional: without them the app works and Settings says push isn't set up. Subject is `mailto:you@example.com` or an https URL |
-| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | app | Leave unset (defaults to the `common` endpoint). Not in `.env.example` on purpose |
+| `STUDYDESK_IMAGE_TAG` | compose | Commit SHA of the image to run. Never `latest` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database, migrate, role-password | The database and the privileged user that owns it. Password secret and URL-safe |
+| `APP_RUNTIME_PASSWORD` | role-password, app, worker | Secret. Password of the least-privilege `app_runtime` user. URL-safe: `openssl rand -hex 32` |
+| `DATABASE_URL` | local development only | Connection string for running outside compose |
+| `AUTH_SECRET` | app | Secret. Encrypts the session cookie (`openssl rand -base64 32`). Changing it signs every session out |
+| `AUTH_URL` | app (worker: VAPID subject fallback) | The public base URL, `https://<your hostname>` when deployed |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | app, worker | Web Push key pair, generated once. Required in production; locally optional. The private key is secret |
+| `VAPID_SUBJECT` | app, worker | Optional: `mailto:you@example.com` or an https URL |
 
 The timezone, the two reminder times and the Reminders switch are Settings in the app, stored in the database, not environment variables.
 
 ### The worker: exactly one instance
 
-The `worker` service runs two ticks: an hourly automatic Mail Sync (at most one Microsoft Graph call per 24 hours) and a Reminders check every 5 minutes. **Run exactly one instance**; never `--scale worker=2` or start a second copy against the same database. Restarting it is safe. Details and log lines: [docs/deployment/worker.md](docs/deployment/worker.md).
+The `worker` service runs two ticks: a Reminders check every 5 minutes, and an hourly clean-up of old failed-login counts. **Run exactly one instance**; never `--scale worker=2` or start a second copy against the same database. Restarting it is safe. Details and log lines: [docs/deployment/worker.md](docs/deployment/worker.md).
 
 ### Updating and migrations
 
-Database migrations are applied automatically by the `migrate` service on every `docker compose up`, so **take a backup before pulling and rebuilding**:
-
-```bash
-docker exec -i <postgres-container> sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > studydesk-backup.dump
-git pull
-docker compose up -d --build
-docker compose logs migrate
-```
-
-Restoring from the dump, and what the one destructive migration (the Assignment model) does to existing data, are in [docs/deployment/assignment-migration.md](docs/deployment/assignment-migration.md). Back up `.env` (especially the VAPID keys) too.
+A release is deployed by changing `STUDYDESK_IMAGE_TAG` and running `docker compose up -d`; the `migrate` service applies pending migrations then. **Before a release with a destructive migration, dump the database first and only then bump the tag**: [production.md](docs/deployment/production.md), "Deploying a new release". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
 
 ### Deployment docs
 
-- [tailnet-https.md](docs/deployment/tailnet-https.md): HTTPS on the tailnet, `AUTH_URL`, Entra redirect URI
+- [production.md](docs/deployment/production.md): the stack, first deployment, releases and rollback, the trust boundary
+- [backups.md](docs/deployment/backups.md): the nightly encrypted backup to Backblaze B2, removing old backups, restore test and restoring
+- [accounts.md](docs/deployment/accounts.md): creating accounts, signing in, logging out everywhere, upgrading an older install
+- [database-roles.md](docs/deployment/database-roles.md): the two database users, their variables, rotating the password, restoring onto a new database
 - [install-pwa.md](docs/deployment/install-pwa.md): installing the PWA, the offline screen, service worker updates
 - [push-notifications.md](docs/deployment/push-notifications.md): VAPID keys, enabling a device, troubleshooting
-- [worker.md](docs/deployment/worker.md): the two background jobs and how they stay safe across restarts
+- [worker.md](docs/deployment/worker.md): the background jobs and how they stay safe across restarts
+- [cutover.md](docs/deployment/cutover.md): moving an existing instance's data onto the production stack, once, with verification and rollback
 - [assignment-migration.md](docs/deployment/assignment-migration.md): backup, migrate and roll back the Assignment model change
+- [external-data-purge.md](docs/deployment/external-data-purge.md): the irreversible data purge, what to dump first and what to revoke externally
 - [manual-verification.md](docs/deployment/manual-verification.md): the real-device checklist to run after deploying

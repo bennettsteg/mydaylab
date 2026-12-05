@@ -6,7 +6,7 @@ import { GraduationCap } from "lucide-react";
 
 import { NAV_SECTIONS, isNavActive } from "./nav";
 
-/** Desktop navigation: brand mark plus all eight sections. Hidden on phones (see MobileNav). */
+/** Desktop navigation: brand mark plus all seven sections. Hidden on phones (see MobileNav). */
 export function Sidebar() {
   const pathname = usePathname();
 

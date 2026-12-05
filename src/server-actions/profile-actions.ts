@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 
-import { updateProfile, type UpdateProfileResult } from "@/lib/profile/profile";
+import type { ActionResult } from "@/lib/actionResult";
+import { updateProfile } from "@/lib/profile/profile";
 import type { ProfileInput } from "@/lib/profile/validation";
-import { resolveUserId } from "@/lib/session";
+import { requireUserId } from "@/lib/session";
 
 /** Saves the Settings profile and reminder preferences (validated server-side). */
-export async function saveProfile(input: ProfileInput): Promise<UpdateProfileResult> {
-  const userId = await resolveUserId();
+export async function saveProfile(input: ProfileInput): Promise<ActionResult> {
+  const userId = await requireUserId();
   const result = await updateProfile(userId, input);
   if (result.ok) {
     // Name and Term label appear in page headers, so every page is affected.

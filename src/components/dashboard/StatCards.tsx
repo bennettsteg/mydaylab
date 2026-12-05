@@ -16,23 +16,21 @@ function StatCard({
   );
 }
 
-/** The three Dashboard summary cards. Text arrives pre-formatted in the profile timezone. */
+/** The two Dashboard summary cards. Text arrives pre-formatted in the profile timezone. */
 export function StatCards({
   dueThisWeek,
   nextDueLabel,
   openCount,
   courseCount,
-  unreadCount,
 }: {
   dueThisWeek: number;
   /** Formatted next due date, or null when nothing upcoming is due. */
   nextDueLabel: string | null;
   openCount: number;
   courseCount: number;
-  unreadCount: number;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <StatCard
         label="Due this week"
         value={dueThisWeek}
@@ -42,11 +40,6 @@ export function StatCards({
         label="Open assignments"
         value={openCount}
         detail={`Across ${courseCount} ${courseCount === 1 ? "course" : "courses"}`}
-      />
-      <StatCard
-        label="Unread notifications"
-        value={unreadCount}
-        detail={unreadCount === 0 ? "All caught up" : "In your inbox"}
       />
     </div>
   );

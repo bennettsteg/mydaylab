@@ -102,7 +102,11 @@ export function AssignmentForm({
         dueAt: due.toISOString(),
       };
       if (isEdit && initialValues.id) {
-        await updateAssignment(initialValues.id, input);
+        const result = await updateAssignment(initialValues.id, input);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
       } else {
         await createAssignment(input);
       }

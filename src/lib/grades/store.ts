@@ -158,8 +158,11 @@ export async function updateEntry(
   });
   if (!existing) return false;
   if (!(await categoryInCourse(userId, existing.courseId, input.categoryId))) return false;
-  await prisma.gradeEntry.update({ where: { id: entryId }, data: input });
-  return true;
+  const { count } = await prisma.gradeEntry.updateMany({
+    where: { id: entryId, course: { userId } },
+    data: input,
+  });
+  return count > 0;
 }
 
 export async function deleteEntry(userId: string, entryId: string): Promise<boolean> {

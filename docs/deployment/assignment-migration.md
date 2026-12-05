@@ -18,22 +18,22 @@ The migration is plain SQL and applies with `prisma migrate deploy` (no shadow d
 
 ## Steps
 
-Postgres is not defined in this repo's `docker-compose.yml`: the stack joins the external `database-network` and reaches a Postgres container that runs separately (for example under Portainer). Below, `<postgres-container>` is that container's name (find it with `docker ps`) and `$POSTGRES_USER` / `$POSTGRES_DB` are its database credentials.
+This only matters for data that comes from an install older than this migration. Moving such an install onto the production stack is [cutover.md](cutover.md). The commands here are for the production stack ([production.md](production.md)).
 
 ### 1. Back up the database (optional)
 
 ```bash
-docker exec -i <postgres-container> sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > studydesk-before-assignment-migration.dump
+docker compose exec -T studydesk-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > studydesk-before-assignment-migration.dump
 ls -lh studydesk-before-assignment-migration.dump   # should not be empty
 ```
 
-Keep the file somewhere other than the Postgres data directory. Do this **before** pulling the new code and running `docker compose up`, because the `migrate` service applies pending migrations automatically on start.
+Keep the file somewhere other than the Postgres data directory. Do this **before** deploying a release with the migration, because the `migrate` service applies pending migrations automatically on `up`. Data imported from an older install is migrated by its first `up`, and the dump you import is the backup.
 
 ### 2. Deploy
 
+Deploy as in [production.md](production.md), then:
+
 ```bash
-git pull
-docker compose up -d --build
 docker compose logs migrate    # expect "All migrations have been successfully applied."
 ```
 
@@ -44,14 +44,7 @@ docker compose logs migrate    # expect "All migrations have been successfully a
 
 ## Rolling back
 
-The migration is not reversible in place. To go back, stop the stack, restore the dump (`--clean` drops the new objects first), and redeploy the previous version of the code:
-
-```bash
-docker compose down
-git checkout <previous-commit>
-docker exec -i <postgres-container> sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < studydesk-before-assignment-migration.dump
-docker compose up -d --build
-```
+The migration is not reversible in place. To go back, restore the dump into a fresh database and run the previous release: "Rolling back" in [production.md](production.md).
 
 ## Local development
 

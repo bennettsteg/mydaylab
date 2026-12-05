@@ -72,13 +72,13 @@
   --secondary-foreground: #eeebeb;
   --muted: #383434;
   --muted-foreground: #a8a1a1;
-  --accent: #3a3535; /* hover / unread row */
+  --accent: #3a3535; /* hover */
   --accent-foreground: #eeebeb;
   --destructive: #c0392b;
   --border: #3e3a3a;
   --input: #554f4f;
   --ring: #c68f8f;
-  --highlight: #c68f8f; /* unread dots, grade bars, text links */
+  --highlight: #c68f8f; /* grade bars, text links */
   --due-soon: #fbebd0;
   --due-soon-foreground: #7a3e00;
   --success: #6fae7f;

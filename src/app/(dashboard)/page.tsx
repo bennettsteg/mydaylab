@@ -12,12 +12,10 @@ import { AddAssignmentButton } from "@/components/dashboard/AddAssignmentButton"
 import { CoursesGrid } from "@/components/dashboard/CoursesGrid";
 import { HeaderSearch } from "@/components/dashboard/HeaderSearch";
 import { NextDuePanel } from "@/components/dashboard/NextDuePanel";
-import { NotificationWidget } from "@/components/dashboard/NotificationWidget";
 import { StatCards } from "@/components/dashboard/StatCards";
 import { ThisWeekStrip } from "@/components/dashboard/ThisWeekStrip";
 
 const NEXT_DUE_LIMIT = 5;
-const RECENT_NOTIFICATIONS = 4;
 
 // Rendered on the server using the saved profile timezone (not the browser's), so "today",
 // "this week" and the greeting follow the student's chosen timezone.
@@ -25,7 +23,7 @@ export default async function DashboardPage() {
   const userId = await requireUserId();
   const now = new Date();
 
-  // Two small batches rather than one wide Promise.all: the local dev database (Prisma's
+  // The grades are read after this batch, not inside it: the local dev database (Prisma's
   // PGlite server) drops connections beyond about three concurrent queries.
   const [profile, courses, assignments] = await Promise.all([
     getProfile(userId),
@@ -35,15 +33,7 @@ export default async function DashboardPage() {
       select: { id: true, title: true, courseId: true, dueAt: true },
     }),
   ]);
-  const [grades, unreadCount, recentMail] = await Promise.all([
-    currentGradesByCourse(userId),
-    prisma.notificationItem.count({ where: { userId, source: "EMAIL", isRead: false } }),
-    prisma.notificationItem.findMany({
-      where: { userId, source: "EMAIL" },
-      orderBy: { receivedAt: "desc" },
-      take: RECENT_NOTIFICATIONS,
-    }),
-  ]);
+  const grades = await currentGradesByCourse(userId);
 
   const timeZone = profile.timezone;
   const stats = summaryStats(assignments, now, timeZone);
@@ -87,25 +77,11 @@ export default async function DashboardPage() {
         nextDueLabel={stats.nextDueAt ? formatDueDay(stats.nextDueAt, timeZone) : null}
         openCount={stats.openCount}
         courseCount={stats.courseCount}
-        unreadCount={unreadCount}
       />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <NextDuePanel items={nextDue} />
-        <div className="flex flex-col gap-6">
-          <NotificationWidget
-            unreadCount={unreadCount}
-            items={recentMail.map((m) => ({
-              id: m.id,
-              subject: m.subject,
-              fromName: m.fromName,
-              fromAddress: m.fromAddress,
-              receivedAt: m.receivedAt.toISOString(),
-              isRead: m.isRead,
-            }))}
-          />
-          <ThisWeekStrip days={weekStrip(assignments, now, timeZone)} />
-        </div>
+        <ThisWeekStrip days={weekStrip(assignments, now, timeZone)} />
       </div>
 
       <CoursesGrid

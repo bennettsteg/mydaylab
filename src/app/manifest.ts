@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "StudyDesk",
     short_name: "StudyDesk",
-    description: "Personal dashboard for courses, assignments, grades and Outlook mail.",
+    description: "Personal dashboard for courses, assignments and grades.",
     start_url: "/",
     scope: "/",
     display: "standalone",

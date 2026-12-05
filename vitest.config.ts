@@ -12,6 +12,9 @@ export default defineConfig({
     // can't serve two concurrent connections ("bind message supplies N parameters..."), so run
     // test files one at a time. The suite is small enough that this costs a couple of seconds.
     fileParallelism: false,
+    // next-auth imports "next/server" without an extension, which Node's own resolver rejects;
+    // letting Vite process it makes `@/lib/auth` importable in tests.
+    server: { deps: { inline: ["next-auth"] } },
   },
   resolve: {
     alias: {

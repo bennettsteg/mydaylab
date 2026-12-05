@@ -12,8 +12,6 @@ import { saveProfile } from "@/server-actions/profile-actions";
 
 interface ProfileFormProps {
   initial: ProfileInput;
-  /** The connected Microsoft account's address, or null before one is connected. */
-  email: string | null;
   /** IANA names for the timezone list, computed once on the server so SSR and hydration agree. */
   timeZones: string[];
 }
@@ -28,7 +26,7 @@ const toForm = (p: ProfileInput) => ({
   remindersEnabled: p.remindersEnabled,
 });
 
-export function ProfileForm({ initial, email, timeZones }: ProfileFormProps) {
+export function ProfileForm({ initial, timeZones }: ProfileFormProps) {
   const [saved, setSaved] = useState(initial);
   const [values, setValues] = useState(() => toForm(initial));
   const [submitting, setSubmitting] = useState(false);
@@ -87,7 +85,7 @@ export function ProfileForm({ initial, email, timeZones }: ProfileFormProps) {
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="mb-5 text-lg font-bold">Profile</h2>
         <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
-          <div className="space-y-2">
+          <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="profile-name" className="font-semibold">
               Full name
             </Label>
@@ -98,20 +96,6 @@ export function ProfileForm({ initial, email, timeZones }: ProfileFormProps) {
               onChange={(e) => setValues({ ...values, name: e.target.value })}
               className="h-10"
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="profile-email" className="font-semibold">
-              Email
-            </Label>
-            <Input
-              id="profile-email"
-              readOnly
-              aria-readonly="true"
-              value={email ?? ""}
-              placeholder="Connect Microsoft to show your email"
-              className="h-10 cursor-default text-muted-foreground"
-            />
-            <p className="text-xs text-muted-foreground">From your connected Microsoft account.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="profile-program" className="font-semibold">

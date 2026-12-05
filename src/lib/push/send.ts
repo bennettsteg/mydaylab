@@ -85,7 +85,7 @@ export async function sendPushToUser(
       result.sent += 1;
     } catch (error) {
       if (isGone(error)) {
-        await prisma.pushSubscription.deleteMany({ where: { id: subscription.id } });
+        await prisma.pushSubscription.deleteMany({ where: { id: subscription.id, userId } });
         result.removed += 1;
       } else {
         result.failed += 1;

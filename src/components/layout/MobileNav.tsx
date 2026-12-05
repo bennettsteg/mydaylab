@@ -13,10 +13,10 @@ const tabClass = (active: boolean) =>
   }`;
 
 /**
- * Phone navigation: a bottom tab bar with four sections plus a "More" tab that opens the
+ * Phone navigation: a bottom tab bar with three sections plus a "More" tab that opens the
  * remaining sections. Hidden from the md breakpoint up, where the Sidebar takes over.
  */
-export function MobileNav({ unreadCount }: { unreadCount: number }) {
+export function MobileNav() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const close = () => setMoreOpen(false);
@@ -68,7 +68,6 @@ export function MobileNav({ unreadCount }: { unreadCount: number }) {
         {PHONE_TABS.map((item) => {
           const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
-          const badge = item.href === "/notifications" && unreadCount > 0;
           return (
             <Link
               key={item.href}
@@ -77,17 +76,7 @@ export function MobileNav({ unreadCount }: { unreadCount: number }) {
               aria-current={active ? "page" : undefined}
               className={tabClass(active)}
             >
-              <span className="relative">
-                <Icon className="size-5" />
-                {badge && (
-                  <span
-                    className="absolute -top-1.5 left-3 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground"
-                    aria-label={`${unreadCount} unread`}
-                  >
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </span>
+              <Icon className="size-5" />
               <span className="w-full truncate text-center">{item.label}</span>
             </Link>
           );
