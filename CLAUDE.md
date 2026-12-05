@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A personal, single-user student dashboard for manually-entered courses, assignments, grades and links, with a home-page Dashboard (summary cards, next-due assignments, this-week strip, courses with Current Grade, header search). Built for self-hosting via Docker on a VM. Not multi-tenant, not designed for other users.
 
-The overhaul is built: manual-only assignments with Blackboard sync removed (ADR-0001), and an installable PWA with Web Push Reminders, served on a public HTTPS address through the host's Cloudflare tunnel (ADR-0004, which supersedes ADR-0003's tailnet-only setup). ADR-0002 is superseded: the app reads nothing from outside services (issue #25). Domain language is in `CONTEXT.md` and decisions are in `docs/adr/`; operations (deploying, installing, push, the worker, migrations, the manual verification checklist) are in `docs/deployment/`, linked from `README.md`. Where this file and an ADR disagree about intent, the ADR wins; where they disagree about what the code does, this file wins.
+The overhaul is built: manual-only assignments with Blackboard sync removed (ADR-0001), and an installable PWA with Web Push Reminders, served on a public HTTPS address through the host's Cloudflare tunnel (ADR-0004, which supersedes ADR-0003's tailnet-only setup). ADR-0002 is superseded: the app reads nothing from outside services (issue #25). Domain language is in `CONTEXT.md` and decisions are in `docs/adr/`; operations (deploying, installing, push, the worker, migrations, backups, the manual verification checklist) are in `docs/deployment/`, linked from `README.md`. Where this file and an ADR disagree about intent, the ADR wins; where they disagree about what the code does, this file wins.
 
 ## Commands
 
@@ -124,6 +124,14 @@ The Dockerfile lives at the repository root (not `docker/`) because the shared C
 - `overrides` in `package.json` lift vulnerable transitive packages so the Trivy scan passes; drop one when its parent catches up.
 
 `docker-compose.yml` is the **production** stack and has no `build:`; the server holds only it and a `.env`, so it must never depend on a file from the repository. Services: `studydesk-db` (pinned `postgres:17.x-alpine`, `max_connections=20`), one-shot `migrate` and `role-password`, `studydesk` (the app; the deliberately specific name is its address on the shared network) and `worker`. The application image is `ghcr.io/bennettsteg/student-dashboard-app:${STUDYDESK_IMAGE_TAG}`. Networks: `internal` (`internal: true`, every service), the external `web` (only `studydesk`), and `egress` (only `worker`, which couldn't reach the push services from `internal`). No ports; every service is read-only, `cap_drop: ALL`, `no-new-privileges`, with memory/CPU/pid limits. Only the database adds capabilities back (`SETUID`, `SETGID`, `DAC_READ_SEARCH`, for the official image's own privilege drop). Writable paths are the database volume and size-limited tmpfs. Long-running services are `restart: unless-stopped`; the one-shot ones must stay `restart: "no"` or `up` never finishes. Secrets are referenced as `${NAME:?NAME missing}`. A new env var read by the code must be added to the relevant service and to `.env.example` (names only, no values). `src/lib/deployment/compose.test.ts` checks these promises; it can't check that the containers run, so verify a change to the Dockerfile or compose file by running the stack.
+
+### Backups (`deploy/backup/`)
+
+A nightly systemd timer on the VM, outside compose, runs `studydesk-backup.sh`: `pg_dump` through `docker compose --project-name studydesk exec` into a staging file, `restic backup` to Backblaze B2, delete the file. Operator guide: `docs/deployment/backups.md`. Keep these true:
+- `--project-name` stops compose reading `docker-compose.yml`, and the script's `cd /` keeps the stack's `.env` out of reach (compose reads one in the current folder even with `-p`), so the backup needs no stack variable and is given no database credential. Don't add `-f` or drop the `cd /`. Renaming the project (`name:`) or the `studydesk-db` service breaks it.
+- Its secrets live only in `/etc/studydesk-backup.env` on the host, never in compose, `.env.example` or a secrets manager that feeds the stack.
+- The VM's B2 key has no `deleteFiles`, and the bucket keeps all versions with no lifecycle rules; that is what protects old backups. `forget`/`prune` run only on a trusted machine.
+- `src/lib/deployment/backup.test.ts` runs the script with stand-ins for `docker` and `restic`; a change to the script or units also needs a run against the real tools.
 
 ### CI (`.github/workflows/ci.yml`)
 

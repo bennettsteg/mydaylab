@@ -20,6 +20,8 @@ browser ──https──▶ Cloudflare ──tunnel──▶ cloudflared (run s
 
 `studydesk`, `worker` and `migrate` are one image, `ghcr.io/bennettsteg/student-dashboard-app`, at the commit SHA in `STUDYDESK_IMAGE_TAG`. The other two are a pinned `postgres:17.x-alpine`. The server needs no copy of the repository and builds nothing.
 
+Backups are not part of the stack: a systemd timer on the VM sends an encrypted dump off it every night. Set that up once the stack is running ([backups.md](backups.md)).
+
 On every `docker compose up`: the database becomes healthy, `migrate` runs, then `role-password`, and only then do `studydesk` and `worker` start. If a one-shot step fails they don't start; see `docker compose logs migrate role-password`.
 
 ## Before the first deployment
@@ -64,12 +66,13 @@ On every `docker compose up`: the database becomes healthy, `migrate` runs, then
 
 4. In the Cloudflare tunnel, add a public hostname pointing to `http://studydesk:3000`. It must be the hostname in `AUTH_URL`.
 5. Create your account ([accounts.md](accounts.md)) and sign in at `https://<your hostname>/login`.
+6. Set up the nightly backup and run a restore test ([backups.md](backups.md)).
 
 ## Deploying a new release
 
 The tag is pinned, so nothing changes until you change it. The host's timer that pulls new images can't move this stack on.
 
-**A release with a destructive migration needs a database dump before you bump the tag.** `migrate` applies pending migrations on the next `up`, and a destructive one can't be undone without the dump. That applies to:
+**A release with a destructive migration needs a database dump before you bump the tag.** `migrate` applies pending migrations on the next `up`, and a destructive one can't be undone without the dump. The nightly backup is not a substitute: it is up to a day old. That applies to:
 
 - this release's mail-data purge ([external-data-purge.md](external-data-purge.md));
 - the later migration that drops the leftover mail tables (not yet released);

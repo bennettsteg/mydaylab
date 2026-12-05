@@ -1,0 +1,11 @@
+[Unit]
+Description=StudyDesk: nightly backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=15min
+# If the VM was off at the time, run once when it comes back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

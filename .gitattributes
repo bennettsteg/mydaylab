@@ -1,2 +1,4 @@
 # Shell scripts run inside Linux containers, which can't execute CRLF line endings.
 *.sh text eol=lf
+# Scripts, systemd units and environment files that are copied to the VM as they are.
+deploy/** text eol=lf

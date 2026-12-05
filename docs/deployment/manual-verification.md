@@ -60,15 +60,29 @@ Details: [push-notifications.md](push-notifications.md) and [worker.md](worker.m
 | 3.10 | **Stale device cleanup:** uninstall the app from the phone (or revoke its notification permission), then wait for the next daily Reminder from the remaining device (Send test push targets only the current device). The dead device disappears from the "devices enabled" count. | Not yet run | | |
 | 3.11 | **Two accounts, one browser** (only if a second account exists): enable reminders as the first account, sign out, sign in as the second and press Enable reminders on this device. It succeeds, and Send test push arrives. Sign back in as the first account: Settings offers Enable again for this browser, and after the next push to that account the old device leaves its count. | Not yet run | | |
 
-## 4. Review items
+## 4. Backups
+
+Details: [backups.md](backups.md). Nothing here has been run against Backblaze.
+
+| # | Check (what should happen) | Status | Result | Date |
+| --- | --- | --- | --- | --- |
+| 4.1 | **Bucket and keys:** the bucket keeps all versions and has no lifecycle rules; `b2 key list --long` shows `studydesk-vm` with `listBuckets,listFiles,readFiles,writeFiles` and nothing else; no other Backblaze key is on the VM. | Not yet run | | |
+| 4.2 | **First backup:** `restic init`, then `systemctl start studydesk-backup.service` ends "backup complete"; `restic snapshots` shows it, `restic list locks` lists nothing, the staging folder is empty. | Not yet run | | |
+| 4.3 | **The key can't delete:** with the VM's key, deleting a stored version is refused (e.g. `b2 file hide` works on a throwaway file you uploaded, `b2 rm --versions` of it is refused). Remove the throwaway file with the admin key. | Not yet run | | |
+| 4.4 | **Nightly:** the next morning `systemctl list-timers studydesk-backup.timer` shows it ran and there is a new snapshot. | Not yet run | | |
+| 4.5 | **Restore test**, on the trusted machine: it passes, using only the credentials and password kept off the VM. | Not yet run | | |
+| 4.6 | **Removing old backups**, on the trusted machine: `restic snapshots` and `forget --keep-within 1y --dry-run` work through `b2:` with the admin key. | Not yet run | | |
+| 4.7 | **Recovery from tampering:** `rclone copy --b2-version-at` of the repository gives a local copy that passes `restic check`. | Not yet run | | |
+
+## 5. Review items
 
 These are not pass/fail checks but things the project asked the student to look over once: the new course detail page, the forms, the Overdue badge, the offline screen, the phone layouts, the "Unassigned (migrated)" Course (only present if you had assignments without a Course before the migration), and the generic push text.
 
 | # | Item | Status | Notes |
 | --- | --- | --- | --- |
-| 4.1 | Course detail page and grade forms | Not yet reviewed | |
-| 4.2 | Assignment forms and the Overdue badge | Not yet reviewed | |
-| 4.3 | Offline screen | Not yet reviewed | |
-| 4.4 | Phone layouts | Not yet reviewed | |
-| 4.5 | "Unassigned (migrated)" Course: renamed or dropped | Not yet reviewed | |
-| 4.6 | Generic push text is acceptable | Not yet reviewed | |
+| 5.1 | Course detail page and grade forms | Not yet reviewed | |
+| 5.2 | Assignment forms and the Overdue badge | Not yet reviewed | |
+| 5.3 | Offline screen | Not yet reviewed | |
+| 5.4 | Phone layouts | Not yet reviewed | |
+| 5.5 | "Unassigned (migrated)" Course: renamed or dropped | Not yet reviewed | |
+| 5.6 | Generic push text is acceptable | Not yet reviewed | |

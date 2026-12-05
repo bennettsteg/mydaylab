@@ -22,7 +22,7 @@ Checks: `npx tsc --noEmit`, `npm run lint`, `npm run test`, `npm run build`. Som
 
 The server needs Docker with Compose, the shared `web` network and a separately run Cloudflare tunnel on it. It needs no copy of this repository: only `docker-compose.yml` and a `.env`. The stack includes its own Postgres, publishes no ports and builds nothing; it runs the image CI published, pinned to a commit SHA.
 
-Follow [docs/deployment/production.md](docs/deployment/production.md): configure, `docker compose up -d`, point the tunnel at `http://studydesk:3000`, create your account. Then install the app on your devices ([install-pwa.md](docs/deployment/install-pwa.md)), enable Reminders from Settings and run the [manual verification checklist](docs/deployment/manual-verification.md) once.
+Follow [docs/deployment/production.md](docs/deployment/production.md): configure, `docker compose up -d`, point the tunnel at `http://studydesk:3000`, create your account, and set up the nightly off-VM backup ([backups.md](docs/deployment/backups.md): a systemd timer on the host, with the files in [deploy/backup/](deploy/backup/)). Then install the app on your devices ([install-pwa.md](docs/deployment/install-pwa.md)), enable Reminders from Settings and run the [manual verification checklist](docs/deployment/manual-verification.md) once.
 
 ### Configuration
 
@@ -47,11 +47,12 @@ The `worker` service runs two ticks: a Reminders check every 5 minutes, and an h
 
 ### Updating and migrations
 
-A release is deployed by changing `STUDYDESK_IMAGE_TAG` and running `docker compose up -d`; the `migrate` service applies pending migrations then. **Before a release with a destructive migration, dump the database first and only then bump the tag**: [production.md](docs/deployment/production.md), "Deploying a new release". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). Back up `.env` (especially the VAPID keys) too.
+A release is deployed by changing `STUDYDESK_IMAGE_TAG` and running `docker compose up -d`; the `migrate` service applies pending migrations then. **Before a release with a destructive migration, dump the database first and only then bump the tag**: [production.md](docs/deployment/production.md), "Deploying a new release". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
 
 ### Deployment docs
 
 - [production.md](docs/deployment/production.md): the stack, first deployment, releases and rollback, the trust boundary
+- [backups.md](docs/deployment/backups.md): the nightly encrypted backup to Backblaze B2, removing old backups, restore test and restoring
 - [accounts.md](docs/deployment/accounts.md): creating accounts, signing in, logging out everywhere, upgrading an older install
 - [database-roles.md](docs/deployment/database-roles.md): the two database users, their variables, rotating the password, restoring onto a new database
 - [install-pwa.md](docs/deployment/install-pwa.md): installing the PWA, the offline screen, service worker updates
