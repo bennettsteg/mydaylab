@@ -11,7 +11,7 @@ VAPID keys identify your server to the push services (Apple, Google, Microsoft, 
 ```bash
 npx web-push generate-vapid-keys
 # on the server, without a local checkout:
-docker run --rm --network none ghcr.io/bennettsteg/study-desk:<sha> node_modules/.bin/web-push generate-vapid-keys
+docker run --rm --network none ghcr.io/bennettsteg/mydaylab:<sha> node_modules/.bin/web-push generate-vapid-keys
 ```
 
 Put the output in the `.env` next to `docker-compose.yml` (never commit it). The production stack won't start without both keys; the private key is a secret:

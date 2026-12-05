@@ -18,7 +18,7 @@ browser ──https──▶ Cloudflare ──tunnel──▶ cloudflared (run s
 | `role-password` | One-shot: sets the app's database password ([database-roles.md](database-roles.md)) | `internal` | 512 MB, 1.0, 100 |
 | `studydesk-db` | Postgres 17, data in the `studydesk-db-data` volume, `max_connections=20`, `shared_buffers=128MB` | `internal` | 512 MB, 1.0, 200 |
 
-`studydesk`, `worker` and `migrate` are one image, `ghcr.io/bennettsteg/study-desk`, at the commit SHA in `STUDYDESK_IMAGE_TAG`. The other two are a pinned `postgres:17.x-alpine`. The server needs no copy of the repository and builds nothing.
+`studydesk`, `worker` and `migrate` are one image, `ghcr.io/bennettsteg/mydaylab`, at the commit SHA in `STUDYDESK_IMAGE_TAG`. The other two are a pinned `postgres:17.x-alpine`. The server needs no copy of the repository and builds nothing.
 
 Backups are not part of the stack: a systemd timer on the VM sends an encrypted dump off it every night. Set that up once the stack is running ([backups.md](backups.md)).
 
@@ -26,7 +26,7 @@ On every `docker compose up`: the database becomes healthy, `migrate` runs, then
 
 ## Before the first deployment
 
-1. **CI must be able to publish the image.** The shared pipeline (`bennettsteg/ci-templates`) pushes `ghcr.io/<owner>/<repository>:<commit SHA>` on every push to `main`, after the tests and a Trivy scan pass. Image names must be lowercase, so keep the repository's name (`study-desk`) that way.
+1. **CI must be able to publish the image.** The shared pipeline (`bennettsteg/ci-templates`) pushes `ghcr.io/<owner>/<repository>:<commit SHA>` on every push to `main`, after the tests and a Trivy scan pass. Image names must be lowercase, so keep the repository's name (`mydaylab`) that way.
 2. After the first successful run on `main`, set the package to **Public** (package settings, Change visibility), or log the VM in to `ghcr.io`.
 3. On the VM, the shared network must exist (once per host): `docker network create web`.
 
@@ -49,7 +49,7 @@ On every `docker compose up`: the database becomes healthy, `migrate` runs, then
    The values may instead come from the environment `docker compose` runs in (a secrets manager, say). Either way it refuses to run any command while a required one is missing, and names it. The VAPID pair:
 
    ```bash
-   docker run --rm --network none ghcr.io/bennettsteg/study-desk:<sha> node_modules/.bin/web-push generate-vapid-keys
+   docker run --rm --network none ghcr.io/bennettsteg/mydaylab:<sha> node_modules/.bin/web-push generate-vapid-keys
    ```
 
    **Moving the instance you run today onto this stack?** Follow [cutover.md](cutover.md) instead of the rest of this section: its data has to be imported before the first `up -d`, which creates an empty database.
