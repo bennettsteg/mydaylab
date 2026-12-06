@@ -4,14 +4,14 @@ The running stack uses two Postgres users, so that the web app and the worker ca
 
 | User | Used by | Can |
 | --- | --- | --- |
-| `POSTGRES_USER` (yours) | `studydesk-db` itself, and `migrate` and `role-password`, both one-shot | Everything: it owns the tables, applies migrations and sets `app_runtime`'s password |
-| `app_runtime` (made by a migration) | `studydesk`, `worker` and the account CLI (run in a `worker` container) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` on the application tables. Not the migration history (`_prisma_migrations`), and no creating, altering or dropping |
+| `POSTGRES_USER` (yours) | `mydaylab-db` itself, and `migrate` and `role-password`, both one-shot | Everything: it owns the tables, applies migrations and sets `app_runtime`'s password |
+| `app_runtime` (made by a migration) | `mydaylab`, `worker` and the account CLI (run in a `worker` container) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` on the application tables. Not the migration history (`_prisma_migrations`), and no creating, altering or dropping |
 
-Every `docker compose up` runs, in this order: `migrate`, then `role-password` (gives `app_runtime` the password in `APP_RUNTIME_PASSWORD`), then `studydesk` and `worker`. If either one-shot step fails, those two don't start; see `docker compose logs migrate` and `docker compose logs role-password`.
+Every `docker compose up` runs, in this order: `migrate`, then `role-password` (gives `app_runtime` the password in `APP_RUNTIME_PASSWORD`), then `mydaylab` and `worker`. If either one-shot step fails, those two don't start; see `docker compose logs migrate` and `docker compose logs role-password`.
 
 ## Variables
 
-Set these in the server's `.env` ([production.md](production.md)). `docker-compose.yml` runs the database as the `studydesk-db` service and builds both connection strings from them; it doesn't read `DATABASE_URL`.
+Set these in the server's `.env` ([production.md](production.md)). `docker-compose.yml` runs the database as the `mydaylab-db` service and builds both connection strings from them; it doesn't read `DATABASE_URL`.
 
 | Variable | Value |
 | --- | --- |
@@ -25,7 +25,7 @@ Set these in the server's `.env` ([production.md](production.md)). `docker-compo
 
 ## Changing the `app_runtime` password
 
-Put a new value in `APP_RUNTIME_PASSWORD` and run `docker compose up -d`. It sets the password and recreates `studydesk` and `worker` with it. Sessions and data are unaffected.
+Put a new value in `APP_RUNTIME_PASSWORD` and run `docker compose up -d`. It sets the password and recreates `mydaylab` and `worker` with it. Sessions and data are unaffected.
 
 ## Restoring onto a new database
 
@@ -34,10 +34,10 @@ This is for a dump taken elsewhere: from this stack on another machine, or a bac
 The database must still be empty, so don't run a plain `docker compose up` first. Set `POSTGRES_USER` to the user that owned the database where the dump was taken (the dump refers to it by name). With `.env` filled in:
 
 ```bash
-cd /opt/apps/studydesk
-docker compose up -d --wait studydesk-db
-docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE app_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;"'
-docker compose exec -T studydesk-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < studydesk.dump
+cd /opt/apps/mydaylab
+docker compose up -d --wait mydaylab-db
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE app_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;"'
+docker compose exec -T mydaylab-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < mydaylab.dump
 docker compose up -d
 ```
 

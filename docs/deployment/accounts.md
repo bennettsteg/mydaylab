@@ -51,7 +51,7 @@ Failed logins are counted two ways:
 To lift every wait at once (for example after locking yourself out), empty the table on the database server:
 
 ```bash
-docker compose exec studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM \"LoginFailure\";"'
+docker compose exec mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM \"LoginFailure\";"'
 ```
 
 ## Log out everywhere

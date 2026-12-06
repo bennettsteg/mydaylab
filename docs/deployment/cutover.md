@@ -11,7 +11,7 @@ Run everything on the VM, in one shell session (later steps use variables set ea
 ## Before you start
 
 - The new image is published and the shared network exists: "Before the first deployment" in [production.md](production.md).
-- The new stack goes in **a new folder** (here `/opt/apps/studydesk`). Leave the old folder, its compose file and its `.env` exactly as they are: no `git pull` there. If the old install is already in `/opt/apps/studydesk`, pick another folder for the new one and read `/opt/apps/studydesk` below as that.
+- The new stack goes in **a new folder** (here `/opt/apps/mydaylab`). Leave the old folder, its compose file and its `.env` exactly as they are: no `git pull` there. If the old install is already in `/opt/apps/mydaylab`, pick another folder for the new one and read `/opt/apps/mydaylab` below as that.
 - If anything on the VM redeploys the old folder by itself (a timer, a cron job), switch it off.
 - The app moves to a public address behind a login, and the Microsoft and mail features are gone.
 
@@ -45,7 +45,7 @@ docker compose ls                      # the old project's name
 docker compose stop app worker
 ```
 
-**If the old project is called `studydesk`**, which is also the new stack's name, run `docker compose down` instead (never with `-v`), so the new stack doesn't take over its containers. The database is not part of that project and is not affected.
+**If the old project is called `mydaylab`**, which is also the new stack's name, run `docker compose down` instead (never with `-v`), so the new stack doesn't take over its containers. The database is not part of that project and is not affected.
 
 ## 3. See what you have
 
@@ -65,7 +65,7 @@ The newest applied migration says how far the upgrade has to go. The steps are t
 | --- | --- | --- |
 | Older than `20261026000000_assignment_model` | From before the overhaul | Converts calendar events to Assignments and **drops the rest** ([assignment-migration.md](assignment-migration.md)), then everything below |
 | `20261026000000…` to `20261123000000…` | `main`, or an earlier point of the overhaul | Adds logins and the `app_runtime` database user, and **purges mail data** |
-| `20261204000000…` to `20261204000200…` | `studydesk-overhaul`, or an earlier point of the hardening | **Purges mail data**; may already have a username (step 8) |
+| `20261204000000…` to `20261204000200…` | `mydaylab-overhaul`, or an earlier point of the hardening | **Purges mail data**; may already have a username (step 8) |
 | `20261204000300…` or newer | Already hardened | Nothing destructive |
 
 ## 4. Dump the database
@@ -73,11 +73,11 @@ The newest applied migration says how far the upgrade has to go. The steps are t
 Make a private working folder and keep the dump and the inventory in it:
 
 ```bash
-mkdir -p ~/studydesk-cutover && chmod 700 ~/studydesk-cutover
-cd ~/studydesk-cutover
-docker exec -e PGPASSWORD "$SRC" pg_dump -U "$SRC_USER" -d "$SRC_DB" -Fc > studydesk.dump
-ls -lh studydesk.dump                                        # must not be empty
-docker exec -i "$SRC" pg_restore -f /dev/null < studydesk.dump && echo "dump reads back"
+mkdir -p ~/mydaylab-cutover && chmod 700 ~/mydaylab-cutover
+cd ~/mydaylab-cutover
+docker exec -e PGPASSWORD "$SRC" pg_dump -U "$SRC_USER" -d "$SRC_DB" -Fc > mydaylab.dump
+ls -lh mydaylab.dump                                        # must not be empty
+docker exec -i "$SRC" pg_restore -f /dev/null < mydaylab.dump && echo "dump reads back"
 ```
 
 **Don't go on without "dump reads back".** Copy the dump off the VM too. It holds everything, including the Microsoft tokens and emails that are about to be purged, so keep it private.
@@ -107,13 +107,13 @@ cut -d'|' -f1 inventory-before.txt | uniq -c                 # how many of each
 
 ## 5. Set up the new stack, without starting it
 
-Create `/opt/apps/studydesk/` with `docker-compose.yml` and `.env` as in "Deploy", steps 1 and 2, of [production.md](production.md), with these differences:
+Create `/opt/apps/mydaylab/` with `docker-compose.yml` and `.env` as in "Deploy", steps 1 and 2, of [production.md](production.md), with these differences:
 
 | Variable | For a cutover |
 | --- | --- |
 | `POSTGRES_USER` | **The `tableowner` from step 3.** The dump refers to it by name |
 | `POSTGRES_PASSWORD`, `APP_RUNTIME_PASSWORD` | New ones. Don't copy `DATABASE_URL` or its password |
-| `POSTGRES_DB` | Any name; `studydesk` is fine |
+| `POSTGRES_DB` | Any name; `mydaylab` is fine |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | The old `.env`'s pair if it has one; otherwise generate one |
 | `AUTH_SECRET` | A new one |
 | `AUTH_URL` | The new public `https://` address |
@@ -127,10 +127,10 @@ Nothing from `AUTH_MICROSOFT_ENTRA_ID_*` is copied.
 Start only the database, create the app's user, restore:
 
 ```bash
-cd /opt/apps/studydesk
-docker compose up -d --wait studydesk-db
-docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE app_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;"'
-docker compose exec -T studydesk-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/studydesk-cutover/studydesk.dump && echo restored
+cd /opt/apps/mydaylab
+docker compose up -d --wait mydaylab-db
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE app_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;"'
+docker compose exec -T mydaylab-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/mydaylab-cutover/mydaylab.dump && echo restored
 ```
 
 The `CREATE ROLE` is right for every version in step 3's table. A dump doesn't contain roles: a newer one grants to `app_runtime` and would fail without it, and for an older one the migration that normally creates it finds it there and only adds the permissions.
@@ -138,12 +138,12 @@ The `CREATE ROLE` is right for every version in step 3's table. A dump doesn't c
 **Don't go on until it says `restored`.** If it fails with `role "<name>" does not exist`, the old database refers to another user. This is expected from Postgres 14 or older when the table owner isn't `postgres` (the dump then mentions `postgres`). Start the new database again from nothing, create that user with no login, and restore again (`app_runtime` is still there):
 
 ```bash
-docker compose exec -T studydesk-db sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE \"<name>\" NOLOGIN;"'
-docker compose exec -T studydesk-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/studydesk-cutover/studydesk.dump && echo restored
+docker compose exec -T mydaylab-db sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE \"<name>\" NOLOGIN;"'
+docker compose exec -T mydaylab-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/mydaylab-cutover/mydaylab.dump && echo restored
 ```
 
-If the missing name is the **table owner**, `POSTGRES_USER` is wrong instead. It only applies to a new volume, so `docker compose down`, `docker volume rm studydesk_studydesk-db-data` (the **new** stack's volume, holding only this attempt), fix `.env` and redo this step.
+If the missing name is the **table owner**, `POSTGRES_USER` is wrong instead. It only applies to a new volume, so `docker compose down`, `docker volume rm mydaylab_mydaylab-db-data` (the **new** stack's volume, holding only this attempt), fix `.env` and redo this step.
 
 ## 7. Migrate and start
 
@@ -151,19 +151,19 @@ If the missing name is the **table owner**, `POSTGRES_USER` is wrong instead. It
 docker compose up -d
 docker compose logs migrate            # ends with "All migrations have been successfully applied." (or "No pending migrations to apply.")
 docker compose logs role-password      # "app_runtime password set."
-docker compose ps -a                   # studydesk and studydesk-db healthy, worker up, the two one-shot steps Exited (0)
+docker compose ps -a                   # mydaylab and mydaylab-db healthy, worker up, the two one-shot steps Exited (0)
 ```
 
 Check the purge; both counts must be 0:
 
 ```bash
-docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
 ```
 
 If the app's address changed (it did, if you reached the old one over Tailscale), forget the devices registered for the old one, so they stop receiving Reminders that link nowhere. You enable them again afterwards:
 
 ```bash
-docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM \"PushSubscription\";"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM \"PushSubscription\";"'
 ```
 
 ## 8. Set your username and password
@@ -171,7 +171,7 @@ docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
 First see what the imported data holds:
 
 ```bash
-docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT u.id, u.username, u.disabled, (SELECT count(*) FROM \"Course\" c WHERE c.\"userId\" = u.id) AS courses FROM \"User\" u;"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT u.id, u.username, u.disabled, (SELECT count(*) FROM \"Course\" c WHERE c.\"userId\" = u.id) AS courses FROM \"User\" u;"'
 ```
 
 - **No row has a username** (the usual case): create the owner account. It takes over the existing user, the one with the most Courses, with everything in it:
@@ -190,16 +190,16 @@ A login sees only the data of the user it is set on. If more than one row has Co
 
 ## 9. Point the tunnel at it
 
-In the Cloudflare tunnel, add a public hostname (the one in `AUTH_URL`) pointing to `http://studydesk:3000`.
+In the Cloudflare tunnel, add a public hostname (the one in `AUTH_URL`) pointing to `http://mydaylab:3000`.
 
 ## 10. Verify
 
 Compare the data:
 
 ```bash
-cd /opt/apps/studydesk
-docker compose exec -T studydesk-db sh -c 'psql -X -v ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/studydesk-cutover/inventory.sql | LC_ALL=C sort > ~/studydesk-cutover/inventory-after.txt
-diff ~/studydesk-cutover/inventory-before.txt ~/studydesk-cutover/inventory-after.txt && echo identical
+cd /opt/apps/mydaylab
+docker compose exec -T mydaylab-db sh -c 'psql -X -v ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/mydaylab-cutover/inventory.sql | LC_ALL=C sort > ~/mydaylab-cutover/inventory-after.txt
+diff ~/mydaylab-cutover/inventory-before.txt ~/mydaylab-cutover/inventory-after.txt && echo identical
 ```
 
 Expect `identical`. The one expected difference: coming from before the Assignment migration with assignments that had no Course, there is one added `course|Unassigned (migrated)|…` line per user who had any.
@@ -218,13 +218,13 @@ The cutover is done when the sign-in works and all four are right. Record it in 
 At any point, because the old database hasn't been changed:
 
 ```bash
-cd /opt/apps/studydesk && docker compose stop
+cd /opt/apps/mydaylab && docker compose stop
 cd <old folder> && docker compose start app worker      # if you ran `down` in step 2: docker compose up -d
 ```
 
 Remove the tunnel's public hostname if you added it. Anything entered in the new stack is not carried back.
 
-To retry the cutover later, throw away the new database (`docker compose down`, then `docker volume rm studydesk_studydesk-db-data`: only ever do this while the old instance still holds your real data) and start again from step 2 with a fresh dump.
+To retry the cutover later, throw away the new database (`docker compose down`, then `docker volume rm mydaylab_mydaylab-db-data`: only ever do this while the old instance still holds your real data) and start again from step 2 with a fresh dump.
 
 ## What to keep until you're sure
 
@@ -233,11 +233,11 @@ Until you have verified the new stack, used it for a while and passed a backup [
 - the old folder, with its compose file and `.env`;
 - the old images (no `docker image prune -a` or `docker system prune`);
 - the old database, untouched;
-- `~/studydesk-cutover/`, with the dump.
+- `~/mydaylab-cutover/`, with the dump.
 
 ## Afterwards
 
 1. Set up the nightly backup ([backups.md](backups.md)). Do this straight away, not after the waiting period.
 2. Install the app from the new address on each device and enable Reminders ([install-pwa.md](install-pwa.md)); remove the old installed app.
-3. Once you no longer need to roll back: drop the old database, delete `~/studydesk-cutover/` and other copies of the dump, remove the old folder and images, and turn off the old address (`sudo tailscale serve reset`).
+3. Once you no longer need to roll back: drop the old database, delete `~/mydaylab-cutover/` and other copies of the dump, remove the old folder and images, and turn off the old address (`sudo tailscale serve reset`).
 4. Revoke the app's access at Microsoft and check older backups: steps 3 and 4 of [external-data-purge.md](external-data-purge.md). Deleting the rows did not do that.

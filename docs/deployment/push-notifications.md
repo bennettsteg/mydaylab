@@ -26,7 +26,7 @@ VAPID_SUBJECT="mailto:you@example.com"
 - The keys are plain server environment variables, read when a page or push is served. They are not `NEXT_PUBLIC_*` and nothing is baked into the image at build time; the public key reaches the browser through the Settings page.
 - Back the keys up with the rest of your `.env`.
 
-Both the `studydesk` service (Settings, test push) and the `worker` service (daily digest) receive them from `docker-compose.yml`. Apply a change to `.env` with:
+Both the `mydaylab` service (Settings, test push) and the `worker` service (daily digest) receive them from `docker-compose.yml`. Apply a change to `.env` with:
 
 ```bash
 docker compose up -d

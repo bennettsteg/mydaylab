@@ -45,19 +45,19 @@ const { services } = compose;
 const all = Object.entries(services);
 
 const APP_IMAGE =
-  "ghcr.io/bennettsteg/mydaylab:${STUDYDESK_IMAGE_TAG:?STUDYDESK_IMAGE_TAG missing}";
+  "ghcr.io/bennettsteg/mydaylab:${MYDAYLAB_IMAGE_TAG:?MYDAYLAB_IMAGE_TAG missing}";
 const ONE_SHOT = ["migrate", "role-password"];
 const SECRETS = ["POSTGRES_PASSWORD", "APP_RUNTIME_PASSWORD", "AUTH_SECRET", "VAPID_PRIVATE_KEY"];
 
 describe("the production compose stack", () => {
   it("is the app, the worker, the two one-shot steps and the database", () => {
     expect(Object.keys(services).sort()).toEqual(
-      ["migrate", "role-password", "studydesk", "studydesk-db", "worker"],
+      ["migrate", "mydaylab", "mydaylab-db", "role-password", "worker"],
     );
   });
 
   it("runs the application image at the tag the operator pins, and builds nothing", () => {
-    for (const name of ["studydesk", "worker", "migrate"]) {
+    for (const name of ["mydaylab", "worker", "migrate"]) {
       expect(services[name].image, name).toBe(APP_IMAGE);
     }
     for (const [name, service] of all) {
@@ -66,7 +66,7 @@ describe("the production compose stack", () => {
   });
 
   it("never uses a tag that can roll forward on its own", () => {
-    for (const name of ["studydesk-db", "role-password"]) {
+    for (const name of ["mydaylab-db", "role-password"]) {
       expect(services[name].image, name).toMatch(/^postgres:17\.\d+-alpine$/);
     }
     for (const [name, service] of all) {
@@ -85,9 +85,9 @@ describe("the production compose stack", () => {
     expect(compose.networks.internal).toMatchObject({ internal: true });
     for (const [name, service] of all) {
       expect(service.networks, name).toContain("internal");
-      expect(service.networks?.includes("web"), name).toBe(name === "studydesk");
+      expect(service.networks?.includes("web"), name).toBe(name === "mydaylab");
     }
-    expect(services["studydesk-db"].networks).toEqual(["internal"]);
+    expect(services["mydaylab-db"].networks).toEqual(["internal"]);
   });
 
   it("gives only the worker a way out for push, on a network of its own", () => {
@@ -110,7 +110,7 @@ describe("the production compose stack", () => {
   it("gives back capabilities only to the database, and only what its privilege drop needs", () => {
     for (const [name, service] of all) {
       expect(service.cap_add, name).toEqual(
-        name === "studydesk-db" ? ["SETUID", "SETGID", "DAC_READ_SEARCH"] : undefined,
+        name === "mydaylab-db" ? ["SETUID", "SETGID", "DAC_READ_SEARCH"] : undefined,
       );
     }
   });
@@ -122,11 +122,11 @@ describe("the production compose stack", () => {
   });
 
   it.each([
-    ["studydesk", "512m", 1.0, 200],
+    ["mydaylab", "512m", 1.0, 200],
     ["worker", "256m", 0.5, 100],
     ["migrate", "512m", 1.0, 100],
     ["role-password", "512m", 1.0, 100],
-    ["studydesk-db", "512m", 1.0, 200],
+    ["mydaylab-db", "512m", 1.0, 200],
   ])("limits %s", (name, memory, cpus, pids) => {
     expect(services[name].mem_limit).toBe(memory);
     expect(services[name].cpus).toBe(cpus);
@@ -136,13 +136,13 @@ describe("the production compose stack", () => {
   it("writes only to the database volume and to size-limited tmpfs", () => {
     for (const [name, service] of all) {
       expect(service.volumes ?? [], name).toEqual(
-        name === "studydesk-db" ? ["studydesk-db-data:/var/lib/postgresql/data"] : [],
+        name === "mydaylab-db" ? ["mydaylab-db-data:/var/lib/postgresql/data"] : [],
       );
       for (const mount of service.tmpfs ?? []) {
         expect(mount, name).toMatch(/:(.*,)?size=\d+m(,|$)/);
       }
     }
-    expect(services.studydesk.tmpfs?.some((m) => m.startsWith("/app/.next/cache:"))).toBe(true);
+    expect(services.mydaylab.tmpfs?.some((m) => m.startsWith("/app/.next/cache:"))).toBe(true);
   });
 
   it("covers the Postgres image's declared volume wherever that image isn't the database", () => {
@@ -151,26 +151,26 @@ describe("the production compose stack", () => {
   });
 
   it("limits the database's connections and buffers", () => {
-    expect(services["studydesk-db"].command).toEqual(
+    expect(services["mydaylab-db"].command).toEqual(
       ["postgres", "-c", "max_connections=20", "-c", "shared_buffers=128MB"],
     );
   });
 
   it("leaves the database's user to the image, and runs the password step unprivileged", () => {
-    expect(services["studydesk-db"].user).toBeUndefined();
+    expect(services["mydaylab-db"].user).toBeUndefined();
     expect(services["role-password"].user).toBe("postgres");
     // The Node services take the application image's own non-root user.
-    for (const name of ["studydesk", "worker", "migrate"]) {
+    for (const name of ["mydaylab", "worker", "migrate"]) {
       expect(services[name].user, name).toBeUndefined();
     }
   });
 
   it("checks the app's health endpoint and the database's readiness over TCP", () => {
-    expect(services.studydesk.healthcheck?.test?.join(" ")).toContain(
+    expect(services.mydaylab.healthcheck?.test?.join(" ")).toContain(
       "http://127.0.0.1:3000/api/health",
     );
     // Over TCP: the temporary server of a first initialisation only listens on the socket.
-    expect(services["studydesk-db"].healthcheck?.test?.join(" ")).toMatch(
+    expect(services["mydaylab-db"].healthcheck?.test?.join(" ")).toMatch(
       /pg_isready -h 127\.0\.0\.1/,
     );
     // The image's own HEALTHCHECK is the web app's, and would fail in these.
@@ -179,18 +179,18 @@ describe("the production compose stack", () => {
   });
 
   it("starts the app and worker only once the database is up and prepared", () => {
-    for (const name of ["studydesk", "worker"]) {
+    for (const name of ["mydaylab", "worker"]) {
       expect(services[name].depends_on, name).toEqual({
-        "studydesk-db": { condition: "service_healthy" },
+        "mydaylab-db": { condition: "service_healthy" },
         migrate: { condition: "service_completed_successfully" },
         "role-password": { condition: "service_completed_successfully" },
       });
     }
     expect(services.migrate.depends_on).toEqual({
-      "studydesk-db": { condition: "service_healthy" },
+      "mydaylab-db": { condition: "service_healthy" },
     });
     expect(services["role-password"].depends_on).toEqual({
-      "studydesk-db": { condition: "service_healthy" },
+      "mydaylab-db": { condition: "service_healthy" },
       migrate: { condition: "service_completed_successfully" },
     });
   });

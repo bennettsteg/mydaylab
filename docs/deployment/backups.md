@@ -4,12 +4,12 @@ Every night the VM dumps the database, encrypts it with [restic](https://restic.
 
 | What | Where |
 | --- | --- |
-| `/usr/local/sbin/studydesk-backup` | [studydesk-backup.sh](../../deploy/backup/studydesk-backup.sh) |
-| `studydesk-backup.service`, `.timer` in `/etc/systemd/system/` | Runs it nightly at about 03:15 (VM time), outside the compose stack and its networks |
-| `/etc/studydesk-backup.env` (root, `chmod 600`) | The restic password and the VM's B2 key. **Nowhere else**: not the stack's `.env`, not a secrets manager that feeds the stack |
-| `/var/lib/studydesk-backup/studydesk.dump` | The dump, only while it waits to be uploaded |
+| `/usr/local/sbin/mydaylab-backup` | [mydaylab-backup.sh](../../deploy/backup/mydaylab-backup.sh) |
+| `mydaylab-backup.service`, `.timer` in `/etc/systemd/system/` | Runs it nightly at about 03:15 (VM time), outside the compose stack and its networks |
+| `/etc/mydaylab-backup.env` (root, `chmod 600`) | The restic password and the VM's B2 key. **Nowhere else**: not the stack's `.env`, not a secrets manager that feeds the stack |
+| `/var/lib/mydaylab-backup/mydaylab.dump` | The dump, only while it waits to be uploaded |
 
-The script runs `pg_dump` with `docker compose --project-name studydesk exec`, over the database container's local socket. Given the project name and run from `/`, compose reads neither `docker-compose.yml` nor the stack's `.env`, so the backup needs none of the stack's variables (wherever you keep them) and is never given a database password. (It runs as root with the Docker socket, though, so it *could* read one: see [A compromised VM](#a-compromised-vm).)
+The script runs `pg_dump` with `docker compose --project-name mydaylab exec`, over the database container's local socket. Given the project name and run from `/`, compose reads neither `docker-compose.yml` nor the stack's `.env`, so the backup needs none of the stack's variables (wherever you keep them) and is never given a database password. (It runs as root with the Docker socket, though, so it *could* read one: see [A compromised VM](#a-compromised-vm).)
 
 **Only the database is backed up.** Keep your own copy of the stack's `.env` (the VAPID keys above all), the restic password and the Backblaze account's recovery details somewhere off the VM.
 
@@ -52,13 +52,13 @@ The VM's key is not literally write-only: restic has to list and read the reposi
 2. Copy the four files in [`deploy/backup/`](../../deploy/backup/), from the commit you are deploying, to a folder on the VM. In that folder, as root:
 
    ```bash
-   install -m 755 studydesk-backup.sh /usr/local/sbin/studydesk-backup
-   install -m 644 studydesk-backup.service studydesk-backup.timer /etc/systemd/system/
-   install -m 600 studydesk-backup.env.example /etc/studydesk-backup.env
+   install -m 755 mydaylab-backup.sh /usr/local/sbin/mydaylab-backup
+   install -m 644 mydaylab-backup.service mydaylab-backup.timer /etc/systemd/system/
+   install -m 600 mydaylab-backup.env.example /etc/mydaylab-backup.env
    systemctl daemon-reload
    ```
 
-3. Fill in `/etc/studydesk-backup.env`:
+3. Fill in `/etc/mydaylab-backup.env`:
 
    | Variable | Value |
    | --- | --- |
@@ -70,18 +70,18 @@ The VM's key is not literally write-only: restic has to list and read the reposi
 4. Create the repository. **Once only**, as root:
 
    ```bash
-   sh -c 'set -a; . /etc/studydesk-backup.env; set +a; restic init'
+   sh -c 'set -a; . /etc/mydaylab-backup.env; set +a; restic init'
    ```
 
 5. With the stack running, make the first backup, check it, and start the timer:
 
    ```bash
-   systemctl start studydesk-backup.service          # returns when it has finished; an error means it failed
-   journalctl -u studydesk-backup.service -n 30      # ends with "backup complete"
-   sh -c 'set -a; . /etc/studydesk-backup.env; set +a; restic snapshots; restic list locks'
-   ls -A /var/lib/studydesk-backup                   # empty
-   systemctl enable --now studydesk-backup.timer
-   systemctl list-timers studydesk-backup.timer
+   systemctl start mydaylab-backup.service          # returns when it has finished; an error means it failed
+   journalctl -u mydaylab-backup.service -n 30      # ends with "backup complete"
+   sh -c 'set -a; . /etc/mydaylab-backup.env; set +a; restic snapshots; restic list locks'
+   ls -A /var/lib/mydaylab-backup                   # empty
+   systemctl enable --now mydaylab-backup.timer
+   systemctl list-timers mydaylab-backup.timer
    ```
 
    `restic list locks` must list **nothing**. Then do a [restore test](#restore-test).
@@ -93,28 +93,28 @@ If Backblaze refuses something here, **don't add `deleteFiles`**:
 
 ## What the timer runs
 
-[The script](../../deploy/backup/studydesk-backup.sh), from `/` and in this order:
+[The script](../../deploy/backup/mydaylab-backup.sh), from `/` and in this order:
 
 ```bash
-docker compose --project-name studydesk exec -T studydesk-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -Z0' > studydesk.dump.partial
-docker compose --project-name studydesk exec -T studydesk-db pg_restore -f /dev/null < studydesk.dump.partial   # reads it all back
-mv studydesk.dump.partial studydesk.dump
-restic backup --retry-lock 30m --host studydesk --tag studydesk-db /var/lib/studydesk-backup/studydesk.dump
-rm studydesk.dump     # only if restic exited 0
+docker compose --project-name mydaylab exec -T mydaylab-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -Z0' > mydaylab.dump.partial
+docker compose --project-name mydaylab exec -T mydaylab-db pg_restore -f /dev/null < mydaylab.dump.partial   # reads it all back
+mv mydaylab.dump.partial mydaylab.dump
+restic backup --retry-lock 30m --host mydaylab --tag mydaylab-db /var/lib/mydaylab-backup/mydaylab.dump
+rm mydaylab.dump     # only if restic exited 0
 ```
 
-To run it by hand, use `systemctl start studydesk-backup.service`, not the script: the service supplies the environment and never runs twice at once.
+To run it by hand, use `systemctl start mydaylab-backup.service`, not the script: the service supplies the environment and never runs twice at once.
 
 If the VM is off at 03:15, the backup runs when it next starts.
 
 ## When a backup fails
 
-**Nothing tells you.** Check now and then, and certainly before relying on a backup: `systemctl --failed`, `journalctl -u studydesk-backup.service`, or `restic snapshots` from the trusted machine (is the newest one from last night?).
+**Nothing tells you.** Check now and then, and certainly before relying on a backup: `systemctl --failed`, `journalctl -u mydaylab-backup.service`, or `restic snapshots` from the trusted machine (is the newest one from last night?).
 
 | What failed | What is left |
 | --- | --- |
 | The dump, or reading it back | Nothing new: no snapshot, no partial file. A dump left by an earlier failed upload is kept |
-| The upload (network, B2, password, key) | The complete dump, in `/var/lib/studydesk-backup/`, readable by root only |
+| The upload (network, B2, password, key) | The complete dump, in `/var/lib/mydaylab-backup/`, readable by root only |
 
 A left-over dump is replaced by the next night's dump and deleted once an upload succeeds, so there is never more than one. If you want that particular one, copy it away. restic keeps retrying a failing connection for a while (about 15 minutes), and the service gives up after 2 hours.
 
@@ -132,7 +132,7 @@ export B2_ACCOUNT_KEY=<studydesk-admin applicationKey>
 export RESTIC_REPOSITORY=b2:<bucket>:studydesk
 export RESTIC_PASSWORD=<the repository password>
 
-restic snapshots                              # one a night, host studydesk, nothing odd
+restic snapshots                              # one a night, host mydaylab, nothing odd
 restic check --read-data                      # must report no errors
 restic forget --keep-within 1y --dry-run      # read what would go
 restic forget --keep-within 1y --prune
@@ -151,33 +151,33 @@ export B2_ACCOUNT_ID=<studydesk-admin keyID> B2_ACCOUNT_KEY=<studydesk-admin app
 export RESTIC_REPOSITORY=b2:<bucket>:studydesk RESTIC_PASSWORD=<the repository password>
 
 restic snapshots                              # pick the newest; note its ID and date
-restic dump <ID> /var/lib/studydesk-backup/studydesk.dump > studydesk.dump
-ls -lh studydesk.dump                         # must not be empty
+restic dump <ID> /var/lib/mydaylab-backup/mydaylab.dump > mydaylab.dump
+ls -lh mydaylab.dump                         # must not be empty
 
 # A throwaway database with no network. Set owner to the production POSTGRES_USER: the dump names it.
-owner=studydesk_owner
-docker run -d --name studydesk-restore-test --network none \
+owner=mydaylab_owner
+docker run -d --name mydaylab-restore-test --network none \
   -e POSTGRES_USER="$owner" -e POSTGRES_PASSWORD=restore-test -e POSTGRES_DB=restore postgres:17.12-alpine
-until docker exec studydesk-restore-test pg_isready -q -h 127.0.0.1; do sleep 1; done
+until docker exec mydaylab-restore-test pg_isready -q -h 127.0.0.1; do sleep 1; done
 
 # The dump holds no roles, so create the app's one before restoring.
-docker exec studydesk-restore-test psql -U "$owner" -d restore -c 'CREATE ROLE app_runtime NOLOGIN'
-docker exec -i studydesk-restore-test pg_restore --exit-on-error -U "$owner" -d restore < studydesk.dump
+docker exec mydaylab-restore-test psql -U "$owner" -d restore -c 'CREATE ROLE app_runtime NOLOGIN'
+docker exec -i mydaylab-restore-test pg_restore --exit-on-error -U "$owner" -d restore < mydaylab.dump
 
-docker exec studydesk-restore-test psql -U "$owner" -d restore -c \
+docker exec mydaylab-restore-test psql -U "$owner" -d restore -c \
   'SELECT (SELECT count(*) FROM "User") AS users, (SELECT count(*) FROM "Course") AS courses, (SELECT count(*) FROM "Assignment") AS assignments, (SELECT count(*) FROM "GradeEntry") AS grade_entries, (SELECT count(*) FROM "Link") AS links'
 ```
 
 The test passes if `pg_restore` reports no error and the counts match what the dashboard showed on the snapshot's date. Then clean up; the dump holds all your data:
 
 ```bash
-docker rm -f -v studydesk-restore-test
-rm studydesk.dump
+docker rm -f -v mydaylab-restore-test
+rm mydaylab.dump
 ```
 
 ## Restoring for real
 
-Get `studydesk.dump` with `restic dump`, as in the restore test, copy it to the VM, then:
+Get `mydaylab.dump` with `restic dump`, as in the restore test, copy it to the VM, then:
 
 - **A new VM, or an empty database:** "Restoring onto a new database" in [database-roles.md](database-roles.md).
 - **Going back to an earlier state of a running stack:** the commands under "Rolling back" in [production.md](production.md), with this file in place of `before-release.dump`.
@@ -188,7 +188,7 @@ A new or rebuilt VM gets a new `studydesk-vm` key. Reuse the repository (no `ini
 
 Assume whoever controls it has root. They can:
 
-- **Read everything**: the live database, the stack's secrets, and, with the restic password and key in `/etc/studydesk-backup.env`, **every backup**, including data you have since deleted from the app.
+- **Read everything**: the live database, the stack's secrets, and, with the restic password and key in `/etc/mydaylab-backup.env`, **every backup**, including data you have since deleted from the app.
 - **Disrupt the repository**: stop backups, hide files (the repository can then look damaged or empty), upload new versions over existing files, replace the repository's key files so your password stops working, add false snapshots with any date, or fill the bucket and run up the bill (set caps and alerts in Backblaze).
 - **Poison later backups**: nothing backed up after the break-in can be trusted. Restoring a dump runs what is in it as the database's superuser.
 

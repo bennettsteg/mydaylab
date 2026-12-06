@@ -15,8 +15,8 @@ The `migrate` service applies pending migrations on every `docker compose up`, s
 
 ```bash
 docker compose stop app worker
-docker exec -i <postgres-container> sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > studydesk-before-data-purge.dump
-ls -lh studydesk-before-data-purge.dump   # must not be empty
+docker exec -i <postgres-container> sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > mydaylab-before-data-purge.dump
+ls -lh mydaylab-before-data-purge.dump   # must not be empty
 ```
 
 `<postgres-container>` is the old install's Postgres container (`docker ps`). If the data is already in the production stack, dump it as in "Deploying a new release" in [production.md](production.md) instead.
@@ -34,7 +34,7 @@ docker compose logs migrate   # expect "All migrations have been successfully ap
 Check that both tables are empty (both counts must be 0):
 
 ```bash
-docker compose exec -T studydesk-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
 ```
 
 Then:
@@ -56,7 +56,7 @@ If you set up an Outlook rule that forwards school mail only for this dashboard,
 
 ## 4. Check older backups
 
-Any backup taken while the account was connected holds the same tokens and emails: earlier `pg_dump` files (such as `studydesk-backup.dump` or `studydesk-before-assignment-migration.dump`), volume or host snapshots, and copies on other machines. Delete the ones you no longer need. Keep any you retain as private as the tokens themselves, and finish step 3 so the tokens in them stop working.
+Any backup taken while the account was connected holds the same tokens and emails: earlier `pg_dump` files (such as `mydaylab-backup.dump` or `mydaylab-before-assignment-migration.dump`), volume or host snapshots, and copies on other machines. Delete the ones you no longer need. Keep any you retain as private as the tokens themselves, and finish step 3 so the tokens in them stop working.
 
 If you ever restore a backup from before the purge on the current code, the rows come back only until the `migrate` service runs, which purges them again.
 

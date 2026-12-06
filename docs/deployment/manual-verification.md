@@ -15,13 +15,13 @@ Details: [production.md](production.md).
 | # | Check (what should happen) | Status | Result | Date |
 | --- | --- | --- | --- | --- |
 | 1.0 | **Cutover** (existing install only, [cutover.md](cutover.md)): the dump was taken before anything was migrated, the inventory comparison says `identical` (or differs only as the runbook says), and after signing in, Assignments, Courses, Links and Grades are all present and correct. | Not yet run | | |
-| 1.1 | **Stack:** after `docker compose up -d`, `docker compose ps -a` shows `studydesk` and `studydesk-db` healthy, `worker` up, and `migrate` and `role-password` Exited (0). `docker compose logs migrate` ends with "All migrations have been successfully applied.". | Not yet run | | |
+| 1.1 | **Stack:** after `docker compose up -d`, `docker compose ps -a` shows `mydaylab` and `mydaylab-db` healthy, `worker` up, and `migrate` and `role-password` Exited (0). `docker compose logs migrate` ends with "All migrations have been successfully applied.". | Not yet run | | |
 | 1.1a | **Database users:** `docker compose logs role-password` says "app_runtime password set.", and `docker compose exec worker node -e 'console.log(new URL(process.env.DATABASE_URL).username)'` prints `app_runtime`. | Not yet run | | |
 | 1.2 | **Worker:** `docker compose logs worker` shows `[worker] started`, a `reminder tick` line and a `login-failure prune tick` line, and exactly one worker container is running. | Not yet run | | |
 | 1.3 | **Desktop:** `https://<your hostname>` loads the login page with a valid certificate (padlock, no warning). | Not yet run | | |
 | 1.4 | **Phone, on cellular:** the same URL loads in Safari with a valid certificate. | Not yet run | | |
 | 1.5 | **No published ports:** `docker compose ps` lists no `->` port mapping, and from another machine `curl -m 5 http://<server-ip>:3000` fails. | Not yet run | | |
-| 1.6 | **Networks:** `docker network inspect web` lists `studydesk` and the tunnel, no other StudyDesk container, and nothing you don't trust. | Not yet run | | |
+| 1.6 | **Networks:** `docker network inspect web` lists `mydaylab` and the tunnel, no other StudyDesk container, and nothing you don't trust. | Not yet run | | |
 | 1.7 | **Reboot:** after restarting the VM, the site comes back by itself. | Not yet run | | |
 | 1.10 | **Sign in:** after `user:create` ([accounts.md](accounts.md)), `https://<your hostname>/login` signs you in, with your existing data, on desktop and in the installed iPhone app; a wrong password shows "Incorrect username or password."; Settings, Sign out returns to the login page. | Not yet run | | |
 | 1.11 | **Login required:** in a private window, `https://<your hostname>/assignments` lands on the login page, styled correctly. The installed app, once signed in, stays signed in after being closed and reopened. | Not yet run | | |
@@ -69,9 +69,9 @@ Details: [backups.md](backups.md). Nothing here has been run against Backblaze.
 | # | Check (what should happen) | Status | Result | Date |
 | --- | --- | --- | --- | --- |
 | 4.1 | **Bucket and keys:** the bucket keeps all versions and has no lifecycle rules; `b2 key list --long` shows `studydesk-vm` with `listBuckets,listFiles,readFiles,writeFiles` and nothing else; no other Backblaze key is on the VM. | Not yet run | | |
-| 4.2 | **First backup:** `restic init`, then `systemctl start studydesk-backup.service` ends "backup complete"; `restic snapshots` shows it, `restic list locks` lists nothing, the staging folder is empty. | Not yet run | | |
+| 4.2 | **First backup:** `restic init`, then `systemctl start mydaylab-backup.service` ends "backup complete"; `restic snapshots` shows it, `restic list locks` lists nothing, the staging folder is empty. | Not yet run | | |
 | 4.3 | **The key can't delete:** with the VM's key, deleting a stored version is refused (e.g. `b2 file hide` works on a throwaway file you uploaded, `b2 rm --versions` of it is refused). Remove the throwaway file with the admin key. | Not yet run | | |
-| 4.4 | **Nightly:** the next morning `systemctl list-timers studydesk-backup.timer` shows it ran and there is a new snapshot. | Not yet run | | |
+| 4.4 | **Nightly:** the next morning `systemctl list-timers mydaylab-backup.timer` shows it ran and there is a new snapshot. | Not yet run | | |
 | 4.5 | **Restore test**, on the trusted machine: it passes, using only the credentials and password kept off the VM. | Not yet run | | |
 | 4.6 | **Removing old backups**, on the trusted machine: `restic snapshots` and `forget --keep-within 1y --dry-run` work through `b2:` with the admin key. | Not yet run | | |
 | 4.7 | **Recovery from tampering:** `rclone copy --b2-version-at` of the repository gives a local copy that passes `restic check`. | Not yet run | | |
