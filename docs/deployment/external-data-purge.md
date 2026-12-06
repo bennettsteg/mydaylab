@@ -19,7 +19,7 @@ docker exec -i <postgres-container> sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POST
 ls -lh mydaylab-before-data-purge.dump   # must not be empty
 ```
 
-`<postgres-container>` is the old install's Postgres container (`docker ps`). If the data is already in the production stack, dump it as in "Deploying a new release" in [production.md](production.md) instead.
+`<postgres-container>` is the old install's Postgres container (`docker ps`). If the data is already in the production stack, dump it as in "Releases" in [production.md](production.md) instead.
 
 **The dump contains the tokens and emails the migration is about to delete.** Keep it somewhere private, and delete it once you are sure you won't need to roll back.
 

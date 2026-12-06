@@ -20,7 +20,7 @@ Checks: `npx tsc --noEmit`, `npm run lint`, `npm run test`, `npm run build`. Som
 
 ## Install and operate (Docker)
 
-The server needs Docker with Compose, the shared `web` network and a separately run Cloudflare tunnel on it. It needs no copy of this repository: only `docker-compose.yml` and a `.env`. The stack includes its own Postgres, publishes no ports and builds nothing; it runs the image CI published, pinned to a commit SHA.
+The server needs Docker with Compose, the shared `web` network and a separately run Cloudflare tunnel on it. It needs no copy of this repository: only `docker-compose.yml` and a `.env`. The stack includes its own Postgres, publishes no ports and builds nothing; it runs the `latest` image CI publishes from `main`, which the VM pulls on its own.
 
 Moving an instance that already holds data onto this stack is its own procedure: [cutover.md](docs/deployment/cutover.md).
 
@@ -32,7 +32,7 @@ Production values live in `.env` next to `docker-compose.yml` (names in `.env.ex
 
 | Variable | Needed by | Purpose |
 | --- | --- | --- |
-| `MYDAYLAB_IMAGE_TAG` | compose | Commit SHA of the image to run. Never `latest` |
+| `MYDAYLAB_IMAGE_TAG` | compose | Optional. Leave empty (the image is `latest`); set a commit SHA only to pin an older image when rolling back |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database, migrate, role-password | The database and the privileged user that owns it. Password secret and URL-safe |
 | `APP_RUNTIME_PASSWORD` | role-password, app, worker | Secret. Password of the least-privilege `app_runtime` user. URL-safe: `openssl rand -hex 32` |
 | `DATABASE_URL` | local development only | Connection string for running outside compose |
@@ -49,7 +49,7 @@ The `worker` service runs two ticks: a Reminders check every 5 minutes, and an h
 
 ### Updating and migrations
 
-A release is deployed by changing `MYDAYLAB_IMAGE_TAG` and running `docker compose up -d`; the `migrate` service applies pending migrations then. **Before a release with a destructive migration, dump the database first and only then bump the tag**: [production.md](docs/deployment/production.md), "Deploying a new release". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
+Merging a pull request to `main` is the release: CI publishes `latest`, the VM pulls it and recreates the stack, and the `migrate` service applies pending migrations then. Nobody enters a tag; what is allowed onto `main` is guarded by the repository's branch protection. **Before merging a pull request with a destructive migration, dump the database**: [production.md](docs/deployment/production.md), "Releases". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
 
 ### Deployment docs
 
