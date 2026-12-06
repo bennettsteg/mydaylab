@@ -5,9 +5,10 @@
 # `web` network, as http://mydaylab:3000 (ADR-0004).
 name: mydaylab
 
-# One image for the app, the worker, the migrations and the account CLI. The tag is a commit SHA
-# that CI published; it changes only when you edit MYDAYLAB_IMAGE_TAG.
-x-app-image: &app-image ghcr.io/bennettsteg/mydaylab:${MYDAYLAB_IMAGE_TAG:?MYDAYLAB_IMAGE_TAG missing}
+# One image for the app, the worker, the migrations and the account CLI. It is `latest`: CI
+# publishes it only from `main`, which the repository's branch protection guards, and the VM pulls
+# it on its own. MYDAYLAB_IMAGE_TAG is optional and is only for pinning a commit SHA to roll back.
+x-app-image: &app-image ghcr.io/bennettsteg/mydaylab:${MYDAYLAB_IMAGE_TAG:-latest}
 x-postgres-image: &postgres-image postgres:17.12-alpine
 
 x-hardening: &hardening

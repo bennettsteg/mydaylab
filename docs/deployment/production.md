@@ -18,7 +18,7 @@ browser ──https──▶ Cloudflare ──tunnel──▶ cloudflared (run s
 | `role-password` | One-shot: sets the app's database password ([database-roles.md](database-roles.md)) | `internal` | 512 MB, 1.0, 100 |
 | `mydaylab-db` | Postgres 17, data in the `mydaylab-db-data` volume, `max_connections=20`, `shared_buffers=128MB` | `internal` | 512 MB, 1.0, 200 |
 
-`mydaylab`, `worker` and `migrate` are one image, `ghcr.io/bennettsteg/mydaylab`, at the commit SHA in `MYDAYLAB_IMAGE_TAG`. The other two are a pinned `postgres:17.x-alpine`. The server needs no copy of the repository and builds nothing.
+`mydaylab`, `worker` and `migrate` are one image, `ghcr.io/bennettsteg/mydaylab`, at `latest`, which CI publishes from `main` and the VM pulls on its own (see "Releases"). The other two are a pinned `postgres:17.x-alpine`. The server needs no copy of the repository and builds nothing.
 
 Backups are not part of the stack: a systemd timer on the VM sends an encrypted dump off it every night. Set that up once the stack is running ([backups.md](backups.md)).
 
@@ -37,7 +37,6 @@ On every `docker compose up`: the database becomes healthy, `migrate` runs, then
 
    | Variable | Value |
    | --- | --- |
-   | `MYDAYLAB_IMAGE_TAG` | The full commit SHA of the release. Never `latest` |
    | `POSTGRES_DB`, `POSTGRES_USER` | For example `mydaylab` and `mydaylab_owner` |
    | `POSTGRES_PASSWORD` | Secret. `openssl rand -hex 32` |
    | `APP_RUNTIME_PASSWORD` | Secret. `openssl rand -hex 32` |
@@ -68,53 +67,60 @@ On every `docker compose up`: the database becomes healthy, `migrate` runs, then
 5. Create your account ([accounts.md](accounts.md)) and sign in at `https://<your hostname>/login`.
 6. Set up the nightly backup and run a restore test ([backups.md](backups.md)).
 
-## Deploying a new release
+## Releases
 
-The tag is pinned, so nothing changes until you change it. The host's timer that pulls new images can't move this stack on.
+There is no tag to enter. The stack runs `ghcr.io/bennettsteg/mydaylab:latest`, and what reaches it is decided in GitHub: CI publishes `latest` only from `main`, and the repository's branch protection (a reviewed pull request and passing CI) controls what can be merged there. The VM pulls the new image on its own and recreates what changed, which is the same as running this in `/opt/apps/mydaylab`:
 
-**A release with a destructive migration needs a database dump before you bump the tag.** `migrate` applies pending migrations on the next `up`, and a destructive one can't be undone without the dump. The nightly backup is not a substitute: it is up to a day old. That applies to:
+```bash
+docker compose pull
+docker compose up -d
+```
 
-- this release's mail-data purge ([external-data-purge.md](external-data-purge.md));
-- the later migration that drops the leftover mail tables (not yet released);
-- any release whose notes or migrations say data or columns are removed.
+Setting up that timer or updater is part of the VM, not of this repository. It must run those two commands in the folder that holds `docker-compose.yml` and `.env`, and nothing else: it doesn't touch `.env`, the database volume or the compose file.
+
+Things that do not update themselves:
+
+- **`docker-compose.yml`:** pulling an image doesn't change it. When a pull request changes the file, copy the new one onto the VM (from the commit you merged), then run `docker compose up -d`.
+- **`.env`:** if a pull request adds a variable, add it on the VM first, or `up` stops with "`NAME missing`" and the old containers keep running.
+- **Postgres:** pinned in the compose file; see "Changing things".
+
+**Migrations run on their own.** `migrate` applies every pending migration on the next `up`, so a merge to `main` changes the production schema within the updater's next run. A destructive migration can't be undone without a dump, and the nightly backup is up to a day old. So **before merging a pull request that removes data or columns**, dump the database. This is what that applies to:
+
+- any pull request whose migration or description says data or columns are removed;
+- the later migration that drops the leftover mail tables (not yet released).
 
 If in doubt, dump: it takes seconds.
 
-1. **Stop the app and the worker**, so nothing is written after the dump:
+```bash
+cd /opt/apps/mydaylab
+docker compose exec -T mydaylab-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > before-release.dump
+ls -lh before-release.dump   # must not be empty
+```
 
-   ```bash
-   cd /opt/apps/mydaylab
-   docker compose stop mydaylab worker
-   ```
+The dump holds all your data. Keep it private, and note the time it was taken. Anything written between the dump and the update is lost if you restore it, so merge soon after. Pause the VM's updater first if you want to merge later or check the migration on a copy.
 
-2. **Dump the database**, with the tag still unchanged:
+After a release, check it:
 
-   ```bash
-   docker compose exec -T mydaylab-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > before-release.dump
-   ls -lh before-release.dump   # must not be empty
-   ```
-
-   The dump holds all your data. Keep it private, and note which tag it was taken on.
-
-3. **Bump the pin**: put the new commit SHA in `MYDAYLAB_IMAGE_TAG`. If `docker-compose.yml` changed in that release, replace it too.
-4. **Deploy and check:**
-
-   ```bash
-   docker compose pull
-   docker compose up -d
-   docker compose logs migrate
-   docker compose ps -a
-   ```
+```bash
+docker compose logs migrate
+docker compose ps -a
+```
 
 ### Rolling back
 
-Without a migration in the release, put the old SHA back in `MYDAYLAB_IMAGE_TAG` and run `docker compose up -d`.
+Every commit on `main` is also published as `ghcr.io/bennettsteg/mydaylab:<commit SHA>`. To go back, pin the old one in `.env` and run `docker compose up -d`:
 
-With one, also restore the dump into a freshly created database. Restoring over the new schema would leave the new release's tables behind. Everything written since the dump is lost.
+```
+MYDAYLAB_IMAGE_TAG=<the full 40-character SHA of the last good commit>
+```
+
+**While it is set the updater can't move the stack on, so empty it again (and run `docker compose pull && docker compose up -d`) once a fixed `latest` is published.** Revert or fix the pull request on `main` in the meantime, or the next merge will not reach the VM.
+
+If the release included a migration, an older image runs against the newer schema. That is fine for an additive migration. For a destructive or incompatible one, also restore the dump into a freshly created database. Restoring over the new schema would leave the new release's tables behind. Everything written since the dump is lost.
 
 ```bash
 docker compose stop mydaylab worker
-# put the old SHA (and the old docker-compose.yml, if it changed) back first, then:
+# put the old SHA in MYDAYLAB_IMAGE_TAG (and the old docker-compose.yml, if it changed) first, then:
 docker compose exec -T mydaylab-db sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
 docker compose exec -T mydaylab-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < before-release.dump
 docker compose up -d

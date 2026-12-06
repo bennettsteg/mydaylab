@@ -45,7 +45,7 @@ const { services } = compose;
 const all = Object.entries(services);
 
 const APP_IMAGE =
-  "ghcr.io/bennettsteg/mydaylab:${MYDAYLAB_IMAGE_TAG:?MYDAYLAB_IMAGE_TAG missing}";
+  "ghcr.io/bennettsteg/mydaylab:${MYDAYLAB_IMAGE_TAG:-latest}";
 const ONE_SHOT = ["migrate", "role-password"];
 const SECRETS = ["POSTGRES_PASSWORD", "APP_RUNTIME_PASSWORD", "AUTH_SECRET", "VAPID_PRIVATE_KEY"];
 
@@ -56,7 +56,7 @@ describe("the production compose stack", () => {
     );
   });
 
-  it("runs the application image at the tag the operator pins, and builds nothing", () => {
+  it("runs the application image at `latest` unless a rollback pins a SHA, and builds nothing", () => {
     for (const name of ["mydaylab", "worker", "migrate"]) {
       expect(services[name].image, name).toBe(APP_IMAGE);
     }
@@ -65,12 +65,13 @@ describe("the production compose stack", () => {
     }
   });
 
-  it("never uses a tag that can roll forward on its own", () => {
+  it("pins Postgres to an exact version, so only the application image moves on its own", () => {
     for (const name of ["mydaylab-db", "role-password"]) {
       expect(services[name].image, name).toMatch(/^postgres:17\.\d+-alpine$/);
     }
     for (const [name, service] of all) {
-      expect(service.image, name).not.toContain("latest");
+      if (name === "mydaylab-db" || name === "role-password") continue;
+      expect(service.image, name).toBe(APP_IMAGE);
     }
   });
 
