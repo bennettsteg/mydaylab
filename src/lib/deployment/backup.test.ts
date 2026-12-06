@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // docs/deployment/backups.md.
 
 const root = path.resolve(__dirname, "../../..");
-const script = path.join(root, "deploy/backup/studydesk-backup.sh").replaceAll("\\", "/");
+const script = path.join(root, "deploy/backup/mydaylab-backup.sh").replaceAll("\\", "/");
 
 // Linux and Git Bash have `sh`; a bare Windows shell may not.
 const hasSh = spawnSync("sh", ["-c", "exit 0"]).status === 0;
@@ -46,7 +46,7 @@ let fake: string;
 let state: string;
 
 beforeEach(() => {
-  work = mkdtempSync(path.join(tmpdir(), "studydesk-backup-")).replaceAll("\\", "/");
+  work = mkdtempSync(path.join(tmpdir(), "mydaylab-backup-")).replaceAll("\\", "/");
   fake = `${work}/fake`;
   state = `${work}/state`;
   mkdirSync(fake);
@@ -91,10 +91,10 @@ describe.skipIf(!hasSh)("the nightly backup script", () => {
     expect(run.status).toBe(0);
     expect(read(`${fake}/uploaded`)).toBe("the dump");
     expect(resticCalls()).toEqual([
-      `restic backup --retry-lock 30m --host studydesk --tag studydesk-db ${state}/studydesk.dump`,
+      `restic backup --retry-lock 30m --host mydaylab --tag mydaylab-db ${state}/mydaylab.dump`,
     ]);
-    expect(existsSync(`${state}/studydesk.dump`)).toBe(false);
-    expect(existsSync(`${state}/studydesk.dump.partial`)).toBe(false);
+    expect(existsSync(`${state}/mydaylab.dump`)).toBe(false);
+    expect(existsSync(`${state}/mydaylab.dump.partial`)).toBe(false);
     expect(run.stdout).toContain("backup complete");
   });
 
@@ -104,7 +104,7 @@ describe.skipIf(!hasSh)("the nightly backup script", () => {
     const dockerCalls = calls().filter((call) => call.startsWith("docker "));
     expect(dockerCalls.length).toBeGreaterThan(0);
     for (const call of dockerCalls) {
-      expect(call).toMatch(/^docker compose --project-name studydesk exec -T studydesk-db /);
+      expect(call).toMatch(/^docker compose --project-name mydaylab exec -T mydaylab-db /);
     }
   });
 
@@ -124,8 +124,8 @@ describe.skipIf(!hasSh)("the nightly backup script", () => {
     expect(run.status).not.toBe(0);
     expect(run.stdout).not.toContain("backup complete");
     expect(resticCalls()).toEqual([]);
-    expect(existsSync(`${state}/studydesk.dump`)).toBe(false);
-    expect(existsSync(`${state}/studydesk.dump.partial`)).toBe(false);
+    expect(existsSync(`${state}/mydaylab.dump`)).toBe(false);
+    expect(existsSync(`${state}/mydaylab.dump.partial`)).toBe(false);
   });
 
   // 1 is restic's "no snapshot made", 3 its "snapshot is incomplete".
@@ -134,16 +134,16 @@ describe.skipIf(!hasSh)("the nightly backup script", () => {
 
     expect(run.status).toBe(Number(code));
     expect(run.stdout).not.toContain("backup complete");
-    expect(read(`${state}/studydesk.dump`)).toBe("the dump");
-    expect(existsSync(`${state}/studydesk.dump.partial`)).toBe(false);
+    expect(read(`${state}/mydaylab.dump`)).toBe("the dump");
+    expect(existsSync(`${state}/mydaylab.dump.partial`)).toBe(false);
   });
 
   it("keeps a dump that was never uploaded when the next night's dump fails", () => {
-    writeFileSync(`${state}/studydesk.dump`, "last night's dump");
+    writeFileSync(`${state}/mydaylab.dump`, "last night's dump");
 
     backup({ FAKE_DUMP_EXIT: "1" });
 
-    expect(read(`${state}/studydesk.dump`)).toBe("last night's dump");
+    expect(read(`${state}/mydaylab.dump`)).toBe("last night's dump");
   });
 
   it("removes the half-written dump when it is stopped part-way", () => {
@@ -152,7 +152,7 @@ describe.skipIf(!hasSh)("the nightly backup script", () => {
 
     expect(run.status).not.toBe(0);
     expect(resticCalls()).toEqual([]);
-    expect(existsSync(`${state}/studydesk.dump.partial`)).toBe(false);
+    expect(existsSync(`${state}/mydaylab.dump.partial`)).toBe(false);
   });
 });
 
@@ -160,8 +160,8 @@ describe("what the nightly backup installs", () => {
   const file = (name: string) => readFileSync(path.join(root, name), "utf8");
   const setting = (unit: string, key: string) =>
     [...file(`deploy/backup/${unit}`).matchAll(new RegExp(`^${key}=(.*)$`, "gm"))].map((m) => m[1]);
-  const SERVICE = "studydesk-backup.service";
-  const TIMER = "studydesk-backup.timer";
+  const SERVICE = "mydaylab-backup.service";
+  const TIMER = "mydaylab-backup.timer";
   const BACKUP_VARIABLES = [
     "RESTIC_REPOSITORY",
     "RESTIC_PASSWORD",
@@ -172,13 +172,13 @@ describe("what the nightly backup installs", () => {
 
   it("runs the script as a one-shot, with its secrets from a host file that must exist", () => {
     expect(setting(SERVICE, "Type")).toEqual(["oneshot"]);
-    expect(setting(SERVICE, "ExecStart")).toEqual(["/usr/local/sbin/studydesk-backup"]);
+    expect(setting(SERVICE, "ExecStart")).toEqual(["/usr/local/sbin/mydaylab-backup"]);
     // No leading `-`: a missing file fails the run instead of being skipped.
-    expect(setting(SERVICE, "EnvironmentFile")).toEqual(["/etc/studydesk-backup.env"]);
+    expect(setting(SERVICE, "EnvironmentFile")).toEqual(["/etc/mydaylab-backup.env"]);
   });
 
   it("keeps the staging directory to root", () => {
-    expect(setting(SERVICE, "StateDirectory")).toEqual(["studydesk-backup"]);
+    expect(setting(SERVICE, "StateDirectory")).toEqual(["mydaylab-backup"]);
     expect(setting(SERVICE, "StateDirectoryMode")).toEqual(["0700"]);
     expect(setting(SERVICE, "UMask")).toEqual(["0077"]);
   });
@@ -190,7 +190,7 @@ describe("what the nightly backup installs", () => {
   });
 
   it("lists the secret file's variables with no values", () => {
-    const lines = file("deploy/backup/studydesk-backup.env.example")
+    const lines = file("deploy/backup/mydaylab-backup.env.example")
       .split("\n")
       .filter((line) => line && !line.startsWith("#"));
     expect(lines).toEqual(BACKUP_VARIABLES.map((name) => `${name}=`));

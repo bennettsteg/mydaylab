@@ -23,8 +23,8 @@ This only matters for data that comes from an install older than this migration.
 ### 1. Back up the database (optional)
 
 ```bash
-docker compose exec -T studydesk-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > studydesk-before-assignment-migration.dump
-ls -lh studydesk-before-assignment-migration.dump   # should not be empty
+docker compose exec -T mydaylab-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > mydaylab-before-assignment-migration.dump
+ls -lh mydaylab-before-assignment-migration.dump   # should not be empty
 ```
 
 Keep the file somewhere other than the Postgres data directory. Do this **before** deploying a release with the migration, because the `migrate` service applies pending migrations automatically on `up`. Data imported from an older install is migrated by its first `up`, and the dump you import is the backup.

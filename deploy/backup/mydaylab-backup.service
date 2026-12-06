@@ -6,15 +6,15 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/studydesk-backup
+ExecStart=/usr/local/sbin/mydaylab-backup
 # The restic repository password and the storage key. Root-only, on the host, and nowhere else.
-EnvironmentFile=/etc/studydesk-backup.env
-# /var/lib/studydesk-backup, where the dump waits to be uploaded.
-StateDirectory=studydesk-backup
+EnvironmentFile=/etc/mydaylab-backup.env
+# /var/lib/mydaylab-backup, where the dump waits to be uploaded.
+StateDirectory=mydaylab-backup
 StateDirectoryMode=0700
-CacheDirectory=studydesk-backup
+CacheDirectory=mydaylab-backup
 CacheDirectoryMode=0700
-Environment=RESTIC_CACHE_DIR=/var/cache/studydesk-backup
+Environment=RESTIC_CACHE_DIR=/var/cache/mydaylab-backup
 UMask=0077
 # A hung upload fails instead of blocking every later night.
 TimeoutStartSec=2h

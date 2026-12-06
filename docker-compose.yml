@@ -2,12 +2,12 @@
 #
 # It needs no checkout on the server: this file and a .env next to it. Nothing publishes a port.
 # The app is reached only through the host's separately run Cloudflare tunnel, over the external
-# `web` network, as http://studydesk:3000 (ADR-0004).
-name: studydesk
+# `web` network, as http://mydaylab:3000 (ADR-0004).
+name: mydaylab
 
 # One image for the app, the worker, the migrations and the account CLI. The tag is a commit SHA
-# that CI published; it changes only when you edit STUDYDESK_IMAGE_TAG.
-x-app-image: &app-image ghcr.io/bennettsteg/mydaylab:${STUDYDESK_IMAGE_TAG:?STUDYDESK_IMAGE_TAG missing}
+# that CI published; it changes only when you edit MYDAYLAB_IMAGE_TAG.
+x-app-image: &app-image ghcr.io/bennettsteg/mydaylab:${MYDAYLAB_IMAGE_TAG:?MYDAYLAB_IMAGE_TAG missing}
 x-postgres-image: &postgres-image postgres:17.12-alpine
 
 x-hardening: &hardening
@@ -15,14 +15,14 @@ x-hardening: &hardening
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
 
-# What `studydesk` and `worker` (and so the account CLI, run in a `worker` container) connect
+# What `mydaylab` and `worker` (and so the account CLI, run in a `worker` container) connect
 # with: the least-privilege app_runtime role, which can read and write rows but not change the
-# schema. `studydesk-db` is deliberately not a generic name: the app is also on `web`, where
+# schema. `mydaylab-db` is deliberately not a generic name: the app is also on `web`, where
 # another project's `db` would be resolvable.
-x-app-database-url: &app-database-url postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?APP_RUNTIME_PASSWORD missing}@studydesk-db:5432/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
+x-app-database-url: &app-database-url postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?APP_RUNTIME_PASSWORD missing}@mydaylab-db:5432/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
 
 x-prepared-database: &prepared-database
-  studydesk-db:
+  mydaylab-db:
     condition: service_healthy
   migrate:
     condition: service_completed_successfully
@@ -30,7 +30,7 @@ x-prepared-database: &prepared-database
     condition: service_completed_successfully
 
 services:
-  studydesk-db:
+  mydaylab-db:
     <<: *hardening
     image: *postgres-image
     command: ["postgres", "-c", "max_connections=20", "-c", "shared_buffers=128MB"]
@@ -45,7 +45,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB missing}
     volumes:
-      - studydesk-db-data:/var/lib/postgresql/data
+      - mydaylab-db-data:/var/lib/postgresql/data
     tmpfs:
       # Owned by the postgres user (uid 70), so the entrypoint doesn't need CHOWN.
       - /var/run/postgresql:size=1m,uid=70,gid=70,mode=0775
@@ -71,7 +71,7 @@ services:
     restart: "no"
     environment:
       # The privileged connection: it owns the tables. No long-running service gets it.
-      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER missing}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}@studydesk-db:5432/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER missing}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}@mydaylab-db:5432/${POSTGRES_DB:?POSTGRES_DB missing}?schema=public
     healthcheck:
       disable: true
     mem_limit: 512m
@@ -79,7 +79,7 @@ services:
     pids_limit: 100
     networks: [internal]
     depends_on:
-      studydesk-db:
+      mydaylab-db:
         condition: service_healthy
 
   # One-shot, on every `up`: gives app_runtime the password in APP_RUNTIME_PASSWORD, so changing
@@ -92,7 +92,7 @@ services:
     user: postgres
     restart: "no"
     environment:
-      PGHOST: studydesk-db
+      PGHOST: mydaylab-db
       PGDATABASE: ${POSTGRES_DB:?POSTGRES_DB missing}
       PGUSER: ${POSTGRES_USER:?POSTGRES_USER missing}
       PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}
@@ -102,7 +102,7 @@ services:
       - |
         set -eu
 
-        # studydesk and worker embed the password in a connection string as it is.
+        # mydaylab and worker embed the password in a connection string as it is.
         case "$$APP_RUNTIME_PASSWORD" in
           *[!A-Za-z0-9._~-]*)
             echo "APP_RUNTIME_PASSWORD must be URL-safe (A-Z a-z 0-9 . _ ~ -). Generate one with: openssl rand -hex 32" >&2
@@ -138,12 +138,12 @@ services:
     pids_limit: 100
     networks: [internal]
     depends_on:
-      studydesk-db:
+      mydaylab-db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
 
-  studydesk:
+  mydaylab:
     <<: *hardening
     image: *app-image
     restart: unless-stopped
@@ -204,4 +204,4 @@ networks:
   egress: {}
 
 volumes:
-  studydesk-db-data:
+  mydaylab-db-data:

@@ -2,7 +2,7 @@
 
 **Supersedes** [ADR-0003](0003-tailnet-only-https-pwa.md).
 
-StudyDesk is deployed on a VM that runs one Cloudflare tunnel for all its apps. The stack publishes no ports: only the app container joins the shared, external `web` network, and the tunnel reaches it there as `http://studydesk:3000` under a public hostname. HTTPS, which installing the app, service workers and Web Push need, comes from Cloudflare. This replaces the tailnet-only exposure through `tailscale serve`.
+StudyDesk is deployed on a VM that runs one Cloudflare tunnel for all its apps. The stack publishes no ports: only the app container joins the shared, external `web` network, and the tunnel reaches it there as `http://mydaylab:3000` under a public hostname. HTTPS, which installing the app, service workers and Web Push need, comes from Cloudflare. This replaces the tailnet-only exposure through `tailscale serve`.
 
 We chose it because it is how the host serves every app, and it removes the need for a Tailscale client on each device. ADR-0003 rejected public exposure because the app had no login; it now requires a username and password for everything, limits repeated attempts, and stores no third-party tokens or mail.
 

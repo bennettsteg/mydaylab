@@ -24,7 +24,7 @@ The server needs Docker with Compose, the shared `web` network and a separately 
 
 Moving an instance that already holds data onto this stack is its own procedure: [cutover.md](docs/deployment/cutover.md).
 
-For a new install, follow [docs/deployment/production.md](docs/deployment/production.md): configure, `docker compose up -d`, point the tunnel at `http://studydesk:3000`, create your account, and set up the nightly off-VM backup ([backups.md](docs/deployment/backups.md): a systemd timer on the host, with the files in [deploy/backup/](deploy/backup/)). Then install the app on your devices ([install-pwa.md](docs/deployment/install-pwa.md)), enable Reminders from Settings and run the [manual verification checklist](docs/deployment/manual-verification.md) once.
+For a new install, follow [docs/deployment/production.md](docs/deployment/production.md): configure, `docker compose up -d`, point the tunnel at `http://mydaylab:3000`, create your account, and set up the nightly off-VM backup ([backups.md](docs/deployment/backups.md): a systemd timer on the host, with the files in [deploy/backup/](deploy/backup/)). Then install the app on your devices ([install-pwa.md](docs/deployment/install-pwa.md)), enable Reminders from Settings and run the [manual verification checklist](docs/deployment/manual-verification.md) once.
 
 ### Configuration
 
@@ -32,7 +32,7 @@ Production values live in `.env` next to `docker-compose.yml` (names in `.env.ex
 
 | Variable | Needed by | Purpose |
 | --- | --- | --- |
-| `STUDYDESK_IMAGE_TAG` | compose | Commit SHA of the image to run. Never `latest` |
+| `MYDAYLAB_IMAGE_TAG` | compose | Commit SHA of the image to run. Never `latest` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database, migrate, role-password | The database and the privileged user that owns it. Password secret and URL-safe |
 | `APP_RUNTIME_PASSWORD` | role-password, app, worker | Secret. Password of the least-privilege `app_runtime` user. URL-safe: `openssl rand -hex 32` |
 | `DATABASE_URL` | local development only | Connection string for running outside compose |
@@ -49,7 +49,7 @@ The `worker` service runs two ticks: a Reminders check every 5 minutes, and an h
 
 ### Updating and migrations
 
-A release is deployed by changing `STUDYDESK_IMAGE_TAG` and running `docker compose up -d`; the `migrate` service applies pending migrations then. **Before a release with a destructive migration, dump the database first and only then bump the tag**: [production.md](docs/deployment/production.md), "Deploying a new release". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
+A release is deployed by changing `MYDAYLAB_IMAGE_TAG` and running `docker compose up -d`; the `migrate` service applies pending migrations then. **Before a release with a destructive migration, dump the database first and only then bump the tag**: [production.md](docs/deployment/production.md), "Deploying a new release". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
 
 ### Deployment docs
 

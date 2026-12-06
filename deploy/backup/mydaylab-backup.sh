@@ -1,16 +1,16 @@
 #!/bin/sh
 # The nightly StudyDesk backup: dump the database to a staging file, send the file to the restic
-# repository, delete it. Installed as /usr/local/sbin/studydesk-backup and run by
-# studydesk-backup.service; see docs/deployment/backups.md.
+# repository, delete it. Installed as /usr/local/sbin/mydaylab-backup and run by
+# mydaylab-backup.service; see docs/deployment/backups.md.
 #
 # restic reads RESTIC_REPOSITORY, RESTIC_PASSWORD and the storage key from the environment. No
 # database credential is read or passed here: pg_dump runs inside the database container, over
 # its local socket.
 set -eu
 
-staging_dir="${STATE_DIRECTORY:-/var/lib/studydesk-backup}"
+staging_dir="${STATE_DIRECTORY:-/var/lib/mydaylab-backup}"
 # The same path every night: restic treats snapshots of one path as one series.
-dump="$staging_dir/studydesk.dump"
+dump="$staging_dir/mydaylab.dump"
 partial="$dump.partial"
 
 umask 077
@@ -27,7 +27,7 @@ trap 'exit 143' TERM
 # Given the project name, `compose exec` finds the running container by its labels without
 # reading docker-compose.yml, so it needs none of the stack's variables.
 db() {
-  docker compose --project-name studydesk exec -T studydesk-db "$@"
+  docker compose --project-name mydaylab exec -T mydaylab-db "$@"
 }
 
 # -Z0: restic compresses, and finds more in common between nights if pg_dump hasn't.
@@ -38,6 +38,6 @@ db pg_restore -f /dev/null <"$partial"
 mv -f "$partial" "$dump"
 
 # If restic fails, the script stops here and the dump stays for you to look at or upload.
-restic backup --retry-lock 30m --host studydesk --tag studydesk-db "$dump"
+restic backup --retry-lock 30m --host mydaylab --tag mydaylab-db "$dump"
 rm -f "$dump"
 echo "backup complete"
