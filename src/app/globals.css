@@ -99,6 +99,50 @@
   --sidebar-ring: #c68f8f;
 }
 
+/*
+ * Fitness theme: the same tokens as :root, overridden on the wrapper in app/fitness/layout.tsx so
+ * every shared primitive restyles with no component changes. Slate-tinted surfaces and a teal
+ * accent; text on teal is near-black (white on teal fails contrast). The body is covered too, so the
+ * safe-area strip and overscroll behind the wrapper match instead of showing Student's charcoal.
+ * The Hub and Student never carry the class, so their palette is untouched.
+ */
+.fitness-theme,
+body:has(.fitness-theme) {
+  --background: #0f1620; /* page */
+  --foreground: #e6edf3;
+  --card: #17202c; /* cards, table, sidebar */
+  --card-foreground: #e6edf3;
+  --popover: #17202c;
+  --popover-foreground: #e6edf3;
+  --primary: #2dd4a8; /* active nav, primary buttons, today */
+  --primary-foreground: #062b22;
+  --secondary: #223042;
+  --secondary-foreground: #e6edf3;
+  --muted: #223042;
+  --muted-foreground: #93a4b8;
+  --accent: #1f2c3d; /* hover */
+  --accent-foreground: #e6edf3;
+  --border: #2a3a4e;
+  --input: #3a4d66;
+  --ring: #2dd4a8;
+  --highlight: #2dd4a8; /* text links, active phone tab */
+  --success: #2dd4a8;
+  --surface-sunken: #0c121a;
+  --chart-1: #2dd4a8;
+  --chart-2: #5b8def;
+  --chart-3: #e6edf3;
+  --chart-4: #93a4b8;
+  --chart-5: #f0b35c;
+  --sidebar: #17202c;
+  --sidebar-foreground: #b8c5d4;
+  --sidebar-primary: #2dd4a8;
+  --sidebar-primary-foreground: #062b22;
+  --sidebar-accent: #223042;
+  --sidebar-accent-foreground: #e6edf3;
+  --sidebar-border: #2a3a4e;
+  --sidebar-ring: #2dd4a8;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

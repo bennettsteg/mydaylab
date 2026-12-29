@@ -16,7 +16,7 @@ import { requireUserId } from "@/lib/session";
 
 // Settings is one shared page mounted in each shell (the Hub's and every Sub-app's), so a change
 // to the device count has to refresh every mount.
-const SETTINGS_PATHS = ["/settings", "/student/settings"];
+const SETTINGS_PATHS = ["/settings", "/student/settings", "/fitness/settings"];
 
 function revalidateSettings() {
   for (const path of SETTINGS_PATHS) revalidatePath(path);

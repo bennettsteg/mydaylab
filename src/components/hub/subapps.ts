@@ -31,6 +31,6 @@ export const HUB_SUBAPPS: readonly HubSubapp[] = [
     href: "/fitness",
     icon: "/icons/subapp-fitness.svg",
     accent: "#2dd4a8",
-    available: false,
+    available: true,
   },
 ];

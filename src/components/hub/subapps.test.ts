@@ -11,8 +11,8 @@ describe("the Hub's Sub-app tiles", () => {
     expect(HUB_SUBAPPS[0]).toMatchObject({ available: true, href: "/student" });
   });
 
-  it("shows Fitness as coming soon until it exists", () => {
-    expect(HUB_SUBAPPS[1].available).toBe(false);
+  it("opens Fitness at its /fitness Dashboard", () => {
+    expect(HUB_SUBAPPS[1]).toMatchObject({ available: true, href: "/fitness" });
   });
 
   it("gives each tile its own icon and accent, so the two are told apart at a glance", () => {

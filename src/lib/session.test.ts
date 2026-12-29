@@ -135,6 +135,13 @@ describe("without a session", () => {
         "app/student/layout.tsx",
         "app/student/settings/page.tsx",
         "app/student/courses/[courseId]/page.tsx",
+        "app/fitness/layout.tsx",
+        "app/fitness/page.tsx",
+        "app/fitness/log/page.tsx",
+        "app/fitness/progress/page.tsx",
+        "app/fitness/workouts/page.tsx",
+        "app/fitness/exercises/page.tsx",
+        "app/fitness/settings/page.tsx",
       ]),
     );
     expect(pages).not.toContain("app/layout.tsx");

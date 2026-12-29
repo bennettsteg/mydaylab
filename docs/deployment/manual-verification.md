@@ -42,12 +42,13 @@ Details: [install-pwa.md](install-pwa.md).
 | 2.4 | **Edge desktop:** the install option appears and the app opens in its own window. | Not yet run | | |
 | 2.5 | **Brave desktop:** the install option appears and the app opens in its own window. | Not yet run | | |
 | 2.6 | **Desktop DevTools, Application tab:** the manifest shows no errors, the icons (including maskable) load, and `sw.js` is "activated and running". | Not yet run | | |
-| 2.7 | **Hub after login:** signing in (desktop and the installed iPhone app) lands on the Hub at `/`: the MyDayLab atom and name, a Student tile with the graduation-cap icon and a Fitness tile marked "Coming soon" that doesn't open anything. Settings and Sign out are reachable from the Hub's header and Settings. | Not yet run | | |
+| 2.7 | **Hub after login:** signing in (desktop and the installed iPhone app) lands on the Hub at `/`: the MyDayLab atom and name, a Student tile with the graduation-cap icon and a Fitness tile that opens Fitness. Settings and Sign out are reachable from the Hub's header and Settings. | Not yet run | | |
 | 2.8 | **Installed app start page:** close the installed app completely and reopen it from the home-screen icon; it opens on the Hub, even if you were last in Student. | Not yet run | | |
 | 2.9 | **Student under /student:** the Student tile opens the Dashboard at `/student`; Assignments, Courses (and a Course's detail page), Schedule, Calendar, Links and Settings all work as before under `/student/...`, the active item is highlighted, and the Dashboard is highlighted only on the Dashboard. | Not yet run | | |
 | 2.10 | **Back to the Hub:** the desktop sidebar has a "Hub" link and, on a phone, the "More" menu has one; both go to the Hub. | Not yet run | | |
 | 2.11 | **Old URLs redirect:** `https://<your hostname>/assignments`, `/courses`, `/courses/<a course id>`, `/schedule`, `/calendar` and `/links` (signed in) each end up at the same page under `/student`, and `/assignments?course=<id>` keeps its filter. `/settings` shows Settings in the Hub's shell. In the Network tab the redirect is a 307, not a 308. | Not yet run | | |
 | 2.12 | **Settings keeps its shell:** Settings opened from the Hub shows the Hub header; opened from Student it keeps Student's sidebar. The Reminder sections are headed "Student reminders". Enabling a device in one is reflected in the other. | Not yet run | | |
+| 2.13 | **Fitness shell:** the Fitness tile opens `/fitness` in a slate-and-teal theme (Hub and Student keep their palettes). Desktop sidebar: Dashboard, Log, Progress, Workouts, Exercises, Settings and a Hub link, with the Fitness dumbbell brand. Phone bar: Dashboard, Log, Progress, More (Workouts, Exercises, Settings, Hub). Each section shows its empty-state placeholder; Settings opened from Fitness keeps the Fitness shell and theme. | Not yet run | | |
 
 ## 3. Reminders (push)
 
