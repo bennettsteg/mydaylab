@@ -1,11 +1,15 @@
 import { LogList } from "@/components/fitness/log/LogList";
 import { StartLogPanel } from "@/components/fitness/log/StartLogPanel";
 import { openLogPage } from "@/lib/fitness/logs/store";
+import { listWorkouts } from "@/lib/fitness/workouts/store";
 import { requireUserId } from "@/lib/session";
 
 export default async function FitnessLogPage() {
   const userId = await requireUserId();
-  const { today, inProgress, recent } = await openLogPage(userId);
+  const [{ today, inProgress, recent }, workouts] = await Promise.all([
+    openLogPage(userId),
+    listWorkouts(userId),
+  ]);
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6">
@@ -16,7 +20,10 @@ export default async function FitnessLogPage() {
         </p>
       </div>
 
-      <StartLogPanel today={today} />
+      <StartLogPanel
+        today={today}
+        workouts={workouts.map((w) => ({ id: w.id, name: w.name, exerciseCount: w.exercises.length }))}
+      />
 
       {inProgress.length > 0 && (
         <section className="flex flex-col gap-2">

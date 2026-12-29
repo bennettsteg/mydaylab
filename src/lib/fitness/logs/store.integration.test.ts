@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { deleteWorkout, updateWorkout } from "@/lib/fitness/workouts/store";
 
 import {
   addExerciseToLog,
   deleteLog,
   deleteSet,
   getLog,
+  getPreviousSets,
   LOG_NOT_FOUND,
   openLogPage,
   removeExerciseFromLog,
@@ -61,6 +63,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await prisma.user.update({ where: { id: USER_ID }, data: { timezone: "America/Chicago" } });
   await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: { in: [USER_ID, OTHER_USER_ID] } } });
+  await prisma.fitnessWorkout.deleteMany({ where: { userId: { in: [USER_ID, OTHER_USER_ID] } } });
   await prisma.fitnessExercise.deleteMany({ where: { userId: { in: [USER_ID, OTHER_USER_ID] } } });
 });
 
@@ -346,5 +349,235 @@ describe("openLogPage", () => {
     const stale = await start({}, new Date("2026-12-27T16:00:00Z"));
     await start();
     expect(await getLog(USER_ID, stale)).toBeNull();
+  });
+});
+
+const workout = async (userId: string, name: string, exerciseIds: string[]) =>
+  (
+    await prisma.fitnessWorkout.create({
+      data: {
+        userId,
+        name,
+        exercises: { create: exerciseIds.map((exerciseId, position) => ({ exerciseId, position })) },
+      },
+    })
+  ).id;
+
+const startFrom = async (workoutId: string, input: { date?: string } = {}, now = NOW) => {
+  const result = await startLog(USER_ID, { ...input, workoutId }, now);
+  if (!result.ok) throw new Error(result.error);
+  return result.logId;
+};
+
+describe("startLog from a Workout", () => {
+  it("lists the Workout's Exercises in order, snapshots its name, and stores no Sets", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const squat = await exercise(USER_ID, "Squat");
+    const push = await workout(USER_ID, "Push day", [squat, press]);
+
+    const logId = await startFrom(push);
+
+    const log = await getLog(USER_ID, logId);
+    expect(log?.workoutName).toBe("Push day");
+    expect(log?.exercises.map((e) => e.exerciseId)).toEqual([squat, press]);
+    expect(log?.exercises.every((e) => e.sets.length === 0)).toBe(true);
+    expect(await prisma.fitnessSet.count({ where: { logId } })).toBe(0);
+    expect((await openLogPage(USER_ID, NOW)).inProgress.map((l) => l.id)).toEqual([logId]);
+  });
+
+  it("can be backdated like a freehand Log", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const push = await workout(USER_ID, "Push day", [press]);
+    expect((await getLog(USER_ID, await startFrom(push, { date: "2026-12-01" })))?.date).toBe(
+      "2026-12-01",
+    );
+  });
+
+  it("is unchanged by later edits to the Workout, including renaming and deleting it", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const squat = await exercise(USER_ID, "Squat");
+    const push = await workout(USER_ID, "Push day", [press, squat]);
+    const logId = await startFrom(push);
+    await saved(logId, press, 50, 10);
+    const before = await getLog(USER_ID, logId);
+
+    await updateWorkout(USER_ID, push, { name: "Renamed", exerciseIds: [squat] });
+    expect(await getLog(USER_ID, logId)).toEqual(before);
+
+    expect(await deleteWorkout(USER_ID, push)).toEqual({ ok: true });
+    expect(await getLog(USER_ID, logId)).toEqual(before);
+    const row = await prisma.fitnessWorkoutLog.findUnique({ where: { id: logId } });
+    expect(row?.workoutId).toBeNull();
+    expect(row?.workoutName).toBe("Push day");
+    expect((await openLogPage(USER_ID, NOW)).recent[0].workoutName).toBe("Push day");
+  });
+
+  it("changing the Log for the day leaves the Workout alone", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const squat = await exercise(USER_ID, "Squat");
+    const push = await workout(USER_ID, "Push day", [press]);
+    const logId = await startFrom(push);
+
+    await addExerciseToLog(USER_ID, logId, squat);
+    await removeExerciseFromLog(USER_ID, logId, press);
+    await saved(logId, squat, 100, 5);
+
+    const row = await prisma.fitnessWorkout.findUnique({
+      where: { id: push },
+      include: { exercises: true },
+    });
+    expect(row?.name).toBe("Push day");
+    expect(row?.exercises.map((e) => e.exerciseId)).toEqual([press]);
+  });
+
+  it("refuses a Workout that is gone or another account's, and starts nothing", async () => {
+    const theirs = await workout(OTHER_USER_ID, "Their day", []);
+    const gone = { ok: false, error: "That workout no longer exists." };
+
+    expect(await startLog(USER_ID, { workoutId: theirs }, NOW)).toEqual(gone);
+    expect(await startLog(USER_ID, { workoutId: "no-such-id" }, NOW)).toEqual(gone);
+    for (const crafted of ["", {}, { not: "" }, 7]) {
+      expect(await startLog(USER_ID, { workoutId: crafted }, NOW)).toEqual(gone);
+    }
+    expect(await prisma.fitnessWorkoutLog.count({ where: { userId: USER_ID } })).toBe(0);
+  });
+
+  it("starts an empty Workout as an empty Log", async () => {
+    const empty = await workout(USER_ID, "Rest", []);
+    expect((await getLog(USER_ID, await startFrom(empty)))?.exercises).toEqual([]);
+  });
+});
+
+describe("getPreviousSets (prefill)", () => {
+  const previous = async (logId: string, ...exerciseIds: string[]) => {
+    const result = await getPreviousSets(USER_ID, logId, exerciseIds);
+    if (!result) throw new Error("log not found");
+    return result;
+  };
+
+  it("is nothing for an Exercise never logged before", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const logId = await start();
+    await addExerciseToLog(USER_ID, logId, press);
+    expect(await previous(logId, press)).toEqual({ [press]: [] });
+  });
+
+  it("is the Sets of the most recent Log that has Sets for it, in row order", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const older = await start({ date: "2026-12-10" });
+    await addExerciseToLog(USER_ID, older, press);
+    await saved(older, press, 40, 12);
+    const recent = await start({ date: "2026-12-20" });
+    await addExerciseToLog(USER_ID, recent, press);
+    await saved(recent, press, 52.5, 8, 1);
+    await saved(recent, press, 50, 10, 0);
+
+    const today = await start();
+    await addExerciseToLog(USER_ID, today, press);
+
+    expect(await previous(today, press)).toEqual({
+      [press]: [
+        { weight: 50, reps: 10 },
+        { weight: 52.5, reps: 8 },
+      ],
+    });
+  });
+
+  it("looks across Workouts and freehand sessions alike", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const push = await workout(USER_ID, "Push day", [press]);
+    const other = await workout(USER_ID, "Other day", [press]);
+
+    const fromPush = await startFrom(push, { date: "2026-12-10" });
+    await saved(fromPush, press, 50, 10);
+    const freehand = await start({ date: "2026-12-15" });
+    await addExerciseToLog(USER_ID, freehand, press);
+    await saved(freehand, press, 55, 8);
+
+    // Starting the other Workout today is prefilled from the newer freehand session.
+    const today = await startFrom(other);
+    expect(await previous(today, press)).toEqual({ [press]: [{ weight: 55, reps: 8 }] });
+
+    // And deleting a Workout never takes its Logs out of the prefill.
+    await deleteWorkout(USER_ID, push);
+    await prisma.fitnessSet.deleteMany({ where: { logId: freehand } });
+    expect(await previous(today, press)).toEqual({ [press]: [{ weight: 50, reps: 10 }] });
+  });
+
+  it("breaks a tie between Logs on the same day by creation time", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const morning = await start({ date: "2026-12-20" }, new Date("2026-12-20T14:00:00Z"));
+    const evening = await start({ date: "2026-12-20" }, new Date("2026-12-20T23:00:00Z"));
+    for (const [logId, weight] of [
+      [morning, 50],
+      [evening, 60],
+    ] as const) {
+      await addExerciseToLog(USER_ID, logId, press);
+      await saved(logId, press, weight, 5);
+    }
+
+    const today = await start();
+    await addExerciseToLog(USER_ID, today, press);
+    expect(await previous(today, press)).toEqual({ [press]: [{ weight: 60, reps: 5 }] });
+  });
+
+  it("skips Logs with no Sets of that Exercise, and never uses unticked drafts", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const squat = await exercise(USER_ID, "Squat");
+    const withSets = await start({ date: "2026-12-10" });
+    await addExerciseToLog(USER_ID, withSets, press);
+    await saved(withSets, press, 50, 10);
+
+    // Newer Logs: one with Sets only of another Exercise, one with press listed but never ticked.
+    const other = await start({ date: "2026-12-20" });
+    await addExerciseToLog(USER_ID, other, squat);
+    await saved(other, squat, 100, 5);
+    const untouched = await start({ date: "2026-12-25" });
+    await addExerciseToLog(USER_ID, untouched, press);
+
+    const today = await start();
+    await addExerciseToLog(USER_ID, today, press);
+    await addExerciseToLog(USER_ID, today, squat);
+    expect(await previous(today, press, squat)).toEqual({
+      [press]: [{ weight: 50, reps: 10 }],
+      [squat]: [{ weight: 100, reps: 5 }],
+    });
+  });
+
+  it("leaves out the Log being opened, so today's ticked Sets aren't their own Previous", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const yesterday = await start({ date: "2026-12-28" });
+    await addExerciseToLog(USER_ID, yesterday, press);
+    await saved(yesterday, press, 50, 10);
+    const today = await start();
+    await addExerciseToLog(USER_ID, today, press);
+    await saved(today, press, 60, 5);
+
+    expect(await previous(today, press)).toEqual({ [press]: [{ weight: 50, reps: 10 }] });
+    expect(await previous(yesterday, press)).toEqual({ [press]: [{ weight: 60, reps: 5 }] });
+  });
+
+  it("reads only the Account's own Logs, and answers null for a Log that isn't its own", async () => {
+    const mine = await exercise(USER_ID, "Chest Press");
+    const theirs = await exercise(OTHER_USER_ID, "Chest Press");
+    const theirLog = await prisma.fitnessWorkoutLog.create({
+      data: {
+        userId: OTHER_USER_ID,
+        localDate: new Date("2026-12-28T00:00:00Z"),
+        exercises: { create: { exerciseId: theirs, position: 0 } },
+      },
+    });
+    await prisma.fitnessSet.create({
+      data: { logId: theirLog.id, exerciseId: theirs, position: 0, weight: 99, reps: 9 },
+    });
+
+    const today = await start();
+    await addExerciseToLog(USER_ID, today, mine);
+    expect(await previous(today, mine)).toEqual({ [mine]: [] });
+    // Another account's Exercise id is answered as nonexistent, never with their history.
+    expect(await getPreviousSets(USER_ID, today, [theirs])).toBeNull();
+    expect(await getPreviousSets(USER_ID, today, [mine, theirs])).toBeNull();
+    expect(await getPreviousSets(USER_ID, theirLog.id, [mine])).toBeNull();
+    expect(await getPreviousSets(USER_ID, "no-such-log", [mine])).toBeNull();
   });
 });

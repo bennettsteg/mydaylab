@@ -9,6 +9,7 @@ import {
   addExerciseToLog,
   deleteLog,
   deleteSet,
+  getPreviousSets,
   removeExerciseFromLog,
   saveSet,
   startLog,
@@ -227,6 +228,95 @@ describe("the Exercise rules never see another account's Sets", () => {
       error: "That exercise no longer exists.",
     });
     expect(await prisma.fitnessExercise.count({ where: { id: aExercise } })).toBe(1);
+  });
+});
+
+describe("starting from a Workout, and prefill", () => {
+  const WORKOUT_GONE = { ok: false, error: "That workout no longer exists." };
+
+  const workoutOf = async (userId: string, name: string, exerciseIds: string[]) =>
+    (
+      await prisma.fitnessWorkout.create({
+        data: {
+          userId,
+          name,
+          exercises: { create: exerciseIds.map((exerciseId, position) => ({ exerciseId, position })) },
+        },
+      })
+    ).id;
+
+  it("can't start a Log from another account's Workout, or from a crafted id", async () => {
+    const aWorkout = await workoutOf(A, "Alpha day", [aExercise]);
+    const before = await everything(B);
+    const logsBefore = await prisma.fitnessWorkoutLog.count({ where: { userId: A } });
+
+    expect(await startLog({ workoutId: aWorkout })).toEqual(WORKOUT_GONE);
+    for (const crafted of ["", {}, { not: "" }, 0]) {
+      expect(await startLog({ workoutId: crafted } as never)).toEqual(WORKOUT_GONE);
+    }
+    expect(await everything(B)).toEqual(before);
+    expect(await prisma.fitnessWorkoutLog.count({ where: { userId: A } })).toBe(logsBefore);
+  });
+
+  it("copies only the caller's own Exercises, even from a Workout row that names another's", async () => {
+    // The database doesn't stop a Workout holding another account's Exercise; the read does.
+    const mixed = await workoutOf(B, "Mixed", [bExercise, aExercise]);
+
+    const result = await startLog({ workoutId: mixed });
+    if (!result.ok) throw new Error(result.error);
+
+    const exercises = await prisma.fitnessLogExercise.findMany({ where: { logId: result.logId } });
+    expect(exercises.map((e) => e.exerciseId)).toEqual([bExercise]);
+  });
+
+  it("never lets another account's history, or its Exercise or Log ids, reach Previous", async () => {
+    const before = await everything(A);
+    // B's own Exercise, with A's Set of "Alpha Press" never in it.
+    expect(await getPreviousSets(bLog, bExercise)).toEqual({
+      ok: true,
+      previous: [],
+    });
+    // A's Log and Exercise ids answer as nonexistent, whatever the combination.
+    expect(await getPreviousSets(aLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await getPreviousSets(aLog, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await getPreviousSets(bLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    for (const crafted of CRAFTED) {
+      expect(await getPreviousSets(crafted, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+      expect(await getPreviousSets(bLog, crafted)).toEqual(LOG_OR_EXERCISE_GONE);
+    }
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it("is still the owner's: Previous comes from their own earlier Log", async () => {
+    actAs(A);
+    const result = await startLog({ date: "2026-12-29" });
+    if (!result.ok) throw new Error(result.error);
+    await addExerciseToLog(result.logId, aExercise);
+    expect(await getPreviousSets(result.logId, aExercise)).toEqual({
+      ok: true,
+      previous: [{ weight: 50, reps: 10 }],
+    });
+  });
+
+  it("shows only the caller's own Workouts on the Log page and own history in the logging page", async () => {
+    await workoutOf(A, "Alpha day", [aExercise]);
+    await workoutOf(B, "Bravo day", [bExercise]);
+
+    const list = JSON.stringify(await FitnessLogPage());
+    expect(list).toContain("Bravo day");
+    expect(list).not.toContain("Alpha day");
+
+    // B's new Log must be prefilled from B's own Set (50 x 10 exists in both accounts' history,
+    // so give A's a distinct weight and check it can't appear).
+    await prisma.fitnessSet.update({ where: { id: aSet }, data: { weight: 77.5 } });
+    const result = await startLog({ date: "2026-12-29" });
+    if (!result.ok) throw new Error(result.error);
+    await addExerciseToLog(result.logId, bExercise);
+    const page = JSON.stringify(
+      await FitnessLogDetailPage({ params: Promise.resolve({ logId: result.logId }) }),
+    );
+    expect(page).toContain("Bravo Press");
+    expect(page).not.toContain("77.5");
   });
 });
 
