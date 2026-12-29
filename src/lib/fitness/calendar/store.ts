@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { LogDetail } from "@/lib/fitness/logs/store";
+import { dateOnly } from "@/lib/fitness/shared";
 
 import {
   groupLogsByDay,
@@ -30,8 +31,6 @@ export interface LogMonth {
   /** Days with at least one Log, oldest first. */
   days: LogMonthDay[];
 }
-
-const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
 
 /** Which days of a month have Logs, and how many. A value that isn't a month is an empty one. */
 export async function getLogMonth(userId: string, value: YearMonth): Promise<LogMonth> {

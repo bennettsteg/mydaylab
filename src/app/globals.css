@@ -45,6 +45,9 @@
   --color-due-soon-foreground: var(--due-soon-foreground);
   --color-success: var(--success);
   --color-surface-sunken: var(--surface-sunken);
+  /* Hub tile borders, one per Sub-app (see :root). */
+  --color-subapp-student: var(--subapp-student);
+  --color-subapp-fitness: var(--subapp-fitness);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -79,6 +82,8 @@
   --input: #554f4f;
   --ring: #c68f8f;
   --highlight: #c68f8f; /* grade bars, text links */
+  --subapp-student: #810505; /* Hub tile border: Student's oxblood */
+  --subapp-fitness: #2dd4a8; /* Hub tile border: Fitness's teal */
   --due-soon: #fbebd0;
   --due-soon-foreground: #7a3e00;
   --success: #6fae7f;

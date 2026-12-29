@@ -47,8 +47,8 @@ export function ProgressChart({
   const last = points[points.length - 1];
   const description =
     points.length === 1
-      ? `One workout: ${formatWeight(first.weight, unit)} on ${formatLogDay(first.date)}.`
-      : `${points.length} workouts from ${formatLogDay(first.date)} to ${formatLogDay(last.date)}, from ${formatWeight(first.weight, unit)} to ${formatWeight(last.weight, unit)}.`;
+      ? `One workout log: ${formatWeight(first.weight, unit)} on ${formatLogDay(first.date)}.`
+      : `${points.length} workout logs from ${formatLogDay(first.date)} to ${formatLogDay(last.date)}, from ${formatWeight(first.weight, unit)} to ${formatWeight(last.weight, unit)}.`;
 
   const focusPoint = (index: number) => {
     setActive(index);
@@ -65,7 +65,7 @@ export function ProgressChart({
           className="block h-auto w-full touch-manipulation select-none"
           onMouseLeave={() => setActive(null)}
         >
-          <title id={`${id}-title`}>{`${exerciseName}: heaviest set per workout`}</title>
+          <title id={`${id}-title`}>{`${exerciseName}: heaviest set per workout log`}</title>
           <desc id={`${id}-desc`}>{description}</desc>
 
           {chart.yTicks.map((tick) => (
@@ -189,7 +189,7 @@ export function ProgressChart({
       <details className="rounded-lg border border-border bg-card text-sm">
         <summary className="cursor-pointer px-3 py-2 font-medium">View as a table</summary>
         <table className="w-full border-t border-border text-left">
-          <caption className="sr-only">{`${exerciseName}: heaviest set in each workout`}</caption>
+          <caption className="sr-only">{`${exerciseName}: heaviest set in each workout log`}</caption>
           <thead className="text-muted-foreground">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">

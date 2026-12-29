@@ -1,6 +1,7 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
+import { dateOnly, storedDate, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import { isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate, zonedTimeToInstant } from "@/lib/time";
@@ -24,8 +25,7 @@ export const LOG_OR_EXERCISE_NOT_FOUND = {
   ok: false,
   error: "That log or exercise no longer exists.",
 } as const;
-export const WORKOUT_NOT_FOUND = { ok: false, error: "That workout no longer exists." } as const;
-export const SET_NOT_FOUND ={ ok: false, error: "That set no longer exists." } as const;
+export const SET_NOT_FOUND = { ok: false, error: "That set no longer exists." } as const;
 
 /** Sets of one Exercise in one Log: more than this is a mistake, not a workout. */
 export const MAX_SETS_PER_EXERCISE = 100;
@@ -77,11 +77,6 @@ export interface LogPageData {
   /** Logs with ticked Sets, newest day first. */
   recent: LogSummary[];
 }
-
-const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
-
-/** Stored dates are plain days, kept at midnight UTC so they read back as the same day. */
-const storedDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /**
  * Deletes the Account's Logs that were started before the current local day and still have no

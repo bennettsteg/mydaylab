@@ -42,7 +42,7 @@ export function LogCalendar({
   const isCurrentMonth = currentMonth.year === shown.year && currentMonth.month === shown.month;
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Workout calendar">
+    <section className="flex flex-col gap-3" aria-label="Workout log calendar">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{title}</h2>
         <nav className="flex items-center gap-2" aria-label="Change month">
@@ -104,7 +104,7 @@ export function LogCalendar({
                   scroll={false}
                   aria-current={isSelected ? "date" : undefined}
                   aria-label={`${monthTitle(shown).split(" ")[0]} ${cell.day}${
-                    count > 0 ? `, ${count === 1 ? "1 workout" : `${count} workouts`}` : ""
+                    count > 0 ? `, ${count === 1 ? "1 workout log" : `${count} workout logs`}` : ""
                   }`}
                   className={cn(
                     "flex min-h-12 flex-col items-center gap-1 border-l border-border p-1.5 first:border-l-0 hover:bg-accent",

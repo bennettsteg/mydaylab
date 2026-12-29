@@ -1,6 +1,7 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
+import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 
 import {
   parseWorkoutInput,
@@ -17,12 +18,6 @@ import {
  * Workout, which is looked up with the user's id first. Nothing here touches Workout Logs: a Log
  * keeps its own copy of what it was started from.
  */
-
-/** Another account's Workout gets the same answer as one that was never there. */
-export const WORKOUT_NOT_FOUND: ActionResult = {
-  ok: false,
-  error: "That workout no longer exists.",
-};
 
 const EXERCISE_MISSING: ActionResult = { ok: false, error: WORKOUT_EXERCISE_MISSING_MESSAGE };
 

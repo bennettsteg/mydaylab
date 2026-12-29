@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { dateOnly, storedDate } from "@/lib/fitness/shared";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate } from "@/lib/time";
 
@@ -36,9 +37,6 @@ export interface FitnessDashboard {
   hasExercises: boolean;
   hasWorkouts: boolean;
 }
-
-const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
-const storedDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 export async function getFitnessDashboard(
   userId: string,

@@ -1,12 +1,12 @@
 "use server";
 
 import type { ActionResult } from "@/lib/actionResult";
+import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import { revalidateWorkoutViews } from "@/lib/fitness/workouts/revalidate";
 import {
   createWorkout as createWorkoutRow,
   deleteWorkout as deleteWorkoutRow,
   updateWorkout as updateWorkoutRow,
-  WORKOUT_NOT_FOUND,
 } from "@/lib/fitness/workouts/store";
 import {
   WORKOUT_EXERCISE_MISSING_MESSAGE,
