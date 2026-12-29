@@ -7,7 +7,7 @@ import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createLink, deleteLink } from "@/server-actions/link-actions";
+import { createLink, deleteLink } from "@/server-actions/student/link-actions";
 
 export interface LinkDTO {
   id: string;

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { isDueToday } from "@/lib/assignments/status";
+import { isDueToday } from "@/lib/student/assignments/status";
 import { localDate } from "@/lib/time";
 import {
   buildLastChanceReminderPayload,

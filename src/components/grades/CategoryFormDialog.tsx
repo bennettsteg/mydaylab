@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatNumber } from "@/lib/grades/format";
-import { addGradeCategory, updateGradeCategory } from "@/server-actions/grade-actions";
+import { formatNumber } from "@/lib/student/grades/format";
+import { addGradeCategory, updateGradeCategory } from "@/server-actions/student/grade-actions";
 
 export interface EditableCategory {
   id: string;

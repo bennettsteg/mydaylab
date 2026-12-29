@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { meetingSummary } from "@/lib/courses/validation";
-import { formatPercent } from "@/lib/grades/format";
+import { meetingSummary } from "@/lib/student/courses/validation";
+import { formatPercent } from "@/lib/student/grades/format";
 
 import { CourseDropDialog } from "./CourseDropDialog";
 import { CourseFormDialog } from "./CourseFormDialog";

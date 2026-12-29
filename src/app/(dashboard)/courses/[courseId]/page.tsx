@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { courseGrades } from "@/lib/grades/store";
+import { courseGrades } from "@/lib/student/grades/store";
 import { requireUserId } from "@/lib/session";
 import { CourseGradesView } from "@/components/grades/CourseGradesView";
 

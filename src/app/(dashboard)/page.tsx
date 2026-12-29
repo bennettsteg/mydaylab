@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
-import { visibleAssignments } from "@/lib/assignments/list";
-import { assignmentStatus } from "@/lib/assignments/status";
-import { formatHeaderDate, greeting } from "@/lib/dashboard/greeting";
-import { summaryStats, weekStrip } from "@/lib/dashboard/summary";
-import { currentGradesByCourse } from "@/lib/grades/store";
+import { visibleAssignments } from "@/lib/student/assignments/list";
+import { assignmentStatus } from "@/lib/student/assignments/status";
+import { formatHeaderDate, greeting } from "@/lib/student/dashboard/greeting";
+import { summaryStats, weekStrip } from "@/lib/student/dashboard/summary";
+import { currentGradesByCourse } from "@/lib/student/grades/store";
 import { getProfile } from "@/lib/profile/profile";
 import { DEFAULT_TIMEZONE } from "@/lib/profile/validation";
 import { formatDueDay } from "@/lib/time";

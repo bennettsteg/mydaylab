@@ -11,8 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { CourseDropImpact } from "@/lib/courses/drop";
-import { deleteCourse, getCourseDropImpact } from "@/server-actions/course-actions";
+import type { CourseDropImpact } from "@/lib/student/courses/drop";
+import { deleteCourse, getCourseDropImpact } from "@/server-actions/student/course-actions";
 
 interface CourseDropDialogProps {
   /** The Course being dropped, or null when the dialog is closed. */

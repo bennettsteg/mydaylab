@@ -143,7 +143,7 @@ model Course {
 // A Grade Category: a named, weighted share of a Course's grade (e.g. Exams 40%). A Course's
 // Grade Categories are its Grade Scheme. The weights need not total 100 (the UI only warns).
 // Deleting one deletes its Grade Entries. Current Grade is derived from these at read time -
-// see src/lib/grades/currentGrade.ts - and never stored.
+// see src/lib/student/grades/currentGrade.ts - and never stored.
 model GradeCategory {
   id        String   @id @default(cuid())
   courseId  String
@@ -182,7 +182,7 @@ model GradeEntry {
 
 // A piece of work with a due date that belongs to a Course, entered by hand. Completing it
 // deletes the row. Status (Overdue / Due today / Due soon / Upcoming) is derived at read
-// time from `dueAt` — see src/lib/assignments/status.ts — and never stored.
+// time from `dueAt` — see src/lib/student/assignments/status.ts — and never stored.
 model Assignment {
   id        String   @id @default(cuid())
   userId    String

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { completeAssignment } from "@/server-actions/assignment-actions";
+import { completeAssignment } from "@/server-actions/student/assignment-actions";
 
 /**
  * The yes/no confirm for Complete, shared by the Assignments page and the Dashboard so both

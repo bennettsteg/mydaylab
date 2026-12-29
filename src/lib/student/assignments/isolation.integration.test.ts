@@ -5,13 +5,13 @@ import CalendarPage from "@/app/(dashboard)/calendar/page";
 import CoursesPage from "@/app/(dashboard)/courses/page";
 import DashboardPage from "@/app/(dashboard)/page";
 import { prisma } from "@/lib/db";
-import { runReminderTick } from "@/lib/reminders/tick";
+import { runReminderTick } from "@/lib/student/reminders/tick";
 import {
   completeAssignment,
   createAssignment,
   updateAssignment,
-} from "@/server-actions/assignment-actions";
-import { deleteCourse, getCourseDropImpact } from "@/server-actions/course-actions";
+} from "@/server-actions/student/assignment-actions";
+import { deleteCourse, getCourseDropImpact } from "@/server-actions/student/course-actions";
 
 // Live-database tests that one account can't reach another's Assignments, through the server
 // actions and pages themselves. Two accounts, A (the owner of what is attacked) and B. Only the

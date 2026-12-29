@@ -9,7 +9,7 @@ import {
   searchDashboard,
   type SearchableAssignment,
   type SearchableCourse,
-} from "@/lib/dashboard/search";
+} from "@/lib/student/dashboard/search";
 
 /**
  * Header search: type to filter Assignments and Courses by name, then pick a result (click, or

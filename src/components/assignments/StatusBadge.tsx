@@ -1,4 +1,4 @@
-import type { AssignmentStatus } from "@/lib/assignments/status";
+import type { AssignmentStatus } from "@/lib/student/assignments/status";
 
 /**
  * The badge for a derived Assignment status. Upcoming work (more than 7 days out) has no

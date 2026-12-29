@@ -8,7 +8,7 @@ import {
   createLink as createLinkForUser,
   deleteLink as deleteLinkForUser,
   type LinkInput,
-} from "@/lib/links/store";
+} from "@/lib/student/links/store";
 import { requireUserId } from "@/lib/session";
 
 // Another account's Link gets the same answer as one that was never there.

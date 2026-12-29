@@ -4,13 +4,13 @@
 // Run exactly ONE instance. All guard state is persisted, so a restart never causes a second
 // Reminder, but two instances ticking at once would each evaluate the guard and could both push.
 //
-// Reminders are a tick that asks the database "is one due?" (src/lib/reminders/guard.ts); there
+// Reminders are a tick that asks the database "is one due?" (src/lib/student/reminders/guard.ts); there
 // is no sleep-until-tomorrow loop to drift or double-fire.
 //  - reminders: every few minutes, reads only the local database (and sends the push).
 //  - login failures: hourly, deletes rows too old for any attempt limit to depend on.
 
 import { pruneLoginFailures } from "@/lib/accounts/rateLimit";
-import { runReminderTick } from "@/lib/reminders/tick";
+import { runReminderTick } from "@/lib/student/reminders/tick";
 
 const REMINDER_TICK_MS = 5 * 60 * 1000;
 const PRUNE_TICK_MS = 60 * 60 * 1000;
