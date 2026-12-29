@@ -15,7 +15,7 @@ export function DayLogs({ day, logs }: { day: string; logs: LogDetail[] }) {
       <h2 className="text-sm font-semibold text-muted-foreground">{formatLogDay(day)}</h2>
       {logs.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border bg-card px-6 py-6 text-center text-sm text-muted-foreground">
-          No workout logged this day.
+          No workout log for this day.
         </p>
       ) : (
         logs.map((log) => (

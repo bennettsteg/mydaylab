@@ -7,13 +7,13 @@ import {
   unarchiveExercise,
   updateExercise,
 } from "@/lib/fitness/exercises/store";
+import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 
 import {
   createWorkout,
   deleteWorkout,
   listWorkouts,
   updateWorkout,
-  WORKOUT_NOT_FOUND,
 } from "./store";
 import { WORKOUT_EXERCISE_MISSING_MESSAGE } from "./validation";
 

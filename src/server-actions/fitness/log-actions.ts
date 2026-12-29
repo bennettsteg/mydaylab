@@ -15,8 +15,8 @@ import {
   startLog as startLogRow,
   type SaveSetResult,
   type StartLogResult,
-  WORKOUT_NOT_FOUND,
 } from "@/lib/fitness/logs/store";
+import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import type { PreviousSet } from "@/lib/fitness/logs/prefill";
 import type { SetInput } from "@/lib/fitness/logs/validation";
 import { isId } from "@/lib/ids";

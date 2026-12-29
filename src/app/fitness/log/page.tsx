@@ -33,7 +33,7 @@ export default async function FitnessLogPage({
       <div>
         <h1 className="text-3xl font-bold">Log</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Record a workout, or look back at past ones
+          Record a workout log, or look back at past ones
         </p>
       </div>
 
@@ -59,10 +59,10 @@ export default async function FitnessLogPage({
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-muted-foreground">Recent</h2>
         {recent.length > 0 ? (
-          <LogList logs={recent} label="Recent workouts" />
+          <LogList logs={recent} label="Recent workout logs" />
         ) : (
           <p className="rounded-xl border border-dashed border-border bg-card px-6 py-8 text-center text-sm text-muted-foreground">
-            No workouts logged yet. Create an exercise first, then start a workout above.
+            No workout logs yet. Create an exercise first, then start one above.
           </p>
         )}
       </section>

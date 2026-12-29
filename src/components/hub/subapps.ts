@@ -1,7 +1,8 @@
 /**
  * What the Hub shows for each Sub-app. The Hub is shared code, so it names a Sub-app only by its
  * URL prefix, never by importing it. Icons are the tile images in public/icons/ (the Student
- * graduation cap on oxblood, the Fitness dumbbell on slate) and accents match their colours.
+ * graduation cap on oxblood, the Fitness dumbbell on slate); each tile's border class is a theme
+ * token (`--subapp-*` in globals.css) matching its icon.
  */
 export interface HubSubapp {
   id: "student" | "fitness";
@@ -9,9 +10,8 @@ export interface HubSubapp {
   description: string;
   href: string;
   icon: string;
-  accent: string;
-  /** False while the Sub-app doesn't exist yet: its tile is shown as "coming soon", not linked. */
-  available: boolean;
+  /** Tailwind border-colour class from the theme tokens (a full literal so Tailwind finds it). */
+  accentClass: string;
 }
 
 export const HUB_SUBAPPS: readonly HubSubapp[] = [
@@ -21,8 +21,7 @@ export const HUB_SUBAPPS: readonly HubSubapp[] = [
     description: "Courses, assignments and grades",
     href: "/student",
     icon: "/icons/subapp-student.svg",
-    accent: "#810505",
-    available: true,
+    accentClass: "border-subapp-student",
   },
   {
     id: "fitness",
@@ -30,7 +29,6 @@ export const HUB_SUBAPPS: readonly HubSubapp[] = [
     description: "Workouts and strength progress",
     href: "/fitness",
     icon: "/icons/subapp-fitness.svg",
-    accent: "#2dd4a8",
-    available: true,
+    accentClass: "border-subapp-fitness",
   },
 ];

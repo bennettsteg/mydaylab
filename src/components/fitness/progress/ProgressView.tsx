@@ -48,7 +48,7 @@ export function ProgressView({
             <TrendingUp className="size-6" />
           </span>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Nothing to chart yet. Create an Exercise and log a workout, and its strength progress
+            Nothing to chart yet. Create an Exercise and start a workout log, and its strength progress
             shows up here.
           </p>
         </section>
@@ -110,7 +110,7 @@ export function ProgressView({
                 className="max-w-3xl rounded-xl border border-border bg-card p-3 sm:p-4"
               >
                 <p className="mb-2 text-sm text-muted-foreground">
-                  Heaviest set in each workout. Tap or hover a point for the details.
+                  Heaviest set in each workout log. Tap or hover a point for the details.
                 </p>
                 <ProgressChart
                   key={selected.id}

@@ -46,7 +46,7 @@ export function AddExerciseDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add exercise</DialogTitle>
-          <DialogDescription>Pick an exercise to add to this workout.</DialogDescription>
+          <DialogDescription>Pick an exercise to add to this workout log.</DialogDescription>
         </DialogHeader>
 
         {noExercisesYet ? (
@@ -58,7 +58,7 @@ export function AddExerciseDialog({
             , then come back.
           </p>
         ) : choices.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Every exercise is already in this workout.</p>
+          <p className="text-sm text-muted-foreground">Every exercise is already in this workout log.</p>
         ) : (
           <>
             <Input

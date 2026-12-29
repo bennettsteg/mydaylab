@@ -9,7 +9,7 @@ import { SignOutButton } from "./SignOutButton";
 
 /**
  * The Settings page's contents. Settings is shared by every Sub-app and mounted under each shell
- * (the Hub's, Student's and, later, Fitness's), so this is not a route itself: each mount's page
+ * (the Hub's, Student's and Fitness's), so this is not a route itself: each mount's page
  * calls `requireUserId()` and passes the id in.
  */
 export async function SettingsView({ userId }: { userId: string }) {

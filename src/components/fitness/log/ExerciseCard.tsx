@@ -120,7 +120,7 @@ export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: Ex
           type="button"
           size="icon-sm"
           variant="ghost"
-          aria-label={`Remove ${exercise.name} from this workout`}
+          aria-label={`Remove ${exercise.name} from this workout log`}
           onClick={onRemoveExercise}
         >
           <Trash2 />

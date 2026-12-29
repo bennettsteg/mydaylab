@@ -7,7 +7,7 @@ import { formatLogDay, setCountLabel } from "@/lib/fitness/logs/format";
 
 import { StartWorkoutButton } from "./StartWorkoutButton";
 
-const weekLabel = (count: number) => (count === 1 ? "workout" : "workouts");
+const weekLabel = (count: number) => (count === 1 ? "workout log" : "workout logs");
 
 /**
  * The Fitness Dashboard: a prominent Start workout action (or, with no Exercise to log yet, the
@@ -21,7 +21,7 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
       <div>
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Your last workout and this week at a glance
+          Your last workout log and this week at a glance
         </p>
       </div>
 
@@ -43,7 +43,7 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
           </span>
           <h2 className="text-lg font-semibold">Create your first exercise</h2>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Exercises are the movements you lift. Add one, then start logging a workout.
+            Exercises are what you track, like Chest Press. Add one, then start your first workout log.
           </p>
           <Link href="/fitness/exercises" className={buttonVariants({ size: "lg" })}>
             Create an exercise
@@ -53,17 +53,17 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
 
       {hasExercises && !hasWorkouts && (
         <p className="rounded-xl border border-dashed border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-          Lift the same exercises often?{" "}
+          Do the same exercises often?{" "}
           <Link href="/fitness/workouts" className="text-highlight underline-offset-4 hover:underline">
             Create a workout
           </Link>{" "}
-          to start a familiar session in one tap.
+          to start a workout log from it in one tap.
         </p>
       )}
 
       <section aria-labelledby="last-workout-heading" className="flex flex-col gap-2">
         <h2 id="last-workout-heading" className="text-sm font-semibold text-muted-foreground">
-          Last workout
+          Last workout log
         </h2>
         {lastWorkout ? (
           <Link
@@ -86,10 +86,10 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
           </Link>
         ) : (
           <p className="rounded-xl border border-dashed border-border bg-card px-6 py-8 text-center text-sm text-muted-foreground">
-            No workouts logged yet.{" "}
+            No workout logs yet.{" "}
             {hasExercises
               ? "Tap Start workout to log your first."
-              : "Create an exercise, then start your first workout."}
+              : "Create an exercise, then start your first workout log."}
           </p>
         )}
       </section>
@@ -102,7 +102,7 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
           <CalendarCheck className="size-6 shrink-0 text-primary" aria-hidden />
           <p>
             <span className="text-2xl font-bold">{weekCount}</span>{" "}
-            <span className="text-muted-foreground">{weekLabel(weekCount)} logged this week</span>
+            <span className="text-muted-foreground">{weekLabel(weekCount)} this week</span>
           </p>
         </div>
       </section>

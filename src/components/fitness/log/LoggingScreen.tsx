@@ -137,7 +137,7 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
 
       {inLog.length === 0 && (
         <p className="rounded-xl border border-dashed border-border bg-card px-6 py-8 text-center text-sm text-muted-foreground">
-          Nothing in this workout yet. Add your first exercise.
+          Nothing in this workout log yet. Add your first exercise.
         </p>
       )}
 
