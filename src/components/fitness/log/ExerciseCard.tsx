@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { PreviousSet } from "@/lib/fitness/logs/prefill";
 import {
   addRow,
   initialRows,
@@ -22,6 +23,8 @@ import { SET_GRID, SetRowView } from "./SetRowView";
 interface ExerciseCardProps {
   logId: string;
   exercise: LogExerciseDetail;
+  /** Last time's Sets of this Exercise: the Previous column and the draft rows start from them. */
+  previous: PreviousSet[];
   onRemoveExercise: () => void;
 }
 
@@ -36,8 +39,8 @@ const headerClass = "text-center text-xs font-medium uppercase text-muted-foregr
  * a ticked row is a Set on the server, so ticking saves it and unticking deletes it. The card
  * keeps its own rows: the screen above never needs to know them.
  */
-export function ExerciseCard({ logId, exercise, onRemoveExercise }: ExerciseCardProps) {
-  const [rows, setRows] = useState<SetRow[]>(() => initialRows(exercise.sets, newKey()));
+export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: ExerciseCardProps) {
+  const [rows, setRows] = useState<SetRow[]>(() => initialRows(exercise.sets, previous, newKey));
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -139,6 +142,7 @@ export function ExerciseCard({ logId, exercise, onRemoveExercise }: ExerciseCard
             key={row.key}
             row={row}
             index={index}
+            previous={previous[index]}
             busy={busyKey === row.key}
             error={errors[row.key] ?? null}
             onChange={(patch) => update(row.key, patch)}

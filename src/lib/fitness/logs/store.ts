@@ -1,9 +1,11 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
+import { isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate, zonedTimeToInstant } from "@/lib/time";
 
+import { latestLogPerExercise, type PreviousSet } from "./prefill";
 import { parseLogDate, parseSetInput, type SetInput } from "./validation";
 
 /**
@@ -22,7 +24,8 @@ export const LOG_OR_EXERCISE_NOT_FOUND = {
   ok: false,
   error: "That log or exercise no longer exists.",
 } as const;
-export const SET_NOT_FOUND = { ok: false, error: "That set no longer exists." } as const;
+export const WORKOUT_NOT_FOUND = { ok: false, error: "That workout no longer exists." } as const;
+export const SET_NOT_FOUND ={ ok: false, error: "That set no longer exists." } as const;
 
 /** Sets of one Exercise in one Log: more than this is a mistake, not a workout. */
 export const MAX_SETS_PER_EXERCISE = 100;
@@ -93,24 +96,116 @@ async function deleteStaleEmptyLogs(userId: string, timeZone: string, now: Date)
 }
 
 /**
- * Starts a freehand Workout Log, dated `input.date` (today in the Account's timezone when left
- * out; backdating is allowed, the future is not). The Log exists from now, empty.
+ * Starts a Workout Log, dated `input.date` (today in the Account's timezone when left out;
+ * backdating is allowed, the future is not). The Log exists from now, empty of Sets.
+ *
+ * With a `workoutId` it starts from that Workout: the Workout's Exercises are copied into the
+ * Log in order and its name is kept as a snapshot, after which the Log and the Workout never
+ * touch again (editing or deleting the Workout leaves the Log as it was). Without one it is a
+ * freehand Log with no Exercises yet. Nothing is prefilled into the database: drafts live in the
+ * browser (see `getPreviousSets`).
  */
 export async function startLog(
   userId: string,
-  input: { date?: unknown },
+  input: { date?: unknown; workoutId?: unknown },
   now: Date = new Date(),
 ): Promise<StartLogResult> {
   const { timezone } = await getProfile(userId);
   const date = parseLogDate(input?.date, localDate(now, timezone));
   if (!date.ok) return date;
 
+  const workoutId = input?.workoutId;
+  let from: { id: string; name: string; exerciseIds: string[] } | null = null;
+  if (workoutId !== undefined && workoutId !== null) {
+    const workout = isId(workoutId)
+      ? await prisma.fitnessWorkout.findFirst({
+          where: { id: workoutId, userId },
+          include: {
+            exercises: {
+              orderBy: [{ position: "asc" }, { id: "asc" }],
+              where: { exercise: { userId, archivedAt: null } },
+            },
+          },
+        })
+      : null;
+    if (!workout) return WORKOUT_NOT_FOUND;
+    from = {
+      id: workout.id,
+      name: workout.name,
+      exerciseIds: workout.exercises.map((entry) => entry.exerciseId),
+    };
+  }
+
   await deleteStaleEmptyLogs(userId, timezone, now);
   const log = await prisma.fitnessWorkoutLog.create({
-    data: { userId, localDate: storedDate(date.value), createdAt: now },
+    data: {
+      userId,
+      localDate: storedDate(date.value),
+      createdAt: now,
+      ...(from && {
+        workoutId: from.id,
+        workoutName: from.name,
+        exercises: {
+          create: from.exerciseIds.map((exerciseId, position) => ({ exerciseId, position })),
+        },
+      }),
+    },
     select: { id: true },
   });
   return { ok: true, logId: log.id };
+}
+
+/**
+ * What last time looked like, per Exercise, for the Previous column and the draft rows: the Sets
+ * (weight and reps, in row order) of the Account's most recent Workout Log that has Sets of that
+ * Exercise, whichever Workout or freehand session it came from. The Log being opened is left out,
+ * so today's ticked Sets are never their own Previous. An Exercise never logged before maps to an
+ * empty list. Null when the Log, or any of the Exercises, isn't this Account's.
+ */
+export async function getPreviousSets(
+  userId: string,
+  logId: string,
+  exerciseIds: string[],
+): Promise<Record<string, PreviousSet[]> | null> {
+  const wanted = [...new Set(exerciseIds)];
+  const [log, owned] = await Promise.all([
+    prisma.fitnessWorkoutLog.findFirst({ where: { id: logId, userId }, select: { id: true } }),
+    prisma.fitnessExercise.count({ where: { id: { in: wanted }, userId } }),
+  ]);
+  if (!log || owned !== wanted.length) return null;
+
+  const result: Record<string, PreviousSet[]> = Object.fromEntries(
+    wanted.map((exerciseId) => [exerciseId, []]),
+  );
+  if (wanted.length === 0) return result;
+
+  const pairs = await prisma.fitnessSet.findMany({
+    where: {
+      exerciseId: { in: wanted },
+      log: { userId, id: { not: logId } },
+    },
+    distinct: ["exerciseId", "logId"],
+    select: { exerciseId: true, logId: true, log: { select: { localDate: true, createdAt: true } } },
+  });
+  const latest = latestLogPerExercise(
+    pairs.map((pair) => ({
+      exerciseId: pair.exerciseId,
+      logId: pair.logId,
+      localDate: dateOnly(pair.log.localDate),
+      createdAt: pair.log.createdAt,
+    })),
+  );
+  if (latest.size === 0) return result;
+
+  const sets = await prisma.fitnessSet.findMany({
+    where: { OR: [...latest].map(([exerciseId, sourceLogId]) => ({ exerciseId, logId: sourceLogId })) },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    select: { exerciseId: true, weight: true, reps: true },
+  });
+  for (const set of sets) {
+    result[set.exerciseId].push({ weight: set.weight.toNumber(), reps: set.reps });
+  }
+  return result;
 }
 
 /** One Log with its Exercises and ticked Sets, or null when it isn't this account's. */

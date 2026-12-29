@@ -1,3 +1,4 @@
+import type { PreviousSet } from "./prefill";
 import type { SetInput } from "./validation";
 
 /**
@@ -24,17 +25,31 @@ export interface SavedSet {
 }
 
 /**
- * The rows to show when a Log is opened: its saved Sets, ticked. An Exercise with none yet (a
- * first-time one, or one just added) gets a single empty draft row.
+ * The rows to show when a Log is opened: its saved Sets, ticked, then an unticked draft for each
+ * Set of last time (`previous`) beyond the ones already saved, carrying last time's weight and
+ * reps. Drafts are never stored, so they come back from `previous` on every open. A first-time
+ * Exercise (nothing saved, nothing previous) gets a single empty draft row. `newKey` makes a
+ * key for each draft.
  */
-export function initialRows(sets: SavedSet[], newKey: string): SetRow[] {
-  if (sets.length === 0) return [{ key: newKey, setId: null, weight: "", reps: "" }];
-  return sets.map((set) => ({
+export function initialRows(
+  sets: SavedSet[],
+  previous: PreviousSet[],
+  newKey: () => string,
+): SetRow[] {
+  const saved: SetRow[] = sets.map((set) => ({
     key: set.id,
     setId: set.id,
     weight: String(set.weight),
     reps: String(set.reps),
   }));
+  const drafts: SetRow[] = previous.slice(sets.length).map((set) => ({
+    key: newKey(),
+    setId: null,
+    weight: String(set.weight),
+    reps: String(set.reps),
+  }));
+  const rows = [...saved, ...drafts];
+  return rows.length > 0 ? rows : [{ key: newKey(), setId: null, weight: "", reps: "" }];
 }
 
 /** A new unticked draft after the last row, starting from its values (editing beats retyping). */

@@ -5,6 +5,7 @@ import { StartLogPanel } from "@/components/fitness/log/StartLogPanel";
 import { monthOfDay, parseDayParam, parseMonthParam } from "@/lib/fitness/calendar/month";
 import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { openLogPage } from "@/lib/fitness/logs/store";
+import { listWorkouts } from "@/lib/fitness/workouts/store";
 import { requireUserId } from "@/lib/session";
 
 export default async function FitnessLogPage({
@@ -14,7 +15,10 @@ export default async function FitnessLogPage({
 }) {
   const userId = await requireUserId();
   const params = await searchParams;
-  const { today, inProgress, recent } = await openLogPage(userId);
+  const [{ today, inProgress, recent }, workouts] = await Promise.all([
+    openLogPage(userId),
+    listWorkouts(userId),
+  ]);
 
   // `month` and `day` come from the link; anything that isn't one falls back to the day's month.
   const day = parseDayParam(params.day);
@@ -33,7 +37,10 @@ export default async function FitnessLogPage({
         </p>
       </div>
 
-      <StartLogPanel today={today} />
+      <StartLogPanel
+        today={today}
+        workouts={workouts.map((w) => ({ id: w.id, name: w.name, exerciseCount: w.exercises.length }))}
+      />
 
       <LogCalendar shown={shown} days={month.days} today={today} selected={day} />
       {day && dayLogs ? (

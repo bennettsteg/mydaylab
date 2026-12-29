@@ -250,7 +250,7 @@ model FitnessExercise {
 // plain date and never derived from an instant afterwards, so a later timezone change can't move
 // it. Several Logs can share a day. `workoutId` and `workoutName` are the Workout it was started
 // from, if any: a plain column and a snapshot, so deleting a Workout never alters or breaks a
-// Log (the foreign key arrives with the Workout-start ticket, #50). A Log with no Sets is not
+// Log: deleting the Workout sets `workoutId` to null (#50) and keeps the name. A Log with no Sets is not
 // history: every read leaves it out, and one from before the current day is deleted when its
 // Account next opens or starts a Log.
 model FitnessWorkoutLog {
@@ -262,10 +262,12 @@ model FitnessWorkoutLog {
   workoutName String?
 
   user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workout   FitnessWorkout?      @relation(fields: [workoutId], references: [id], onDelete: SetNull)
   exercises FitnessLogExercise[]
   sets      FitnessSet[]
 
   @@index([userId, localDate])
+  @@index([workoutId])
 }
 
 // The Exercises of a Workout Log, in order: copied from a Workout when it starts and extended
@@ -314,6 +316,7 @@ model FitnessWorkout {
 
   user      User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercises FitnessWorkoutExercise[]
+  logs      FitnessWorkoutLog[]
 
   @@index([userId])
 }
