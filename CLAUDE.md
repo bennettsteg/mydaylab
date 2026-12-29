@@ -174,6 +174,13 @@ A `FitnessWorkout` carries `userId` and a name; its ordered Exercises are `Fitne
 - **`exerciseIdsWithSets`** (`exercises/usage.ts`) is the one place that decides "has Sets", via the Sets' Log owner; it drives the Exercise unit lock and delete refusal. `exerciseRules.integration.test.ts` proves both with real Sets.
 - UI is `src/components/fitness/log/` (`LoggingScreen` > `ExerciseCard` > `SetRowView`, `AddExerciseDialog`, `StartLogPanel`, `LogList`); routes are `/fitness/log` and `/fitness/log/[logId]`. The Previous column is a placeholder until prefill lands.
 
+### Fitness Progress (`src/lib/fitness/progress/`)
+
+- **Progression is pure** (`progression.ts`, `buildProgression`): one point per Workout Log with Sets of the Exercise; value is that Log's heaviest Set weight (most reps wins a tie, and its reps go to the tooltip); ordered by Log `localDate`, then Log `createdAt`; summary is start (first point), current (last), change (rounded to 2 decimals) and best (max). No separate "starting weight" field.
+- **The read** is `getProgression(userId, exerciseId)` in `store.ts`: `null` for an unknown id, another account's Exercise, or a value that fails `isId` (the page turns that into `notFound()`). Archived Exercises chart like any other. Weights are in the Exercise's own unit, never converted.
+- **The chart is hand-built SVG, no dependency.** Scales, tick values and point positions are pure (`chart.ts`: `buildChart`, `niceTicks`; date axis linear in days via `dayNumber`, value axis padded and never below zero, one point centred); `format.ts` has the labels. `components/fitness/progress/ProgressChart.tsx` only draws what `buildChart` returns, in theme-token classes (`stroke-primary`, `fill-muted-foreground`, `stroke-border`). Tooltip on hover, tap or keyboard focus (arrow keys move between points); the SVG has a title and description and a "View as a table" `<details>` is the text alternative.
+- The page (`/fitness/progress?exercise=<id>`) shows the first Exercise with Sets when no id is given; the picker lists active and archived Exercises. `progress/isolation.integration.test.ts` proves the read and the page against two accounts.
+
 ## Agent skills
 
 ### Issue tracker
