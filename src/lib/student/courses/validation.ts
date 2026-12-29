@@ -6,7 +6,7 @@
  */
 
 import { isValidTimeOfDay } from "@/lib/profile/validation";
-import { formatTimeOfDay } from "@/lib/schedule/layout";
+import { formatTimeOfDay } from "@/lib/student/schedule/layout";
 
 export interface CourseInput {
   name: string;

@@ -11,13 +11,13 @@ import {
   deleteEntry,
   updateCategory,
   updateEntry,
-} from "@/lib/grades/store";
+} from "@/lib/student/grades/store";
 import {
   parseCategoryInput,
   parseEntryInput,
   type CategoryInput,
   type EntryInput,
-} from "@/lib/grades/validation";
+} from "@/lib/student/grades/validation";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 

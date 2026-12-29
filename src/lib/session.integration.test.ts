@@ -7,7 +7,7 @@ import { createAccount, disableAccount, enableAccount, setPassword } from "@/lib
 import { handlers } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
-import { createLink } from "@/server-actions/link-actions";
+import { createLink } from "@/server-actions/student/link-actions";
 
 // Live-database tests of the session guard: accounts made by the functions the CLI uses, cookies
 // issued by the real Auth.js sign-in. Only Next's per-request scope is stood in for.

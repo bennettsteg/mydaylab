@@ -14,7 +14,7 @@ import {
 import {
   deleteGradeCategory,
   getGradeCategoryDeleteImpact,
-} from "@/server-actions/grade-actions";
+} from "@/server-actions/student/grade-actions";
 
 interface CategoryDeleteDialogProps {
   /** The Grade Category being deleted, or null when the dialog is closed. */

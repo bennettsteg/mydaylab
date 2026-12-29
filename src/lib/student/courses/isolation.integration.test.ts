@@ -10,7 +10,7 @@ import {
   deleteCourse,
   getCourseDropImpact,
   updateCourse,
-} from "@/server-actions/course-actions";
+} from "@/server-actions/student/course-actions";
 import {
   addGradeCategory,
   addGradeEntry,
@@ -19,7 +19,7 @@ import {
   getGradeCategoryDeleteImpact,
   updateGradeCategory,
   updateGradeEntry,
-} from "@/server-actions/grade-actions";
+} from "@/server-actions/student/grade-actions";
 
 // Live-database tests that one account can't reach another's Courses, Grade Categories or Grade
 // Entries, through the server actions and pages themselves. Two accounts, A (the owner of what

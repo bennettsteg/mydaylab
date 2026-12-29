@@ -8,7 +8,7 @@ import {
   createAssignment as createAssignmentForUser,
   updateAssignment as updateAssignmentForUser,
   type AssignmentInput,
-} from "@/lib/assignments/mutations";
+} from "@/lib/student/assignments/mutations";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 

@@ -1,4 +1,4 @@
-import type { WeekDay } from "@/lib/dashboard/summary";
+import type { WeekDay } from "@/lib/student/dashboard/summary";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 

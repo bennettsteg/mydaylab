@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import LinksPage from "@/app/(dashboard)/links/page";
 import { prisma } from "@/lib/db";
-import { createLink, deleteLink } from "@/server-actions/link-actions";
+import { createLink, deleteLink } from "@/server-actions/student/link-actions";
 
 // Live-database tests that one account can't reach another's Links, through the server actions
 // and the page themselves. Two accounts, A (the owner of what is attacked) and B. Only the

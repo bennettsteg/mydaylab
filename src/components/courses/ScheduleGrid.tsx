@@ -4,7 +4,7 @@ import {
   formatHourLabel,
   formatTimeOfDay,
   layoutDay,
-} from "@/lib/schedule/layout";
+} from "@/lib/student/schedule/layout";
 
 import type { CourseScheduleDTO } from "./types";
 

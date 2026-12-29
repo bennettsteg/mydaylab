@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { assignmentStatus, type AssignmentStatus } from "@/lib/assignments/status";
+import { assignmentStatus, type AssignmentStatus } from "@/lib/student/assignments/status";
 import { formatDueTime, localDate } from "@/lib/time";
-import { groupByDueDay, monthGrid, monthOf, shiftMonth, type YearMonth } from "@/lib/calendar/month";
+import { groupByDueDay, monthGrid, monthOf, shiftMonth, type YearMonth } from "@/lib/student/calendar/month";
 import { cn } from "@/lib/utils";
 
 export interface CalendarAssignmentDTO {
