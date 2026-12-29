@@ -174,6 +174,10 @@ A `FitnessWorkout` carries `userId` and a name; its ordered Exercises are `Fitne
 - **`exerciseIdsWithSets`** (`exercises/usage.ts`) is the one place that decides "has Sets", via the Sets' Log owner; it drives the Exercise unit lock and delete refusal. `exerciseRules.integration.test.ts` proves both with real Sets.
 - UI is `src/components/fitness/log/` (`LoggingScreen` > `ExerciseCard` > `SetRowView`, `AddExerciseDialog`, `StartLogPanel`, `LogList`); routes are `/fitness/log` and `/fitness/log/[logId]`. The Previous column is a placeholder until prefill lands.
 
+### Fitness Dashboard (`src/lib/fitness/dashboard/`)
+
+`getFitnessDashboard(userId, now)` is the read model: the most recent Log with Sets (ordered by `localDate` then `createdAt`; what it was, set count, "3 days ago"), the count of Logs with Sets in the current week, and whether the Account has a non-archived Exercise and a Workout (they pick the empty state). Dates are pure (`dates.ts`): `daysSince` compares the stored `YYYY-MM-DD` with today in the Account's timezone (`getProfile()`), `weekOf` is the Monday-Sunday week used by the Student Dashboard, restated here because Fitness can't import Student code. A Log dated after today (timezone moved back) reads "Today". No Sets means not history, as everywhere. The page is `app/fitness/page.tsx`, the UI `src/components/fitness/dashboard/` (`StartWorkoutButton` starts a freehand Log dated today). Its isolation cases are in `logs/isolation.integration.test.ts`.
+
 ## Agent skills
 
 ### Issue tracker
