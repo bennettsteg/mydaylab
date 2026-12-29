@@ -53,13 +53,23 @@ describe("offline fallback decision", () => {
 });
 
 describe("cache housekeeping", () => {
-  it("deletes only older StudyDesk offline caches, never the current one or foreign caches", () => {
+  it("deletes only older MyDayLab offline caches, never the current one or foreign caches", () => {
     expect(
       sw.staleCacheNames(
-        ["studydesk-offline-v0", sw.OFFLINE_CACHE, "someone-elses-cache"],
+        ["mydaylab-offline-v0", sw.OFFLINE_CACHE, "someone-elses-cache"],
         sw.OFFLINE_CACHE,
       ),
-    ).toEqual(["studydesk-offline-v0"]);
+    ).toEqual(["mydaylab-offline-v0"]);
+  });
+
+  it("also evicts the offline cache from before the rename", () => {
+    expect(sw.staleCacheNames(["studydesk-offline-v2", sw.OFFLINE_CACHE], sw.OFFLINE_CACHE)).toEqual([
+      "studydesk-offline-v2",
+    ]);
+  });
+
+  it("uses a new cache name, so the changed offline page replaces the old one", () => {
+    expect(sw.OFFLINE_CACHE).toBe("mydaylab-offline-v3");
   });
 
   it("points at a self-contained static offline page", () => {
@@ -71,13 +81,13 @@ describe("push payload handling", () => {
   it("reads the generic count-only payload the server sends", () => {
     expect(
       sw.parsePushPayload(
-        JSON.stringify({ title: "StudyDesk", body: "2 assignments due today", url: "/assignments" }),
+        JSON.stringify({ title: "MyDayLab", body: "2 assignments due today", url: "/assignments" }),
       ),
-    ).toEqual({ title: "StudyDesk", body: "2 assignments due today", url: "/assignments" });
+    ).toEqual({ title: "MyDayLab", body: "2 assignments due today", url: "/assignments" });
   });
 
   it("still yields something to show for an empty or malformed push (iOS requires a visible notification)", () => {
-    const fallback = { title: "StudyDesk", body: "You have assignments due today.", url: "/assignments" };
+    const fallback = { title: "MyDayLab", body: "You have assignments due today.", url: "/assignments" };
     expect(sw.parsePushPayload(null)).toEqual(fallback);
     expect(sw.parsePushPayload("")).toEqual(fallback);
     expect(sw.parsePushPayload("not json")).toEqual(fallback);
@@ -97,14 +107,14 @@ describe("push payload handling", () => {
 
   it("builds a notification that remembers where a tap should go", () => {
     expect(
-      sw.buildNotification({ title: "StudyDesk", body: "1 assignment due today", url: "/assignments" }),
+      sw.buildNotification({ title: "MyDayLab", body: "1 assignment due today", url: "/assignments" }),
     ).toEqual({
-      title: "StudyDesk",
+      title: "MyDayLab",
       options: {
         body: "1 assignment due today",
         icon: "/icons/icon-192.png",
         badge: "/icons/icon-192.png",
-        tag: "studydesk-reminder",
+        tag: "mydaylab-reminder",
         data: { url: "/assignments" },
       },
     });

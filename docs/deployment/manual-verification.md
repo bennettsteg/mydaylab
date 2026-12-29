@@ -21,7 +21,7 @@ Details: [production.md](production.md).
 | 1.3 | **Desktop:** `https://<your hostname>` loads the login page with a valid certificate (padlock, no warning). | Not yet run | | |
 | 1.4 | **Phone, on cellular:** the same URL loads in Safari with a valid certificate. | Not yet run | | |
 | 1.5 | **No published ports:** `docker compose ps` lists no `->` port mapping, and from another machine `curl -m 5 http://<server-ip>:3000` fails. | Not yet run | | |
-| 1.6 | **Networks:** `docker network inspect web` lists `mydaylab` and the tunnel, no other StudyDesk container, and nothing you don't trust. | Not yet run | | |
+| 1.6 | **Networks:** `docker network inspect web` lists `mydaylab` and the tunnel, no other MyDayLab container, and nothing you don't trust. | Not yet run | | |
 | 1.7 | **Reboot:** after restarting the VM, the site comes back by itself. | Not yet run | | |
 | 1.10 | **Sign in:** after `user:create` ([accounts.md](accounts.md)), `https://<your hostname>/login` signs you in, with your existing data, on desktop and in the installed iPhone app; a wrong password shows "Incorrect username or password."; Settings, Sign out returns to the login page. | Not yet run | | |
 | 1.11 | **Login required:** in a private window, `https://<your hostname>/assignments` lands on the login page, styled correctly. The installed app, once signed in, stays signed in after being closed and reopened. | Not yet run | | |
@@ -36,9 +36,9 @@ Details: [install-pwa.md](install-pwa.md).
 
 | # | Check (what should happen) | Status | Result | Date |
 | --- | --- | --- | --- | --- |
-| 2.1 | **iPhone:** Safari, Share, Add to Home Screen. The icon is the StudyDesk cap and the app opens standalone (no Safari bars). | Not yet run | | |
+| 2.1 | **iPhone:** Safari, Share, Add to Home Screen. The icon is the MyDayLab atom and the app opens standalone (no Safari bars). | Not yet run | | |
 | 2.2 | **iPhone:** content clears the notch/Dynamic Island and the home indicator; the bottom tab bar is fully tappable. | Not yet run | | |
-| 2.3 | **iPhone, offline (Airplane Mode):** opening the installed app shows the "Can't reach StudyDesk" screen. Going back online and tapping **Try again** loads the dashboard. | Not yet run | | |
+| 2.3 | **iPhone, offline (Airplane Mode):** opening the installed app shows the "Can't reach MyDayLab" screen. Going back online and tapping **Try again** loads the dashboard. | Not yet run | | |
 | 2.4 | **Edge desktop:** the install option appears and the app opens in its own window. | Not yet run | | |
 | 2.5 | **Brave desktop:** the install option appears and the app opens in its own window. | Not yet run | | |
 | 2.6 | **Desktop DevTools, Application tab:** the manifest shows no errors, the icons (including maskable) load, and `sw.js` is "activated and running". | Not yet run | | |

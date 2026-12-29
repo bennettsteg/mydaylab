@@ -5,9 +5,10 @@ import manifest from "./manifest";
 describe("web app manifest", () => {
   const m = manifest();
 
-  it("installs as a standalone app named StudyDesk that starts at the dashboard", () => {
-    expect(m.name).toBe("StudyDesk");
-    expect(m.short_name).toBe("StudyDesk");
+  it("installs as a standalone app named MyDayLab that starts at the dashboard", () => {
+    expect(m.name).toBe("MyDayLab");
+    expect(m.short_name).toBe("MyDayLab");
+    expect(m.description).not.toMatch(/student|course|assignment/i);
     expect(m.display).toBe("standalone");
     expect(m.start_url).toBe("/");
     expect(m.scope).toBe("/");

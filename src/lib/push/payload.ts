@@ -9,7 +9,7 @@ export interface PushPayload {
   url: string;
 }
 
-const TITLE = "StudyDesk";
+const TITLE = "MyDayLab";
 const ASSIGNMENTS_URL = "/assignments";
 
 function dueTodayBody(dueTodayCount: number, prefix: string): string {

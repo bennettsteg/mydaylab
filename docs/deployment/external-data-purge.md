@@ -1,6 +1,6 @@
 # Removing Microsoft and mail: the data purge
 
-StudyDesk no longer has any Microsoft or Outlook mail feature. Migration `prisma/migrations/20261204000300_purge_external_account_data` deletes what that feature stored:
+MyDayLab no longer has any Microsoft or Outlook mail feature. Migration `prisma/migrations/20261204000300_purge_external_account_data` deletes what that feature stored:
 
 - every `Account` row (the Microsoft access, refresh and ID tokens)
 - every `NotificationItem` row (the synced emails)
@@ -47,7 +47,7 @@ Then:
 
 **Deleting the database rows does not revoke tokens that were already issued.** A copy of one (in a dump, a backup or a disk image) can still be used until Microsoft stops accepting it. Do both of these:
 
-1. **Delete the Entra app registration** (Microsoft Entra admin center, **App registrations**, your StudyDesk app, **Delete**). If you want to keep the registration, delete its client secret under **Certificates & secrets** instead, and remove the redirect URI `<AUTH_URL>/api/auth/callback/microsoft-entra-id`.
+1. **Delete the Entra app registration** (Microsoft Entra admin center, **App registrations**, your MyDayLab app, **Delete**). If you want to keep the registration, delete its client secret under **Certificates & secrets** instead, and remove the redirect URI `<AUTH_URL>/api/auth/callback/microsoft-entra-id`.
 2. **Remove the app's access to your Microsoft account**: for a personal account, <https://account.live.com/consent/Manage>. This withdraws the consent the tokens were issued under.
 
 An access token that was already issued can keep working until it expires on its own.

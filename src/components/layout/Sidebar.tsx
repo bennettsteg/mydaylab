@@ -16,7 +16,7 @@ export function Sidebar() {
         <span className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
           <GraduationCap className="size-4" />
         </span>
-        <span className="text-lg font-bold text-foreground">StudyDesk</span>
+        <span className="text-lg font-bold text-foreground">Student</span>
       </div>
       <nav aria-label="Sections" className="flex flex-col gap-1 px-5">
         {NAV_SECTIONS.map((item) => {
