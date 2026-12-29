@@ -9,6 +9,7 @@ import {
   getLog,
   LOG_NOT_FOUND,
   openLogPage,
+  RECENT_LOG_LIMIT,
   removeExerciseFromLog,
   saveSet,
   startLog,
@@ -346,5 +347,192 @@ describe("openLogPage", () => {
     const stale = await start({}, new Date("2026-12-27T16:00:00Z"));
     await start();
     expect(await getLog(USER_ID, stale)).toBeNull();
+  });
+});
+
+// A past Log is edited through the same functions as today's: the screen opens it with `getLog`,
+// a changed value is an untick followed by a tick, and "add an Exercise" is `addExerciseToLog`.
+describe("editing a past Log", () => {
+  const pastLog = async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const logId = await start({ date: "2026-12-10" }, new Date("2026-12-10T16:00:00Z"));
+    await addExerciseToLog(USER_ID, logId, press);
+    const first = await saved(logId, press, 50, 10, 0);
+    const second = await saved(logId, press, 52.5, 8, 1);
+    return { logId, press, first, second };
+  };
+
+  it("changes a value in place: the Set keeps its row and the Log keeps its day", async () => {
+    const { logId, press, first } = await pastLog();
+
+    expect(await deleteSet(USER_ID, first)).toEqual({ ok: true });
+    expect(await saveSet(USER_ID, logId, press, setOf("55", "9", 0))).toMatchObject({ ok: true });
+
+    const log = await getLog(USER_ID, logId);
+    expect(log?.date).toBe("2026-12-10");
+    expect(log?.exercises[0].sets.map(({ weight, reps }) => ({ weight, reps }))).toEqual([
+      { weight: 55, reps: 9 },
+      { weight: 52.5, reps: 8 },
+    ]);
+  });
+
+  it("unticks a Set and ticks it again", async () => {
+    const { logId, press, second } = await pastLog();
+
+    await deleteSet(USER_ID, second);
+    expect((await getLog(USER_ID, logId))?.exercises[0].sets).toHaveLength(1);
+    await saved(logId, press, 52.5, 8, 1);
+
+    expect((await getLog(USER_ID, logId))?.exercises[0].sets).toHaveLength(2);
+  });
+
+  it("adds an Exercise and ticks Sets of it, and the history list shows both", async () => {
+    const { logId } = await pastLog();
+    const squat = await exercise(USER_ID, "Squat");
+
+    expect(await addExerciseToLog(USER_ID, logId, squat)).toEqual({ ok: true });
+    await saved(logId, squat, 100, 5);
+
+    const page = await openLogPage(USER_ID, NOW);
+    expect(page.recent).toEqual([
+      {
+        id: logId,
+        date: "2026-12-10",
+        workoutName: null,
+        exerciseNames: ["Chest Press", "Squat"],
+        setCount: 3,
+      },
+    ]);
+  });
+
+  it("leaves out an Exercise added to the Log that has no ticked Set yet", async () => {
+    const { logId } = await pastLog();
+    const squat = await exercise(USER_ID, "Squat");
+    await addExerciseToLog(USER_ID, logId, squat);
+
+    expect((await openLogPage(USER_ID, NOW)).recent[0].exerciseNames).toEqual(["Chest Press"]);
+  });
+
+  it("drops out of the history the moment its last Set is unticked, and is then cleaned up", async () => {
+    const { logId, first, second } = await pastLog();
+
+    await deleteSet(USER_ID, first);
+    await deleteSet(USER_ID, second);
+
+    // Still openable by id (the screen being edited), but no longer history ...
+    expect(await getLog(USER_ID, logId)).not.toBeNull();
+    // ... and it began before today, so opening the Log page removes it.
+    const page = await openLogPage(USER_ID, NOW);
+    expect(page.recent).toEqual([]);
+    expect(page.inProgress).toEqual([]);
+    expect(await getLog(USER_ID, logId)).toBeNull();
+  });
+});
+
+describe("deleting a past Log", () => {
+  it("removes it from the history list, keeping every other Log and the Exercise", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const keep = await start({ date: "2026-12-12" });
+    const drop = await start({ date: "2026-12-11" });
+    for (const logId of [keep, drop]) {
+      await addExerciseToLog(USER_ID, logId, press);
+      await saved(logId, press, 50, 10);
+    }
+
+    expect(await deleteLog(USER_ID, drop)).toEqual({ ok: true });
+
+    expect((await openLogPage(USER_ID, NOW)).recent.map((log) => log.id)).toEqual([keep]);
+    expect(await prisma.fitnessExercise.count({ where: { id: press } })).toBe(1);
+    expect(await deleteLog(USER_ID, drop)).toEqual(LOG_NOT_FOUND);
+  });
+});
+
+describe("the recent-Logs list", () => {
+  it("shows each Log's date, the Workout it came from (as named then) and its Exercises", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const logId = await start({ date: "2026-12-15" });
+    await prisma.fitnessWorkoutLog.update({ where: { id: logId }, data: { workoutName: "Push day" } });
+    await addExerciseToLog(USER_ID, logId, press);
+    await saved(logId, press, 50, 10);
+
+    expect((await openLogPage(USER_ID, NOW)).recent).toEqual([
+      {
+        id: logId,
+        date: "2026-12-15",
+        workoutName: "Push day",
+        exerciseNames: ["Chest Press"],
+        setCount: 1,
+      },
+    ]);
+  });
+
+  it("orders Logs of one day by when they were started, newest first", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const morning = await start({}, new Date("2026-12-29T14:00:00Z"));
+    const evening = await start({}, new Date("2026-12-29T15:00:00Z"));
+    for (const logId of [morning, evening]) {
+      await addExerciseToLog(USER_ID, logId, press);
+      await saved(logId, press, 50, 10);
+    }
+
+    expect((await openLogPage(USER_ID, NOW)).recent.map((log) => log.id)).toEqual([evening, morning]);
+  });
+
+  it("lists only the most recent Logs", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const logs = await Promise.all(
+      Array.from({ length: RECENT_LOG_LIMIT + 2 }, (_, i) =>
+        prisma.fitnessWorkoutLog.create({
+          data: {
+            userId: USER_ID,
+            localDate: new Date(Date.UTC(2026, 10, 1 + i)),
+            exercises: { create: { exerciseId: press, position: 0 } },
+            sets: { create: { exerciseId: press, position: 0, weight: 50, reps: 5 } },
+          },
+        }),
+      ),
+    );
+
+    const { recent } = await openLogPage(USER_ID, NOW);
+    expect(recent).toHaveLength(RECENT_LOG_LIMIT);
+    // The two oldest days fall off the end.
+    expect(recent.map((log) => log.id)).not.toContain(logs[0].id);
+    expect(recent.map((log) => log.id)).not.toContain(logs[1].id);
+  });
+});
+
+describe("empty Logs", () => {
+  it("never appear as history, whatever day or Exercises they have", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const withExercise = await start({ date: "2026-12-20" });
+    await addExerciseToLog(USER_ID, withExercise, press);
+    await start({ date: "2026-12-21" });
+
+    expect((await openLogPage(USER_ID, NOW)).recent).toEqual([]);
+  });
+
+  it("are cleaned up for the account that opens the page or starts a Log, and no one else", async () => {
+    const stale = new Date("2026-12-20T16:00:00Z");
+    const press = await exercise(OTHER_USER_ID, "Their Press");
+    const theirEmpty = await prisma.fitnessWorkoutLog.create({
+      data: { userId: OTHER_USER_ID, localDate: new Date("2026-12-20T00:00:00Z"), createdAt: stale },
+    });
+    const theirUsed = await prisma.fitnessWorkoutLog.create({
+      data: {
+        userId: OTHER_USER_ID,
+        localDate: new Date("2026-12-20T00:00:00Z"),
+        createdAt: stale,
+        exercises: { create: { exerciseId: press, position: 0 } },
+        sets: { create: { exerciseId: press, position: 0, weight: 50, reps: 5 } },
+      },
+    });
+    const mine = await start({}, stale);
+
+    await openLogPage(USER_ID, NOW);
+    await start();
+
+    expect(await getLog(USER_ID, mine)).toBeNull();
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: theirEmpty.id } })).not.toBeNull();
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: theirUsed.id } })).not.toBeNull();
   });
 });
