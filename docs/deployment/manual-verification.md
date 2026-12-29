@@ -24,7 +24,7 @@ Details: [production.md](production.md).
 | 1.6 | **Networks:** `docker network inspect web` lists `mydaylab` and the tunnel, no other MyDayLab container, and nothing you don't trust. | Not yet run | | |
 | 1.7 | **Reboot:** after restarting the VM, the site comes back by itself. | Not yet run | | |
 | 1.10 | **Sign in:** after `user:create` ([accounts.md](accounts.md)), `https://<your hostname>/login` signs you in, with your existing data, on desktop and in the installed iPhone app; a wrong password shows "Incorrect username or password."; Settings, Sign out returns to the login page. | Not yet run | | |
-| 1.11 | **Login required:** in a private window, `https://<your hostname>/assignments` lands on the login page, styled correctly. The installed app, once signed in, stays signed in after being closed and reopened. | Not yet run | | |
+| 1.11 | **Login required:** in a private window, `https://<your hostname>/student/assignments` lands on the login page, styled correctly. The installed app, once signed in, stays signed in after being closed and reopened. | Not yet run | | |
 | 1.12 | **Revocation:** while signed in on a device, run `user:set-password` ([accounts.md](accounts.md)); the next page or action on that device goes to the login page, and the new password signs in. | Not yet run | | |
 | 1.13 | **Login limits** ([accounts.md](accounts.md)): in a private window, enter a wrong password 5 times quickly, then keep trying: attempts made within the wait are refused with the same message, and the right password works again after waiting. A device already signed in is unaffected. | Not yet run | | |
 | 1.13a | **Limits are per address through the tunnel:** while that address is waiting, the right password still signs in from a different network (phone on cellular). | Not yet run | | |
@@ -38,10 +38,16 @@ Details: [install-pwa.md](install-pwa.md).
 | --- | --- | --- | --- | --- |
 | 2.1 | **iPhone:** Safari, Share, Add to Home Screen. The icon is the MyDayLab atom and the app opens standalone (no Safari bars). | Not yet run | | |
 | 2.2 | **iPhone:** content clears the notch/Dynamic Island and the home indicator; the bottom tab bar is fully tappable. | Not yet run | | |
-| 2.3 | **iPhone, offline (Airplane Mode):** opening the installed app shows the "Can't reach MyDayLab" screen. Going back online and tapping **Try again** loads the dashboard. | Not yet run | | |
+| 2.3 | **iPhone, offline (Airplane Mode):** opening the installed app shows the "Can't reach MyDayLab" screen. Going back online and tapping **Try again** loads the Hub. | Not yet run | | |
 | 2.4 | **Edge desktop:** the install option appears and the app opens in its own window. | Not yet run | | |
 | 2.5 | **Brave desktop:** the install option appears and the app opens in its own window. | Not yet run | | |
 | 2.6 | **Desktop DevTools, Application tab:** the manifest shows no errors, the icons (including maskable) load, and `sw.js` is "activated and running". | Not yet run | | |
+| 2.7 | **Hub after login:** signing in (desktop and the installed iPhone app) lands on the Hub at `/`: the MyDayLab atom and name, a Student tile with the graduation-cap icon and a Fitness tile marked "Coming soon" that doesn't open anything. Settings and Sign out are reachable from the Hub's header and Settings. | Not yet run | | |
+| 2.8 | **Installed app start page:** close the installed app completely and reopen it from the home-screen icon; it opens on the Hub, even if you were last in Student. | Not yet run | | |
+| 2.9 | **Student under /student:** the Student tile opens the Dashboard at `/student`; Assignments, Courses (and a Course's detail page), Schedule, Calendar, Links and Settings all work as before under `/student/...`, the active item is highlighted, and the Dashboard is highlighted only on the Dashboard. | Not yet run | | |
+| 2.10 | **Back to the Hub:** the desktop sidebar has a "Hub" link and, on a phone, the "More" menu has one; both go to the Hub. | Not yet run | | |
+| 2.11 | **Old URLs redirect:** `https://<your hostname>/assignments`, `/courses`, `/courses/<a course id>`, `/schedule`, `/calendar` and `/links` (signed in) each end up at the same page under `/student`, and `/assignments?course=<id>` keeps its filter. `/settings` shows Settings in the Hub's shell. In the Network tab the redirect is a 307, not a 308. | Not yet run | | |
+| 2.12 | **Settings keeps its shell:** Settings opened from the Hub shows the Hub header; opened from Student it keeps Student's sidebar. The Reminder sections are headed "Student reminders". Enabling a device in one is reflected in the other. | Not yet run | | |
 
 ## 3. Reminders (push)
 
@@ -51,7 +57,7 @@ Details: [push-notifications.md](push-notifications.md) and [worker.md](worker.m
 | --- | --- | --- | --- | --- |
 | 3.1 | **Keys:** VAPID keys generated, in `.env`, `docker compose up -d` run; Settings no longer says push isn't set up. | Not yet run | | |
 | 3.2 | **iPhone, installed app:** Settings, Enable reminders on this device, allow. Settings shows "Reminders are enabled on this device" and "1 device is enabled." | Not yet run | | |
-| 3.3 | **iPhone:** Send test push. The notification arrives (with the app in the background or closed) and tapping it opens Assignments. | Not yet run | | |
+| 3.3 | **iPhone:** Send test push. The notification arrives (with the app in the background or closed) and tapping it opens Student's Assignments page (`/student/assignments`). | Not yet run | | |
 | 3.4 | **iPhone, Safari tab (not installed):** Settings explains that the installed app is required. | Not yet run | | |
 | 3.5 | **iPhone:** deny the permission once (or switch it off in iOS Settings); Settings shows the blocked message with the fix. | Not yet run | | |
 | 3.6 | **Receive a real Morning Reminder (iPhone):** turn the Reminders switch on in Settings, set the morning reminder time a few minutes ahead, add an Assignment due today. Within about 5 minutes after that time the phone receives "1 assignment due today" (a count, no title) and tapping it opens Assignments. No second Morning Reminder arrives the same day. | Not yet run | | |

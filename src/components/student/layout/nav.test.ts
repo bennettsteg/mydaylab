@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { isMoreActive, moreSections, phoneTabs } from "@/components/layout/nav";
+import { isMoreActive, isSectionActive, moreSections, phoneTabs } from "@/components/layout/nav";
 
 import { studentNav } from "./nav";
 
 describe("student nav config", () => {
   it("lists the seven sections in the agreed sidebar order", () => {
     expect(studentNav.sections.map((s) => [s.label, s.href])).toEqual([
-      ["Dashboard", "/"],
-      ["Assignments", "/assignments"],
-      ["Courses", "/courses"],
-      ["Schedule", "/schedule"],
-      ["Calendar", "/calendar"],
-      ["Links", "/links"],
-      ["Settings", "/settings"],
+      ["Dashboard", "/student"],
+      ["Assignments", "/student/assignments"],
+      ["Courses", "/student/courses"],
+      ["Schedule", "/student/schedule"],
+      ["Calendar", "/student/calendar"],
+      ["Links", "/student/links"],
+      ["Settings", "/student/settings"],
     ]);
   });
 
@@ -32,10 +32,22 @@ describe("student nav config", () => {
     ]);
   });
 
+  it("links back to the Hub at the root", () => {
+    expect(studentNav.hub.href).toBe("/");
+  });
+
+  it("highlights the Dashboard only on its own page, not on every page under /student", () => {
+    const [dashboard, assignments] = studentNav.sections;
+    expect(isSectionActive("/student", dashboard)).toBe(true);
+    expect(isSectionActive("/student/assignments", dashboard)).toBe(false);
+    expect(isSectionActive("/student/assignments", assignments)).toBe(true);
+    expect(isSectionActive("/student/courses/abc", studentNav.sections[2])).toBe(true);
+  });
+
   it("highlights More when the current page is one of its sections", () => {
-    expect(isMoreActive(studentNav, "/links")).toBe(true);
-    expect(isMoreActive(studentNav, "/settings")).toBe(true);
-    expect(isMoreActive(studentNav, "/courses")).toBe(false);
-    expect(isMoreActive(studentNav, "/")).toBe(false);
+    expect(isMoreActive(studentNav, "/student/links")).toBe(true);
+    expect(isMoreActive(studentNav, "/student/settings")).toBe(true);
+    expect(isMoreActive(studentNav, "/student/courses")).toBe(false);
+    expect(isMoreActive(studentNav, "/student")).toBe(false);
   });
 });

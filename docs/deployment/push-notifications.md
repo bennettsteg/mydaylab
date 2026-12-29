@@ -66,7 +66,7 @@ When a push service answers 404 or 410 (the device uninstalled the app, revoked 
 
 ## Sending from code
 
-The worker's daily Reminders (and the Settings test push) use `sendPushToUser(userId, payload, options?)` in `src/lib/push/send.ts`. It pushes to every device the user enabled, deletes the ones the push service reports gone, never throws for a delivery problem, and returns `{ sent, removed, failed, error? }`. Build the payload with `buildMorningReminderPayload(count)` or `buildLastChanceReminderPayload(count)` from `src/lib/push/payload.ts`: generic and count-only, so no assignment titles pass through Apple's relay, and tapping opens `/assignments`.
+The worker's daily Reminders (and the Settings test push) use `sendPushToUser(userId, payload, options?)` in `src/lib/push/send.ts`. It pushes to every device the user enabled, deletes the ones the push service reports gone, never throws for a delivery problem, and returns `{ sent, removed, failed, error? }`. Build the payload with `buildMorningReminderPayload(count)` or `buildLastChanceReminderPayload(count)` from `src/lib/push/payload.ts`: generic and count-only, so no assignment titles pass through Apple's relay, and tapping opens `/student/assignments`.
 
 ## Manual verification checklist
 

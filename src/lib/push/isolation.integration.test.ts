@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import SettingsPage from "@/app/(dashboard)/settings/page";
+import { SettingsView } from "@/components/settings/SettingsView";
 import { prisma } from "@/lib/db";
 import { logout } from "@/server-actions/auth-actions";
 import { disableDevicePush, enableDevicePush, sendTestPush } from "@/server-actions/push-actions";
@@ -150,7 +150,7 @@ describe("another account's id inside the input", () => {
 // their props, so the serialised tree is what the account gets to see.
 describe("what an account's Settings page shows", () => {
   it("lists and counts only its own devices, and no keys", async () => {
-    const html = JSON.stringify(await SettingsPage());
+    const html = JSON.stringify(await SettingsView({ userId: acting.userId }));
 
     expect(html).toContain(bPhone.endpoint);
     expect(html).toContain("1 device is enabled.");

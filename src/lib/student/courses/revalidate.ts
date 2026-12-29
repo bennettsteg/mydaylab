@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
  * added, edited or dropped. Call from a server action.
  */
 export function revalidateCourseViews(): void {
-  revalidatePath("/courses", "layout"); // the Courses list and each Course's detail page
-  revalidatePath("/schedule");
-  revalidatePath("/assignments");
-  revalidatePath("/calendar");
-  revalidatePath("/");
+  revalidatePath("/student/courses", "layout"); // the Courses list and each Course's detail page
+  revalidatePath("/student/schedule");
+  revalidatePath("/student/assignments");
+  revalidatePath("/student/calendar");
+  revalidatePath("/student");
 }

@@ -81,13 +81,13 @@ describe("push payload handling", () => {
   it("reads the generic count-only payload the server sends", () => {
     expect(
       sw.parsePushPayload(
-        JSON.stringify({ title: "MyDayLab", body: "2 assignments due today", url: "/assignments" }),
+        JSON.stringify({ title: "MyDayLab", body: "2 assignments due today", url: "/student/assignments" }),
       ),
-    ).toEqual({ title: "MyDayLab", body: "2 assignments due today", url: "/assignments" });
+    ).toEqual({ title: "MyDayLab", body: "2 assignments due today", url: "/student/assignments" });
   });
 
   it("still yields something to show for an empty or malformed push (iOS requires a visible notification)", () => {
-    const fallback = { title: "MyDayLab", body: "You have assignments due today.", url: "/assignments" };
+    const fallback = { title: "MyDayLab", body: "You have assignments due today.", url: "/student/assignments" };
     expect(sw.parsePushPayload(null)).toEqual(fallback);
     expect(sw.parsePushPayload("")).toEqual(fallback);
     expect(sw.parsePushPayload("not json")).toEqual(fallback);
@@ -97,17 +97,17 @@ describe("push payload handling", () => {
   it("only ever opens a same-origin path, falling back to Assignments", () => {
     for (const url of ["https://evil.example/phish", "//evil.example", "javascript:alert(1)", 5, ""]) {
       expect(sw.parsePushPayload(JSON.stringify({ title: "t", body: "b", url })).url).toBe(
-        "/assignments",
+        "/student/assignments",
       );
     }
-    expect(sw.parsePushPayload(JSON.stringify({ title: "t", body: "b", url: "/courses" })).url).toBe(
-      "/courses",
+    expect(sw.parsePushPayload(JSON.stringify({ title: "t", body: "b", url: "/student/courses" })).url).toBe(
+      "/student/courses",
     );
   });
 
   it("builds a notification that remembers where a tap should go", () => {
     expect(
-      sw.buildNotification({ title: "MyDayLab", body: "1 assignment due today", url: "/assignments" }),
+      sw.buildNotification({ title: "MyDayLab", body: "1 assignment due today", url: "/student/assignments" }),
     ).toEqual({
       title: "MyDayLab",
       options: {
@@ -115,7 +115,7 @@ describe("push payload handling", () => {
         icon: "/icons/icon-192.png",
         badge: "/icons/icon-192.png",
         tag: "mydaylab-reminder",
-        data: { url: "/assignments" },
+        data: { url: "/student/assignments" },
       },
     });
   });
@@ -125,14 +125,14 @@ describe("tapping a notification", () => {
   const origin = "https://host.tail1234.ts.net";
 
   it("opens Assignments in a new window when the app isn't open", () => {
-    expect(sw.planNotificationClick([], "/assignments", origin)).toEqual({
+    expect(sw.planNotificationClick([], "/student/assignments", origin)).toEqual({
       action: "open",
-      url: `${origin}/assignments`,
+      url: `${origin}/student/assignments`,
     });
   });
 
   it("brings the open app forward and navigates it to Assignments", () => {
-    expect(sw.planNotificationClick([`${origin}/courses`], "/assignments", origin)).toEqual({
+    expect(sw.planNotificationClick([`${origin}/student/courses`], "/student/assignments", origin)).toEqual({
       action: "focus",
       index: 0,
       navigate: true,
@@ -142,8 +142,8 @@ describe("tapping a notification", () => {
   it("prefers a window that is already on Assignments and leaves it where it is", () => {
     expect(
       sw.planNotificationClick(
-        [`${origin}/courses`, `${origin}/assignments?course=abc`],
-        "/assignments",
+        [`${origin}/student/courses`, `${origin}/student/assignments?course=abc`],
+        "/student/assignments",
         origin,
       ),
     ).toEqual({ action: "focus", index: 1, navigate: false });
@@ -151,7 +151,7 @@ describe("tapping a notification", () => {
 
   it("ignores windows from other origins", () => {
     expect(
-      sw.planNotificationClick(["https://other.example/assignments"], "/assignments", origin),
-    ).toEqual({ action: "open", url: `${origin}/assignments` });
+      sw.planNotificationClick(["https://other.example/student/assignments"], "/student/assignments", origin),
+    ).toEqual({ action: "open", url: `${origin}/student/assignments` });
   });
 });

@@ -27,7 +27,7 @@ export function NextDuePanel({ items }: { items: NextDueItem[] }) {
         <h2 id="next-due-heading" className="text-xl font-bold">
           Assignments
         </h2>
-        <Link href="/assignments" className="text-sm font-semibold text-highlight hover:underline">
+        <Link href="/student/assignments" className="text-sm font-semibold text-highlight hover:underline">
           View all
         </Link>
       </header>

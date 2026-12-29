@@ -46,7 +46,7 @@ function staleCacheNames(keys, current) {
   );
 }
 
-const DEFAULT_URL = "/assignments";
+const DEFAULT_URL = "/student/assignments";
 const NOTIFICATION_ICON = "/icons/icon-192.png";
 /** One Reminder replaces an earlier undismissed one instead of stacking. */
 const NOTIFICATION_TAG = "mydaylab-reminder";

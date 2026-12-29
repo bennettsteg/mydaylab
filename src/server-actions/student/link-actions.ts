@@ -16,7 +16,7 @@ const NOT_FOUND: ActionResult = { ok: false, error: "That link no longer exists.
 
 export async function createLink(input: LinkInput) {
   await createLinkForUser(await requireUserId(), input);
-  revalidatePath("/links");
+  revalidatePath("/student/links");
 }
 
 export async function deleteLink(id: string): Promise<ActionResult> {
@@ -24,6 +24,6 @@ export async function deleteLink(id: string): Promise<ActionResult> {
   if (!isId(id)) return NOT_FOUND;
   if (!(await deleteLinkForUser(userId, id))) return NOT_FOUND;
 
-  revalidatePath("/links");
+  revalidatePath("/student/links");
   return { ok: true };
 }

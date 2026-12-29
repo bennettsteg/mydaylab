@@ -33,7 +33,7 @@ export function AddAssignmentButton({
 
   if (courses.length === 0) {
     return (
-      <Link href="/courses" className={buttonVariants({ size: "lg", className: "h-10 px-4" })}>
+      <Link href="/student/courses" className={buttonVariants({ size: "lg", className: "h-10 px-4" })}>
         Add a course first
       </Link>
     );

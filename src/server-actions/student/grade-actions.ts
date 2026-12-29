@@ -26,8 +26,8 @@ const NOT_FOUND: ActionResult = { ok: false, error: "That course or item no long
 
 /** Grades show on the Course detail page (a child of /courses) and on the Course cards. */
 function revalidateGrades() {
-  revalidatePath("/courses", "layout");
-  revalidatePath("/");
+  revalidatePath("/student/courses", "layout");
+  revalidatePath("/student");
 }
 
 function result(changed: boolean): ActionResult {

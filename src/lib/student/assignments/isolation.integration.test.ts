@@ -1,9 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import AssignmentsPage from "@/app/(dashboard)/assignments/page";
-import CalendarPage from "@/app/(dashboard)/calendar/page";
-import CoursesPage from "@/app/(dashboard)/courses/page";
-import DashboardPage from "@/app/(dashboard)/page";
+import AssignmentsPage from "@/app/student/assignments/page";
+import CalendarPage from "@/app/student/calendar/page";
+import CoursesPage from "@/app/student/courses/page";
+import DashboardPage from "@/app/student/page";
 import { prisma } from "@/lib/db";
 import { runReminderTick } from "@/lib/student/reminders/tick";
 import {

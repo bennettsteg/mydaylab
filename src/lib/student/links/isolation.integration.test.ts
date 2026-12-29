@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import LinksPage from "@/app/(dashboard)/links/page";
+import LinksPage from "@/app/student/links/page";
 import { prisma } from "@/lib/db";
 import { createLink, deleteLink } from "@/server-actions/student/link-actions";
 

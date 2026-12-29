@@ -19,10 +19,10 @@ const NOT_FOUND: ActionResult = {
 };
 
 function revalidateAssignmentPages() {
-  revalidatePath("/");
-  revalidatePath("/assignments");
-  revalidatePath("/calendar");
-  revalidatePath("/courses");
+  revalidatePath("/student");
+  revalidatePath("/student/assignments");
+  revalidatePath("/student/calendar");
+  revalidatePath("/student/courses");
 }
 
 function result(changed: boolean): ActionResult {

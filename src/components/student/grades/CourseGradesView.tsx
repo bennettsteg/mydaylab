@@ -98,7 +98,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6">
       <div>
-        <Link href="/courses" className="text-sm text-muted-foreground hover:underline">
+        <Link href="/student/courses" className="text-sm text-muted-foreground hover:underline">
           ← Courses
         </Link>
         <div className="mt-1 flex items-start justify-between gap-4">

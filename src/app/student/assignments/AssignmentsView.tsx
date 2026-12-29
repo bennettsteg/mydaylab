@@ -98,7 +98,7 @@ export function AssignmentsView({
   }
 
   function setFilter(courseId: string) {
-    router.replace(courseId === ALL_COURSES ? "/assignments" : `/assignments?course=${courseId}`, {
+    router.replace(courseId === ALL_COURSES ? "/student/assignments" : `/student/assignments?course=${courseId}`, {
       scroll: false,
     });
   }
@@ -125,7 +125,7 @@ export function AssignmentsView({
       {courses.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
           Add a course on the{" "}
-          <Link href="/courses" className="text-highlight underline hover:text-foreground">
+          <Link href="/student/courses" className="text-highlight underline hover:text-foreground">
             Courses
           </Link>{" "}
           page before adding assignments.

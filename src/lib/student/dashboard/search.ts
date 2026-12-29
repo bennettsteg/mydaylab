@@ -54,7 +54,7 @@ export function searchDashboard(
         id: course.id,
         title: course.name,
         subtitle: "Course",
-        href: `/courses/${course.id}`,
+        href: `/student/courses/${course.id}`,
       },
     });
   }
@@ -70,7 +70,7 @@ export function searchDashboard(
         id: assignment.id,
         title: assignment.title,
         subtitle: courseName ? `Assignment · ${courseName}` : "Assignment",
-        href: `/assignments?course=${assignment.courseId}&assignment=${assignment.id}`,
+        href: `/student/assignments?course=${assignment.courseId}&assignment=${assignment.id}`,
       },
     });
   }

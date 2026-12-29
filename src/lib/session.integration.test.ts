@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import AssignmentsPage from "@/app/(dashboard)/assignments/page";
+import AssignmentsPage from "@/app/student/assignments/page";
 import LoginPage from "@/app/(auth)/login/page";
 import { createAccount, disableAccount, enableAccount, setPassword } from "@/lib/accounts/store";
 import { handlers } from "@/lib/auth";
@@ -105,7 +105,7 @@ describe("with a current session", () => {
     await expect(assignmentsPage()).resolves.toBeTruthy();
   });
 
-  it("sends /login on to the dashboard", async () => {
+  it("sends /login on to the Hub", async () => {
     await expect(LoginPage()).rejects.toMatchObject({
       digest: expect.stringMatching(/^NEXT_REDIRECT;\w+;\/;/),
     });
