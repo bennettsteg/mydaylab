@@ -1,8 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import FitnessDashboardPage from "@/app/fitness/page";
 import FitnessLogPage from "@/app/fitness/log/page";
 import FitnessLogDetailPage from "@/app/fitness/log/[logId]/page";
 import { prisma } from "@/lib/db";
+import { getFitnessDashboard } from "@/lib/fitness/dashboard/store";
 import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
 import { openLogPage } from "@/lib/fitness/logs/store";
 import {
@@ -337,6 +339,21 @@ describe("what an account's pages show", () => {
     expect((await openLogPage(A)).recent.map((log) => log.id)).toEqual([aLog]);
   });
 
+  it("starting a Log cleans up only the caller's own stale empty Logs", async () => {
+    const stale = {
+      localDate: new Date("2026-01-01T00:00:00Z"),
+      createdAt: new Date("2026-01-01T12:00:00Z"),
+    };
+    const staleEmptyA = await prisma.fitnessWorkoutLog.create({ data: { userId: A, ...stale } });
+    const staleEmptyB = await prisma.fitnessWorkoutLog.create({ data: { userId: B, ...stale } });
+
+    expect(await startLog({})).toMatchObject({ ok: true });
+
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: staleEmptyB.id } })).toBeNull();
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: staleEmptyA.id } })).not.toBeNull();
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: aLog } })).not.toBeNull();
+  });
+
   it("opens only its own Log on the logging page; another account's id is a 404", async () => {
     const own = JSON.stringify(await FitnessLogDetailPage({ params: Promise.resolve({ logId: bLog }) }));
     expect(own).toContain("Bravo Press");
@@ -348,5 +365,42 @@ describe("what an account's pages show", () => {
     await expect(
       FitnessLogDetailPage({ params: Promise.resolve({ logId: "" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("what the Fitness Dashboard shows", () => {
+  it("is built from the caller's own Logs, Exercises and Workouts only", async () => {
+    const html = JSON.stringify(await FitnessDashboardPage());
+    expect(html).toContain(bLog);
+    expect(html).toContain("Bravo Press");
+    expect(html).not.toContain(aLog);
+    expect(html).not.toContain("Alpha");
+  });
+
+  it("reads nothing of another account's Logs, Exercises or Workouts", async () => {
+    await prisma.fitnessWorkout.create({
+      data: {
+        userId: B,
+        name: "Bravo day",
+        exercises: { create: { exerciseId: bExercise, position: 0 } },
+      },
+    });
+    // The week of both accounts' Logs, which are dated Sun 20 Dec.
+    const now = new Date("2026-12-20T18:00:00Z");
+    const mine = await getFitnessDashboard(B, now);
+    expect(mine).toMatchObject({ hasExercises: true, hasWorkouts: true, weekCount: 1 });
+    expect(mine.lastWorkout).toMatchObject({ id: bLog, exerciseNames: ["Bravo Press"] });
+
+    // A still has an Exercise and a Log with a Set; once B has none, none of A's shows for B.
+    await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: B } });
+    await prisma.fitnessWorkout.deleteMany({ where: { userId: B } });
+    await prisma.fitnessExercise.deleteMany({ where: { userId: B } });
+    expect(await getFitnessDashboard(B, now)).toMatchObject({
+      lastWorkout: null,
+      weekCount: 0,
+      hasExercises: false,
+      hasWorkouts: false,
+    });
+    expect((await getFitnessDashboard(A, now)).lastWorkout).toMatchObject({ id: aLog });
   });
 });
