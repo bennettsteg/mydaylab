@@ -55,6 +55,7 @@ model User {
   reminderState     ReminderState?
   links             Link[]
   pushSubscriptions PushSubscription[]
+  fitnessExercises  FitnessExercise[]
 }
 
 model Account {
@@ -209,6 +210,30 @@ model Link {
   name      String
   url       String
   createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// The unit an Exercise's Set weights are stored and shown in, with no conversion between them.
+enum ExerciseUnit {
+  KG
+  LB
+}
+
+// Fitness: a named strength movement (issue #47). Private to its account (`userId`). Sets, added
+// later, belong to it; the unit is changeable only while it has none, and it can be deleted only
+// then. Archiving (`archivedAt`) hides it from pickers and leaves Logs and Progress intact.
+model FitnessExercise {
+  id         String       @id @default(cuid())
+  userId     String
+  name       String
+  // A muscle group or any short note.
+  note       String?
+  unit       ExerciseUnit @default(KG)
+  archivedAt DateTime?
+  createdAt  DateTime     @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
