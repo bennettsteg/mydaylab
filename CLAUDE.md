@@ -174,6 +174,10 @@ A `FitnessWorkout` carries `userId` and a name; its ordered Exercises are `Fitne
 - **`exerciseIdsWithSets`** (`exercises/usage.ts`) is the one place that decides "has Sets", via the Sets' Log owner; it drives the Exercise unit lock and delete refusal. `exerciseRules.integration.test.ts` proves both with real Sets.
 - UI is `src/components/fitness/log/` (`LoggingScreen` > `ExerciseCard` > `SetRowView`, `AddExerciseDialog`, `StartLogPanel`, `LogList`); routes are `/fitness/log` and `/fitness/log/[logId]`. The Previous column is a placeholder until prefill lands.
 
+### Fitness Log calendar (`src/lib/fitness/calendar/`)
+
+The month grid on `/fitness/log`. `getLogMonth(userId, {year, month})` returns the days with a Log that has Sets (and how many Logs each); `getLogDay(userId, date)` returns that day's Logs (as `LogDetail`) with only the Exercises that have Sets, earliest started first. Both read the stored `localDate` and never turn an instant into a day, so changing the Settings timezone cannot move an old Log (tested); both answer a malformed month or day with nothing. The month and the picked day travel in the URL (`?month=YYYY-MM&day=YYYY-MM-DD`, parsed by `parseMonthParam` / `parseDayParam`), so the page is a server component and `LogCalendar` / `DayLogs` are plain components with links. The pure month maths (`month.ts`: `monthGrid`, `shiftMonth`, grouping) is a copy of Student's, not an import, because Sub-apps don't import each other and Student's is not in shared code; keep the two independent. The calendar reads are covered in `logs/isolation.integration.test.ts`.
+
 ## Agent skills
 
 ### Issue tracker
