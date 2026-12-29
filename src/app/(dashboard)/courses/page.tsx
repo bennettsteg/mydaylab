@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
-import { earliestDueByCourse } from "@/lib/courses/nextDue";
-import { currentGradesByCourse } from "@/lib/grades/store";
+import { earliestDueByCourse } from "@/lib/student/courses/nextDue";
+import { currentGradesByCourse } from "@/lib/student/grades/store";
 import { getProfile } from "@/lib/profile/profile";
 import { requireUserId } from "@/lib/session";
 import { formatDueDay } from "@/lib/time";

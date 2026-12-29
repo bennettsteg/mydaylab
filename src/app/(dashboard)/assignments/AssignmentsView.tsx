@@ -13,8 +13,8 @@ import { CompleteAssignmentDialog } from "@/components/assignments/CompleteAssig
 import { StatusBadge } from "@/components/assignments/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DEFAULT_DUE_TIME, visibleAssignments } from "@/lib/assignments/list";
-import { assignmentStatus } from "@/lib/assignments/status";
+import { DEFAULT_DUE_TIME, visibleAssignments } from "@/lib/student/assignments/list";
+import { assignmentStatus } from "@/lib/student/assignments/status";
 import { formatDueDay, formatDueTime, localDate, localTimeOfDay } from "@/lib/time";
 
 export interface AssignmentDTO {

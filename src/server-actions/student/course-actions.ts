@@ -1,14 +1,14 @@
 "use server";
 
 import type { ActionResult } from "@/lib/actionResult";
-import { courseDropImpact, dropCourse, type CourseDropImpact } from "@/lib/courses/drop";
-import { revalidateCourseViews } from "@/lib/courses/revalidate";
+import { courseDropImpact, dropCourse, type CourseDropImpact } from "@/lib/student/courses/drop";
+import { revalidateCourseViews } from "@/lib/student/courses/revalidate";
 import {
   COURSE_NOT_FOUND,
   createCourse as createCourseRow,
   updateCourse as updateCourseRow,
-} from "@/lib/courses/store";
-import type { CourseInput } from "@/lib/courses/validation";
+} from "@/lib/student/courses/store";
+import type { CourseInput } from "@/lib/student/courses/validation";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 

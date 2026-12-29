@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { formatPercent } from "@/lib/grades/format";
+import { formatPercent } from "@/lib/student/grades/format";
 
 export interface DashboardCourse {
   id: string;

@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TimeInput } from "@/components/ui/time-input";
-import { createCourse, updateCourse } from "@/server-actions/course-actions";
+import { createCourse, updateCourse } from "@/server-actions/student/course-actions";
 
 import type { CourseCardDTO } from "./types";
 

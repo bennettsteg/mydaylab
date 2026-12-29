@@ -23,7 +23,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { TimeInput } from "@/components/ui/time-input";
 import { zonedTimeToInstant } from "@/lib/time";
-import { createAssignment, updateAssignment } from "@/server-actions/assignment-actions";
+import { createAssignment, updateAssignment } from "@/server-actions/student/assignment-actions";
 
 export interface CourseOption {
   id: string;

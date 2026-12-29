@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { categoryScore, currentGrade, weightTotal } from "@/lib/grades/currentGrade";
-import { formatNumber, formatPercent } from "@/lib/grades/format";
-import { deleteGradeEntry } from "@/server-actions/grade-actions";
+import { categoryScore, currentGrade, weightTotal } from "@/lib/student/grades/currentGrade";
+import { formatNumber, formatPercent } from "@/lib/student/grades/format";
+import { deleteGradeEntry } from "@/server-actions/student/grade-actions";
 
 import { CategoryDeleteDialog } from "./CategoryDeleteDialog";
 import { CategoryFormDialog, type EditableCategory } from "./CategoryFormDialog";

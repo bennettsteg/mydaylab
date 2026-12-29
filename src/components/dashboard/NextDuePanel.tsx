@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CompleteAssignmentDialog } from "@/components/assignments/CompleteAssignmentDialog";
 import { StatusBadge } from "@/components/assignments/StatusBadge";
 import { Button } from "@/components/ui/button";
-import type { AssignmentStatus } from "@/lib/assignments/status";
+import type { AssignmentStatus } from "@/lib/student/assignments/status";
 
 export interface NextDueItem {
   id: string;

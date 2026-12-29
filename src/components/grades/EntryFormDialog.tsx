@@ -19,8 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatNumber } from "@/lib/grades/format";
-import { addGradeEntry, updateGradeEntry } from "@/server-actions/grade-actions";
+import { formatNumber } from "@/lib/student/grades/format";
+import { addGradeEntry, updateGradeEntry } from "@/server-actions/student/grade-actions";
 
 export interface EditableEntry {
   id: string;
