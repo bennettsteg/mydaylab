@@ -1,0 +1,76 @@
+"use server";
+
+import type { ActionResult } from "@/lib/actionResult";
+import { revalidateLogViews } from "@/lib/fitness/logs/revalidate";
+import {
+  addExerciseToLog as addExerciseToLogRow,
+  deleteLog as deleteLogRow,
+  deleteSet as deleteSetRow,
+  LOG_NOT_FOUND,
+  LOG_OR_EXERCISE_NOT_FOUND,
+  removeExerciseFromLog as removeExerciseFromLogRow,
+  saveSet as saveSetRow,
+  SET_NOT_FOUND,
+  startLog as startLogRow,
+  type SaveSetResult,
+  type StartLogResult,
+} from "@/lib/fitness/logs/store";
+import type { SetInput } from "@/lib/fitness/logs/validation";
+import { isId } from "@/lib/ids";
+import { requireUserId } from "@/lib/session";
+
+/** Starts a freehand Workout Log for `input.date`, or today in the Account's timezone. */
+export async function startLog(input: { date?: string }): Promise<StartLogResult> {
+  const result = await startLogRow(await requireUserId(), input);
+  if (result.ok) revalidateLogViews();
+  return result;
+}
+
+export async function addExerciseToLog(logId: string, exerciseId: string): Promise<ActionResult> {
+  const userId = await requireUserId();
+  if (!isId(logId) || !isId(exerciseId)) return LOG_OR_EXERCISE_NOT_FOUND;
+  const result = await addExerciseToLogRow(userId, logId, exerciseId);
+  if (result.ok) revalidateLogViews();
+  return result;
+}
+
+export async function removeExerciseFromLog(
+  logId: string,
+  exerciseId: string,
+): Promise<ActionResult> {
+  const userId = await requireUserId();
+  if (!isId(logId) || !isId(exerciseId)) return LOG_OR_EXERCISE_NOT_FOUND;
+  const result = await removeExerciseFromLogRow(userId, logId, exerciseId);
+  if (result.ok) revalidateLogViews();
+  return result;
+}
+
+/** Ticking a Set row saves it; the answer carries the id that unticking deletes. */
+export async function saveSet(
+  logId: string,
+  exerciseId: string,
+  input: SetInput,
+): Promise<SaveSetResult> {
+  const userId = await requireUserId();
+  if (!isId(logId) || !isId(exerciseId)) return LOG_OR_EXERCISE_NOT_FOUND;
+  const result = await saveSetRow(userId, logId, exerciseId, input);
+  if (result.ok) revalidateLogViews();
+  return result;
+}
+
+/** Unticking a Set row deletes it. */
+export async function deleteSet(setId: string): Promise<ActionResult> {
+  const userId = await requireUserId();
+  if (!isId(setId)) return SET_NOT_FOUND;
+  const result = await deleteSetRow(userId, setId);
+  if (result.ok) revalidateLogViews();
+  return result;
+}
+
+export async function deleteLog(logId: string): Promise<ActionResult> {
+  const userId = await requireUserId();
+  if (!isId(logId)) return LOG_NOT_FOUND;
+  const result = await deleteLogRow(userId, logId);
+  if (result.ok) revalidateLogViews();
+  return result;
+}

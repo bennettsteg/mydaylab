@@ -138,6 +138,7 @@ describe("without a session", () => {
         "app/fitness/layout.tsx",
         "app/fitness/page.tsx",
         "app/fitness/log/page.tsx",
+        "app/fitness/log/[logId]/page.tsx",
         "app/fitness/progress/page.tsx",
         "app/fitness/workouts/page.tsx",
         "app/fitness/exercises/page.tsx",
