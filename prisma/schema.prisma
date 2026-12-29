@@ -57,6 +57,7 @@ model User {
   pushSubscriptions  PushSubscription[]
   fitnessExercises   FitnessExercise[]
   fitnessWorkoutLogs FitnessWorkoutLog[]
+  fitnessWorkouts    FitnessWorkout[]
 }
 
 model Account {
@@ -236,9 +237,10 @@ model FitnessExercise {
   archivedAt DateTime?
   createdAt  DateTime     @default(now())
 
-  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  logExercises FitnessLogExercise[]
-  sets         FitnessSet[]
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutEntries FitnessWorkoutExercise[]
+  logExercises   FitnessLogExercise[]
+  sets           FitnessSet[]
 
   @@index([userId])
 }
@@ -298,6 +300,38 @@ model FitnessSet {
   exercise FitnessExercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
   @@index([logId])
+  @@index([exerciseId])
+}
+
+// Fitness: a named, ordered list of Exercises (issue #48), such as "Push day". It holds no
+// weights, reps or targets. Private to its account (`userId`). Deleting one never touches Workout
+// Logs: a Log keeps only an optional link and a name snapshot (added with Workout Logging).
+model FitnessWorkout {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user      User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises FitnessWorkoutExercise[]
+
+  @@index([userId])
+}
+
+// One Exercise in a Workout, at `position` (0-based; gaps are fine, only the order matters).
+// Carries no `userId`: every query goes through the parent Workout's owner, and the Exercise
+// named must be the same account's and not archived. Archiving or deleting an Exercise removes
+// its entries.
+model FitnessWorkoutExercise {
+  id         String @id @default(cuid())
+  workoutId  String
+  exerciseId String
+  position   Int
+
+  workout  FitnessWorkout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise FitnessExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([workoutId, exerciseId])
   @@index([exerciseId])
 }
 
