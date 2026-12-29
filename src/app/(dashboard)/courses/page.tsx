@@ -4,8 +4,8 @@ import { currentGradesByCourse } from "@/lib/student/grades/store";
 import { getProfile } from "@/lib/profile/profile";
 import { requireUserId } from "@/lib/session";
 import { formatDueDay } from "@/lib/time";
-import { CoursesView } from "@/components/courses/CoursesView";
-import type { CourseCardDTO } from "@/components/courses/types";
+import { CoursesView } from "@/components/student/courses/CoursesView";
+import type { CourseCardDTO } from "@/components/student/courses/types";
 
 export default async function CoursesPage() {
   const userId = await requireUserId();

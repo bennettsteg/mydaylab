@@ -8,12 +8,12 @@ import { currentGradesByCourse } from "@/lib/student/grades/store";
 import { getProfile } from "@/lib/profile/profile";
 import { DEFAULT_TIMEZONE } from "@/lib/profile/validation";
 import { formatDueDay } from "@/lib/time";
-import { AddAssignmentButton } from "@/components/dashboard/AddAssignmentButton";
-import { CoursesGrid } from "@/components/dashboard/CoursesGrid";
-import { HeaderSearch } from "@/components/dashboard/HeaderSearch";
-import { NextDuePanel } from "@/components/dashboard/NextDuePanel";
-import { StatCards } from "@/components/dashboard/StatCards";
-import { ThisWeekStrip } from "@/components/dashboard/ThisWeekStrip";
+import { AddAssignmentButton } from "@/components/student/dashboard/AddAssignmentButton";
+import { CoursesGrid } from "@/components/student/dashboard/CoursesGrid";
+import { HeaderSearch } from "@/components/student/dashboard/HeaderSearch";
+import { NextDuePanel } from "@/components/student/dashboard/NextDuePanel";
+import { StatCards } from "@/components/student/dashboard/StatCards";
+import { ThisWeekStrip } from "@/components/student/dashboard/ThisWeekStrip";
 
 const NEXT_DUE_LIMIT = 5;
 

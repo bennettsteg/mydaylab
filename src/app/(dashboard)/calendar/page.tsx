@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getProfile } from "@/lib/profile/profile";
 import { requireUserId } from "@/lib/session";
-import { CalendarMonth } from "@/components/calendar/CalendarMonth";
+import { CalendarMonth } from "@/components/student/calendar/CalendarMonth";
 
 // Month grid of open Assignment due dates only (completed Assignments are deleted, so every
 // row is open). Day grouping and "today" use the profile timezone.
