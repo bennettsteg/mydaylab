@@ -183,6 +183,13 @@ A `FitnessWorkout` carries `userId` and a name; its ordered Exercises are `Fitne
 
 The month grid on `/fitness/log`. `getLogMonth(userId, {year, month})` returns the days with a Log that has Sets (and how many Logs each); `getLogDay(userId, date)` returns that day's Logs (as `LogDetail`) with only the Exercises that have Sets, earliest started first. Both read the stored `localDate` and never turn an instant into a day, so changing the Settings timezone cannot move an old Log (tested); both answer a malformed month or day with nothing. The month and the picked day travel in the URL (`?month=YYYY-MM&day=YYYY-MM-DD`, parsed by `parseMonthParam` / `parseDayParam`), so the page is a server component and `LogCalendar` / `DayLogs` are plain components with links. The pure month maths (`month.ts`: `monthGrid`, `shiftMonth`, grouping) is a copy of Student's, not an import, because Sub-apps don't import each other and Student's is not in shared code; keep the two independent. The calendar reads are covered in `logs/isolation.integration.test.ts`.
 
+### Fitness Progress (`src/lib/fitness/progress/`)
+
+- **Progression is pure** (`progression.ts`, `buildProgression`): one point per Workout Log with Sets of the Exercise; value is that Log's heaviest Set weight (most reps wins a tie, and its reps go to the tooltip); ordered by Log `localDate`, then Log `createdAt`; summary is start (first point), current (last), change (rounded to 2 decimals) and best (max). No separate "starting weight" field.
+- **The read** is `getProgression(userId, exerciseId)` in `store.ts`: `null` for an unknown id, another account's Exercise, or a value that fails `isId` (the page turns that into `notFound()`). Archived Exercises chart like any other. Weights are in the Exercise's own unit, never converted.
+- **The chart is hand-built SVG, no dependency.** Scales, tick values and point positions are pure (`chart.ts`: `buildChart`, `niceTicks`; date axis linear in days via `dayNumber`, value axis padded and never below zero, one point centred); `format.ts` has the labels. `components/fitness/progress/ProgressChart.tsx` only draws what `buildChart` returns, in theme-token classes (`stroke-primary`, `fill-muted-foreground`, `stroke-border`). Tooltip on hover, tap or keyboard focus (arrow keys move between points); the SVG has a title and description and a "View as a table" `<details>` is the text alternative.
+- The page (`/fitness/progress?exercise=<id>`) shows the first Exercise with Sets when no id is given; the picker lists active and archived Exercises. `progress/isolation.integration.test.ts` proves the read and the page against two accounts.
+
 ## Agent skills
 
 ### Issue tracker
