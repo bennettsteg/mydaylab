@@ -1,5 +1,5 @@
 [Unit]
-Description=StudyDesk: nightly backup
+Description=MyDayLab: nightly backup
 
 [Timer]
 OnCalendar=*-*-* 03:15:00

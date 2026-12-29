@@ -11,9 +11,9 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "StudyDesk",
+  title: "MyDayLab",
   description: "Personal dashboard for courses, assignments and grades.",
-  applicationName: "StudyDesk",
+  applicationName: "MyDayLab",
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   // status bar, which is why the layout pads for env(safe-area-inset-top) (see globals.css).
   appleWebApp: {
     capable: true,
-    title: "StudyDesk",
+    title: "MyDayLab",
     statusBarStyle: "black-translucent",
   },
   // Next emits the standard `mobile-web-app-capable`; older iOS only honours the Apple name.

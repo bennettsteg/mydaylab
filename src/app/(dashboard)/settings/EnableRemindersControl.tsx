@@ -120,7 +120,7 @@ export function EnableRemindersControl({
       const registration = await activeRegistration();
       if (!registration) {
         setMessage({
-          text: "StudyDesk's background service isn't running, so reminders can't be set up. It only runs in the installed or production build. Reload and try again.",
+          text: "MyDayLab's background service isn't running, so reminders can't be set up. It only runs in the installed or production build. Reload and try again.",
           isError: true,
         });
         return;

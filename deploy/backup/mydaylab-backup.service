@@ -1,5 +1,5 @@
 [Unit]
-Description=StudyDesk: encrypted off-VM database backup
+Description=MyDayLab: encrypted off-VM database backup
 # Install and operate: docs/deployment/backups.md.
 Wants=network-online.target
 After=network-online.target docker.service

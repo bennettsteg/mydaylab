@@ -1,6 +1,6 @@
 # The production stack
 
-`docker-compose.yml` runs StudyDesk and its database on the VM. Nothing publishes a port: the app is reached only through the host's separately run Cloudflare tunnel, on a public HTTPS address, behind the login ([ADR-0004](../adr/0004-public-https-through-the-hosts-tunnel.md)).
+`docker-compose.yml` runs MyDayLab and its database on the VM. Nothing publishes a port: the app is reached only through the host's separately run Cloudflare tunnel, on a public HTTPS address, behind the login ([ADR-0004](../adr/0004-public-https-through-the-hosts-tunnel.md)).
 
 ```
 browser ──https──▶ Cloudflare ──tunnel──▶ cloudflared (run separately on the host)

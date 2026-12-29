@@ -36,7 +36,7 @@ export default async function SettingsPage() {
       <section className="space-y-4 rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-bold">Reminders on this device</h2>
         <p className="text-sm text-muted-foreground">
-          Reminders are pushed to each device you enable here. Open StudyDesk on the device you
+          Reminders are pushed to each device you enable here. Open MyDayLab on the device you
           want, from the installed app on iPhone, and press the button.
         </p>
         <EnableRemindersControl

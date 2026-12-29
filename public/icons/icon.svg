@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112.64" fill="#810505"/>
-<g transform="translate(83.96799999999996 83.96799999999996) scale(14.336000000000002)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></g>
+<defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e2b2b"/><stop offset="1" stop-color="#292727"/></linearGradient></defs>
+<rect width="512" height="512" rx="112.64" fill="url(#t)"/>
+<g transform="translate(83.96799999999996 83.96799999999996) scale(14.336000000000002)"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#eeebeb" d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/>
+<path stroke="#2dd4a8" d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/>
+</g><circle cx="12" cy="12" r="1.9" fill="#e0564a"/></g>
 </svg>

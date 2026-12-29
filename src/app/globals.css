@@ -39,7 +39,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* StudyDesk extras (see :root). */
+  /* Extra palette colors (see :root). */
   --color-highlight: var(--highlight);
   --color-due-soon: var(--due-soon);
   --color-due-soon-foreground: var(--due-soon-foreground);
@@ -55,7 +55,7 @@
 }
 
 /*
- * StudyDesk palette, sampled from the design mockups (design/*.png): warm charcoal
+ * Palette, sampled from the design mockups (design/*.png): warm charcoal
  * surfaces, a deep oxblood red primary, soft rose highlights, and a cream "Due soon"
  * badge. There is a single (dark) palette and no light/dark toggle.
  */

@@ -9,7 +9,7 @@ import {
 describe("Morning Reminder push payload", () => {
   it("is count-only: one Assignment due today", () => {
     expect(buildMorningReminderPayload(1)).toEqual({
-      title: "StudyDesk",
+      title: "MyDayLab",
       body: "1 assignment due today",
       url: "/assignments",
     });
@@ -33,7 +33,7 @@ describe("Morning Reminder push payload", () => {
 describe("Last-chance Reminder push payload", () => {
   it("is count-only, prefixed to distinguish it from the Morning Reminder", () => {
     expect(buildLastChanceReminderPayload(1)).toEqual({
-      title: "StudyDesk",
+      title: "MyDayLab",
       body: "Last chance: 1 assignment due today",
       url: "/assignments",
     });
@@ -57,7 +57,7 @@ describe("Last-chance Reminder push payload", () => {
 describe("test push payload", () => {
   it("confirms reminders work and also opens Assignments", () => {
     expect(buildTestPayload()).toEqual({
-      title: "StudyDesk",
+      title: "MyDayLab",
       body: "Test reminder: this device will get your daily Reminders.",
       url: "/assignments",
     });

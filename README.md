@@ -1,4 +1,4 @@
-# StudyDesk
+# MyDayLab
 
 A personal dashboard for one student: courses, assignments and grades entered by hand, and daily push Reminders for assignments due today. It is self-hosted with Docker on a VM, reached on a public HTTPS address through the host's Cloudflare tunnel, and installed as an app (PWA) on the student's own devices. It is not a multi-tenant service: there is no sign-up, though more than one account can be created on the server. Everything requires a username and password login.
 

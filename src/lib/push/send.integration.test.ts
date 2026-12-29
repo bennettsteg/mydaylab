@@ -67,7 +67,7 @@ describe("sendPushToUser", () => {
     expect(delivered.map((d) => d.endpoint).sort()).toEqual([laptop.endpoint, phone.endpoint].sort());
     for (const d of delivered) {
       expect(JSON.parse(d.body)).toEqual({
-        title: "StudyDesk",
+        title: "MyDayLab",
         body: "2 assignments due today",
         url: "/assignments",
       });

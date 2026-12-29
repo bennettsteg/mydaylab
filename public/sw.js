@@ -1,5 +1,5 @@
 /*
- * StudyDesk service worker.
+ * MyDayLab service worker.
  *
  * Scope is deliberately tiny: the app is online-only. This worker caches exactly one thing
  * (the static offline page) and uses it when a page navigation can't reach the server, for
@@ -18,8 +18,8 @@
 // ---------------------------------------------------------------------------------------
 
 /** Bump the suffix when public/offline.html changes so old copies are evicted on activate. */
-const OFFLINE_CACHE = "studydesk-offline-v2";
-const OFFLINE_CACHE_PREFIX = "studydesk-offline-";
+const OFFLINE_CACHE = "mydaylab-offline-v3";
+const OFFLINE_CACHE_PREFIXES = ["mydaylab-offline-", "studydesk-offline-"];
 const OFFLINE_URL = "/offline.html";
 
 /** Only GET page navigations are intercepted. Everything else goes straight to the network. */
@@ -36,15 +36,20 @@ function shouldServeOfflineFallback(outcome) {
   return outcome.status === 502 || outcome.status === 503 || outcome.status === 504;
 }
 
-/** Older StudyDesk offline caches to delete. Foreign caches and the current one are kept. */
+/**
+ * Older offline caches to delete, including the one from before the rename to MyDayLab.
+ * Foreign caches and the current one are kept.
+ */
 function staleCacheNames(keys, current) {
-  return keys.filter((key) => key.startsWith(OFFLINE_CACHE_PREFIX) && key !== current);
+  return keys.filter(
+    (key) => OFFLINE_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix)) && key !== current,
+  );
 }
 
 const DEFAULT_URL = "/assignments";
 const NOTIFICATION_ICON = "/icons/icon-192.png";
 /** One Reminder replaces an earlier undismissed one instead of stacking. */
-const NOTIFICATION_TAG = "studydesk-reminder";
+const NOTIFICATION_TAG = "mydaylab-reminder";
 
 /** Only same-origin absolute paths ("/x"), never "//host" or full URLs, may be opened on tap. */
 function safePath(value) {
@@ -59,7 +64,7 @@ function safePath(value) {
  */
 function parsePushPayload(text) {
   const fallback = {
-    title: "StudyDesk",
+    title: "MyDayLab",
     body: "You have assignments due today.",
     url: DEFAULT_URL,
   };
@@ -141,7 +146,7 @@ if (typeof ServiceWorkerGlobalScope !== "undefined" && self instanceof ServiceWo
     const cached = await caches.match(OFFLINE_URL, { cacheName: OFFLINE_CACHE });
     return (
       cached ||
-      new Response("Can't reach StudyDesk. Check your connection.", {
+      new Response("Can't reach MyDayLab. Check your connection.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       })
