@@ -305,7 +305,7 @@ describe("starting from a Workout, and prefill", () => {
     await workoutOf(A, "Alpha day", [aExercise]);
     await workoutOf(B, "Bravo day", [bExercise]);
 
-    const list = JSON.stringify(await FitnessLogPage());
+    const list = JSON.stringify(await FitnessLogPage({ searchParams: Promise.resolve({}) }));
     expect(list).toContain("Bravo day");
     expect(list).not.toContain("Alpha day");
 
