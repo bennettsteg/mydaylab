@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { getFitnessDashboard } from "@/lib/fitness/dashboard/store";
 import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
-import { openLogPage } from "@/lib/fitness/logs/store";
+import { getLog, openLogPage } from "@/lib/fitness/logs/store";
 import {
   addExerciseToLog,
   deleteLog,
@@ -460,5 +460,17 @@ describe("what the Fitness Dashboard shows", () => {
       hasWorkouts: false,
     });
     expect((await getFitnessDashboard(A, now)).lastWorkout).toMatchObject({ id: aLog });
+  });
+});
+
+describe("opening a Log by id", () => {
+  it("getLog answers another account's Log, an unknown one and a crafted one with null", async () => {
+    expect(await getLog(B, aLog)).toBeNull();
+    expect(await getLog(B, `no-such-id-${RUN}`)).toBeNull();
+    for (const crafted of CRAFTED) {
+      expect(await getLog(B, crafted)).toBeNull();
+    }
+    expect((await getLog(B, bLog))?.exercises.map((e) => e.exerciseId)).toEqual([bExercise]);
+    expect((await getLog(A, aLog))?.id).toBe(aLog);
   });
 });
