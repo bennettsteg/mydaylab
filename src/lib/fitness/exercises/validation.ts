@@ -53,6 +53,9 @@ export function parseExerciseInput(input: ExerciseInput): ParseExerciseResult {
   return { ok: true, value: { name, note: note === "" ? null : note, unit } };
 }
 
+/** What an Exercise that isn't the account's (or is gone) is answered with. */
+export const EXERCISE_NOT_FOUND_MESSAGE = "That exercise no longer exists.";
+
 /** What deleting an Exercise with logged Sets is refused with; it offers Archive instead. */
 export const EXERCISE_HAS_SETS_MESSAGE =
   "This exercise has logged sets, so it can't be deleted. Archive it instead to keep your history.";

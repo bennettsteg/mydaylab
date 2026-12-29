@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { exerciseIdsWithSets } from "./usage";
 import {
   EXERCISE_HAS_SETS_MESSAGE,
+  EXERCISE_NOT_FOUND_MESSAGE,
   EXERCISE_UNIT_LOCKED_MESSAGE,
   parseExerciseInput,
   type ExerciseInput,
@@ -19,7 +20,7 @@ import {
 /** Another account's Exercise gets the same answer as one that was never there. */
 export const EXERCISE_NOT_FOUND: ActionResult = {
   ok: false,
-  error: "That exercise no longer exists.",
+  error: EXERCISE_NOT_FOUND_MESSAGE,
 };
 
 const UNIT_LOCKED: ActionResult = { ok: false, error: EXERCISE_UNIT_LOCKED_MESSAGE };
@@ -103,11 +104,22 @@ export async function updateExercise(
   return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
-/** Hides the Exercise from pickers; Logs and Progress that use it are untouched. */
+/**
+ * Hides the Exercise from pickers and takes it out of every Workout that lists it (unarchiving
+ * does not put it back); Logs and Progress that use it are untouched.
+ */
 export async function archiveExercise(userId: string, id: string): Promise<ActionResult> {
-  const { count } = await prisma.fitnessExercise.updateMany({
-    where: { id, userId, archivedAt: null },
-    data: { archivedAt: new Date() },
+  const count = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.fitnessExercise.updateMany({
+      where: { id, userId, archivedAt: null },
+      data: { archivedAt: new Date() },
+    });
+    if (count > 0) {
+      await tx.fitnessWorkoutExercise.deleteMany({
+        where: { exerciseId: id, workout: { userId } },
+      });
+    }
+    return count;
   });
   if (count > 0) return { ok: true };
   // Nothing changed: either it was already archived (fine) or it isn't this account's.

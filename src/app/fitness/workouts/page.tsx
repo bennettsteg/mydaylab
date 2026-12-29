@@ -1,16 +1,10 @@
-import { ClipboardList } from "lucide-react";
-
-import { SectionPlaceholder } from "@/components/fitness/layout/SectionPlaceholder";
+import { WorkoutsView } from "@/components/fitness/workouts/WorkoutsView";
+import { listExercises } from "@/lib/fitness/exercises/store";
+import { listWorkouts } from "@/lib/fitness/workouts/store";
 import { requireUserId } from "@/lib/session";
 
 export default async function FitnessWorkoutsPage() {
-  await requireUserId();
-  return (
-    <SectionPlaceholder
-      title="Workouts"
-      subtitle="Named lists of Exercises you do together"
-      icon={ClipboardList}
-      message="No workouts yet. Once you have some Exercises, build a workout like Push day from them."
-    />
-  );
+  const userId = await requireUserId();
+  const [workouts, exercises] = await Promise.all([listWorkouts(userId), listExercises(userId)]);
+  return <WorkoutsView workouts={workouts} exercises={exercises.active} />;
 }
