@@ -1,0 +1,262 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import FitnessLogPage from "@/app/fitness/log/page";
+import FitnessLogDetailPage from "@/app/fitness/log/[logId]/page";
+import { prisma } from "@/lib/db";
+import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
+import { openLogPage } from "@/lib/fitness/logs/store";
+import {
+  addExerciseToLog,
+  deleteLog,
+  deleteSet,
+  removeExerciseFromLog,
+  saveSet,
+  startLog,
+} from "@/server-actions/fitness/log-actions";
+
+// Live-database tests that one account can't reach another's Workout Logs, Log Exercises or Sets,
+// through the server actions and the pages themselves. Two accounts, A (the owner of what is
+// attacked) and B. Only the session is stood in for: session.integration.test.ts proves who
+// requireUserId() answers with. Grows with each Fitness area; the final pass is ticket #55.
+
+const acting = vi.hoisted(() => ({ userId: "" }));
+vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+const RUN = `${process.pid}-${Date.now()}`;
+const A = `fitness-log-isolation-a-${RUN}`;
+const B = `fitness-log-isolation-b-${RUN}`;
+
+const LOG_GONE = { ok: false, error: "That workout log no longer exists." };
+const LOG_OR_EXERCISE_GONE = { ok: false, error: "That log or exercise no longer exists." };
+const SET_GONE = { ok: false, error: "That set no longer exists." };
+
+let aLog: string; // A's Log, with A's exercise and one ticked Set
+let aExercise: string;
+let aSet: string;
+let bLog: string; // B's Log, with B's exercise and one ticked Set
+let bExercise: string;
+let bSet: string;
+
+const actAs = (userId: string) => {
+  acting.userId = userId;
+};
+
+async function build(userId: string, name: string) {
+  const exercise = await prisma.fitnessExercise.create({ data: { userId, name } });
+  const log = await prisma.fitnessWorkoutLog.create({
+    data: {
+      userId,
+      localDate: new Date("2026-12-20T00:00:00Z"),
+      exercises: { create: { exerciseId: exercise.id, position: 0 } },
+    },
+  });
+  const set = await prisma.fitnessSet.create({
+    data: { logId: log.id, exerciseId: exercise.id, position: 0, weight: 50, reps: 10 },
+  });
+  return { exercise: exercise.id, log: log.id, set: set.id };
+}
+
+/** Everything of an account's Fitness logging, for "nothing changed". */
+const everything = async (userId: string) => ({
+  logs: await prisma.fitnessWorkoutLog.findMany({ where: { userId }, orderBy: { id: "asc" } }),
+  logExercises: await prisma.fitnessLogExercise.findMany({
+    where: { log: { userId } },
+    orderBy: { id: "asc" },
+  }),
+  sets: await prisma.fitnessSet.findMany({ where: { log: { userId } }, orderBy: { id: "asc" } }),
+  exercises: await prisma.fitnessExercise.findMany({ where: { userId }, orderBy: { id: "asc" } }),
+});
+
+beforeEach(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [A, B] } } });
+  await prisma.user.createMany({ data: [{ id: A }, { id: B }] });
+  ({ exercise: aExercise, log: aLog, set: aSet } = await build(A, "Alpha Press"));
+  ({ exercise: bExercise, log: bLog, set: bSet } = await build(B, "Bravo Press"));
+  actAs(B);
+});
+
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [A, B] } } });
+  await prisma.$disconnect();
+});
+
+// Server action arguments are whatever the client sends, whatever their TypeScript types say.
+const CRAFTED = [undefined, null, {}, { not: "" }, ""] as unknown as string[];
+
+describe("an id that isn't a string, anywhere an action takes one", () => {
+  beforeEach(() => actAs(A));
+
+  it.each(CRAFTED)("%j as a Log id matches none of the caller's own Logs", async (crafted) => {
+    const before = await everything(A);
+    expect(await addExerciseToLog(crafted, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await removeExerciseFromLog(crafted, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await saveSet(crafted, aExercise, { weight: 1, reps: 1, position: 0 })).toEqual(
+      LOG_OR_EXERCISE_GONE,
+    );
+    expect(await deleteLog(crafted)).toEqual(LOG_GONE);
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it.each(CRAFTED)("%j as an Exercise id matches none of the caller's own", async (crafted) => {
+    const before = await everything(A);
+    expect(await addExerciseToLog(aLog, crafted)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await removeExerciseFromLog(aLog, crafted)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await saveSet(aLog, crafted, { weight: 1, reps: 1, position: 0 })).toEqual(
+      LOG_OR_EXERCISE_GONE,
+    );
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it.each(CRAFTED)("%j as a Set id matches none of the caller's own Sets", async (crafted) => {
+    const before = await everything(A);
+    expect(await deleteSet(crafted)).toEqual(SET_GONE);
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it("a crafted Set input saves nothing", async () => {
+    const before = await everything(A);
+    for (const crafted of CRAFTED) {
+      const result = await saveSet(aLog, aExercise, crafted as never);
+      expect(result.ok).toBe(false);
+    }
+    expect(await saveSet(aLog, aExercise, { weight: { not: "" }, reps: {}, position: 0 } as never))
+      .toMatchObject({ ok: false });
+    expect(await everything(A)).toEqual(before);
+  });
+});
+
+describe("another account's Log, Exercise or Set, by id", () => {
+  it("can't have an Exercise added to its Log", async () => {
+    const before = await everything(A);
+    // B's own Exercise into A's Log, and A's Log id with no such Exercise.
+    expect(await addExerciseToLog(aLog, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await addExerciseToLog(aLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it("can't have an Exercise taken out of its Log", async () => {
+    const before = await everything(A);
+    expect(await removeExerciseFromLog(aLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it("can't be given a Set, and its Exercise can't be ticked into the caller's own Log", async () => {
+    const before = await everything(A);
+    const mine = await everything(B);
+    const set = { weight: 60, reps: 5, position: 1 };
+
+    expect(await saveSet(aLog, aExercise, set)).toEqual(LOG_OR_EXERCISE_GONE);
+    // A's Exercise isn't in B's Log, and B's Log can't be given it.
+    expect(await addExerciseToLog(bLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
+    expect(await saveSet(bLog, aExercise, set)).toEqual(LOG_OR_EXERCISE_GONE);
+
+    expect(await everything(A)).toEqual(before);
+    expect(await everything(B)).toEqual(mine);
+  });
+
+  it("can't have a Set deleted", async () => {
+    const before = await everything(A);
+    expect(await deleteSet(aSet)).toEqual(SET_GONE);
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it("can't be deleted, and a Log id that never existed answers the same way", async () => {
+    const before = await everything(A);
+    expect(await deleteLog(aLog)).toEqual(LOG_GONE);
+    expect(await deleteLog(`no-such-id-${RUN}`)).toEqual(LOG_GONE);
+    expect(await deleteSet(`no-such-id-${RUN}`)).toEqual(SET_GONE);
+    expect(await everything(A)).toEqual(before);
+  });
+
+  it("is still the owner's to change", async () => {
+    actAs(A);
+    expect(await saveSet(aLog, aExercise, { weight: 60, reps: 5, position: 1 })).toMatchObject({
+      ok: true,
+    });
+    expect(await deleteSet(aSet)).toEqual({ ok: true });
+    expect(await removeExerciseFromLog(aLog, aExercise)).toEqual({ ok: true });
+    expect(await deleteLog(aLog)).toEqual({ ok: true });
+    expect((await everything(A)).logs).toEqual([]);
+    expect((await everything(B)).logs).toHaveLength(1);
+    expect(await prisma.fitnessSet.findUnique({ where: { id: bSet } })).not.toBeNull();
+  });
+});
+
+describe("another account's id inside the input", () => {
+  it("ignores a userId, a logId and an id in a Set or a start, so nothing can be planted", async () => {
+    const before = await everything(A);
+    await startLog({ date: "2026-12-01", userId: A } as never);
+    await saveSet(bLog, bExercise, {
+      weight: 70,
+      reps: 4,
+      position: 1,
+      userId: A,
+      logId: aLog,
+      exerciseId: aExercise,
+    } as never);
+
+    expect(await everything(A)).toEqual(before);
+    expect(await prisma.fitnessWorkoutLog.count({ where: { userId: B } })).toBe(2);
+    const planted = await prisma.fitnessSet.findMany({ where: { logId: bLog, weight: 70 } });
+    expect(planted).toHaveLength(1);
+    expect(planted[0].exerciseId).toBe(bExercise);
+  });
+});
+
+describe("the Exercise rules never see another account's Sets", () => {
+  it("doesn't lock the unit or refuse deleting because of someone else's Set", async () => {
+    // B's own Exercise has a Set (built above), so its unit is locked.
+    expect(await updateExercise(B, bExercise, { name: "Bravo Press", unit: "LB" })).toEqual({
+      ok: false,
+      error: expect.stringContaining("locked"),
+    });
+    // Without it, A's Set (which still exists) doesn't keep B's Exercise locked.
+    await prisma.fitnessSet.delete({ where: { id: bSet } });
+    expect(await updateExercise(B, bExercise, { name: "Bravo Press", unit: "LB" })).toEqual({
+      ok: true,
+    });
+    // Another account's Exercise id, whatever Sets it has, isn't the caller's to delete.
+    expect(await deleteExercise(B, aExercise)).toEqual({
+      ok: false,
+      error: "That exercise no longer exists.",
+    });
+    expect(await prisma.fitnessExercise.count({ where: { id: aExercise } })).toBe(1);
+  });
+});
+
+// A page is an async function returning elements; everything it hands to the browser is in
+// their props, so the serialised tree is what the account gets to see.
+describe("what an account's pages show", () => {
+  it("lists only its own Logs on the Log page, and cleans up only its own empty Logs", async () => {
+    const staleEmptyA = await prisma.fitnessWorkoutLog.create({
+      data: { userId: A, localDate: new Date("2026-01-01T00:00:00Z"), createdAt: new Date("2026-01-01T12:00:00Z") },
+    });
+
+    const html = JSON.stringify(await FitnessLogPage());
+    expect(html).toContain(bLog);
+    expect(html).toContain("Bravo Press");
+    expect(html).not.toContain(aLog);
+    expect(html).not.toContain("Alpha");
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: staleEmptyA.id } })).not.toBeNull();
+    expect((await openLogPage(A)).recent.map((log) => log.id)).toEqual([aLog]);
+  });
+
+  it("opens only its own Log on the logging page; another account's id is a 404", async () => {
+    const own = JSON.stringify(await FitnessLogDetailPage({ params: Promise.resolve({ logId: bLog }) }));
+    expect(own).toContain("Bravo Press");
+    expect(own).not.toContain("Alpha");
+
+    await expect(
+      FitnessLogDetailPage({ params: Promise.resolve({ logId: aLog }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(
+      FitnessLogDetailPage({ params: Promise.resolve({ logId: "" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});

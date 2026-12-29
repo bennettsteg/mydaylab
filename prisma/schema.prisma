@@ -26,16 +26,16 @@ model User {
   // HTTP. `username`/`passwordHash` are both null until the CLI's bootstrap case runs.
   // `sessionVersion` is bumped by set-password/disable/enable so existing sessions can be
   // invalidated; `disabled` blocks login without deleting the account's data.
-  username       String?  @unique
+  username       String? @unique
   passwordHash   String?
-  sessionVersion Int      @default(0)
-  disabled       Boolean  @default(false)
+  sessionVersion Int     @default(0)
+  disabled       Boolean @default(false)
 
   // Profile and reminder preferences (Settings). `name` above is the Profile's full name;
   // `email`, `emailVerified` and `image` are unused.
-  program          String?
+  program                String?
   // Free-text Term label shown in page headers and the Dashboard greeting; not an entity.
-  termLabel        String?
+  termLabel              String?
   // IANA timezone name. Anchors "due today" and both Reminder times of day, wherever the server runs.
   timezone               String  @default("America/Chicago")
   // Local wall-clock time of day (in `timezone`) for the Morning Reminder, "HH:mm".
@@ -46,16 +46,17 @@ model User {
   // survive turning it off.
   remindersEnabled       Boolean @default(false)
 
-  accounts          Account[]
-  sessions          Session[]
-  courses           Course[]
-  assignments       Assignment[]
-  notifications     NotificationItem[]
-  mailSyncState     MailSyncState?
-  reminderState     ReminderState?
-  links             Link[]
-  pushSubscriptions PushSubscription[]
-  fitnessExercises  FitnessExercise[]
+  accounts           Account[]
+  sessions           Session[]
+  courses            Course[]
+  assignments        Assignment[]
+  notifications      NotificationItem[]
+  mailSyncState      MailSyncState?
+  reminderState      ReminderState?
+  links              Link[]
+  pushSubscriptions  PushSubscription[]
+  fitnessExercises   FitnessExercise[]
+  fitnessWorkoutLogs FitnessWorkoutLog[]
 }
 
 model Account {
@@ -235,9 +236,69 @@ model FitnessExercise {
   archivedAt DateTime?
   createdAt  DateTime     @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logExercises FitnessLogExercise[]
+  sets         FitnessSet[]
 
   @@index([userId])
+}
+
+// Fitness: one training session on one local calendar day (issue #49). Private to its account
+// (`userId`). `localDate` is the day the Account chose in its timezone at the time, stored as a
+// plain date and never derived from an instant afterwards, so a later timezone change can't move
+// it. Several Logs can share a day. `workoutId` and `workoutName` are the Workout it was started
+// from, if any: a plain column and a snapshot, so deleting a Workout never alters or breaks a
+// Log (the foreign key arrives with the Workout-start ticket, #50). A Log with no Sets is not
+// history: every read leaves it out, and one from before the current day is deleted when its
+// Account next opens or starts a Log.
+model FitnessWorkoutLog {
+  id          String   @id @default(cuid())
+  userId      String
+  localDate   DateTime @db.Date
+  createdAt   DateTime @default(now())
+  workoutId   String?
+  workoutName String?
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises FitnessLogExercise[]
+  sets      FitnessSet[]
+
+  @@index([userId, localDate])
+}
+
+// The Exercises of a Workout Log, in order: copied from a Workout when it starts and extended
+// freehand, so reopening a Log restores its structure. No `userId`: reached through its Log.
+model FitnessLogExercise {
+  id         String   @id @default(cuid())
+  logId      String
+  exerciseId String
+  position   Int
+  createdAt  DateTime @default(now())
+
+  log      FitnessWorkoutLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+  exercise FitnessExercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([logId, exerciseId])
+  @@index([exerciseId])
+}
+
+// One performed run of an Exercise in a Workout Log. A row exists only once ticked; unticking
+// deletes it. The weight is stored as entered, in the Exercise's unit. No `userId`: reached
+// through its Log.
+model FitnessSet {
+  id         String   @id @default(cuid())
+  logId      String
+  exerciseId String
+  position   Int
+  weight     Decimal  @db.Decimal(7, 2)
+  reps       Int
+  createdAt  DateTime @default(now())
+
+  log      FitnessWorkoutLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+  exercise FitnessExercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@index([logId])
+  @@index([exerciseId])
 }
 
 enum NotificationSource {
@@ -289,15 +350,15 @@ model PushSubscription {
 // Per-user Reminder bookkeeping, written by the worker's reminder tick. Persisted (not kept in
 // memory) so a worker restart can never send a second Reminder of either kind in one local day.
 model ReminderState {
-  userId String @id
+  userId                  String    @id
   // The user's local calendar date (YYYY-MM-DD, in their timezone at send time) that the last
   // Morning Reminder was sent for, or null if never (or only failed attempts have been
   // recorded). The guard compares it with today's local date.
-  morningSentLocalDate String?
+  morningSentLocalDate    String?
   // When the last Morning Reminder attempt failed for a transient reason (no device accepted
   // it). The guard waits before trying again; a later success or a new local day makes it
   // irrelevant.
-  morningFailedAt DateTime?
+  morningFailedAt         DateTime?
   // Same pair, for the Last-chance Reminder.
   lastChanceSentLocalDate String?
   lastChanceFailedAt      DateTime?
