@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { courseGrades } from "@/lib/student/grades/store";
 import { requireUserId } from "@/lib/session";
-import { CourseGradesView } from "@/components/grades/CourseGradesView";
+import { CourseGradesView } from "@/components/student/grades/CourseGradesView";
 
 /**
  * Course detail: the Grade Scheme editor and Grade Entries table. New UI with no design yet,

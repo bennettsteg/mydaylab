@@ -8,9 +8,9 @@ import {
   AssignmentForm,
   type AssignmentFormValues,
   type CourseOption,
-} from "@/components/assignments/AssignmentForm";
-import { CompleteAssignmentDialog } from "@/components/assignments/CompleteAssignmentDialog";
-import { StatusBadge } from "@/components/assignments/StatusBadge";
+} from "@/components/student/assignments/AssignmentForm";
+import { CompleteAssignmentDialog } from "@/components/student/assignments/CompleteAssignmentDialog";
+import { StatusBadge } from "@/components/student/assignments/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DEFAULT_DUE_TIME, visibleAssignments } from "@/lib/student/assignments/list";

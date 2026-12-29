@@ -1,6 +1,6 @@
 import { requireUserId } from "@/lib/session";
-import { MobileNav } from "@/components/layout/MobileNav";
-import { Sidebar } from "@/components/layout/Sidebar";
+import { MobileNav } from "@/components/student/layout/MobileNav";
+import { Sidebar } from "@/components/student/layout/Sidebar";
 
 export default async function DashboardLayout({
   children,

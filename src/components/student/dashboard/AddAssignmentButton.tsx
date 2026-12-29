@@ -8,7 +8,7 @@ import {
   AssignmentForm,
   type AssignmentFormValues,
   type CourseOption,
-} from "@/components/assignments/AssignmentForm";
+} from "@/components/student/assignments/AssignmentForm";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DEFAULT_DUE_TIME } from "@/lib/student/assignments/list";
 import { localDate } from "@/lib/time";

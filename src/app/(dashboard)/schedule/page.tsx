@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
-import { ScheduleGrid, type CourseScheduleDTO } from "@/components/courses/ScheduleGrid";
+import { ScheduleGrid, type CourseScheduleDTO } from "@/components/student/courses/ScheduleGrid";
 
 export default async function SchedulePage() {
   const userId = await requireUserId();
