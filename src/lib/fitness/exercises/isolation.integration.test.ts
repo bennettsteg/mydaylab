@@ -2,6 +2,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FitnessExercisesPage from "@/app/fitness/exercises/page";
 import { prisma } from "@/lib/db";
+import { listExercises } from "@/lib/fitness/exercises/store";
+import { exerciseIdsWithSets } from "@/lib/fitness/exercises/usage";
 import {
   archiveExercise,
   createExercise,
@@ -138,5 +140,31 @@ describe("what an account's pages show", () => {
     expect(html).not.toContain("Alpha");
     expect(html).not.toContain("alpha");
     expect(html).not.toContain(a);
+  });
+});
+
+describe("the Exercise reads themselves", () => {
+  it("listExercises returns only the caller's own, whatever the other account has", async () => {
+    await addExercise(A, "Alpha Archived", true);
+    const lists = await listExercises(B);
+    expect(lists.active.map((e) => e.id)).toEqual([b]);
+    expect(lists.archived).toEqual([]);
+    expect(JSON.stringify(lists)).not.toContain(a);
+  });
+
+  it("exerciseIdsWithSets never reports another account's Exercise, or a Set in another account's Log", async () => {
+    const log = await prisma.fitnessWorkoutLog.create({
+      data: { userId: A, localDate: new Date("2026-12-20T00:00:00Z") },
+    });
+    // A's Log holds a Set of A's Exercise, and (a row the database allows but no action writes)
+    // one naming B's Exercise: neither may count as B's Sets, nor the first as B's to see.
+    await prisma.fitnessSet.createMany({
+      data: [
+        { logId: log.id, exerciseId: a, position: 0, weight: 50, reps: 5 },
+        { logId: log.id, exerciseId: b, position: 1, weight: 50, reps: 5 },
+      ],
+    });
+    expect([...(await exerciseIdsWithSets(B, [a, b]))]).toEqual([]);
+    expect([...(await exerciseIdsWithSets(A, [a, b]))].sort()).toEqual([a, b].sort());
   });
 });

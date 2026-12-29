@@ -210,6 +210,7 @@ export async function getPreviousSets(
 
 /** One Log with its Exercises and ticked Sets, or null when it isn't this account's. */
 export async function getLog(userId: string, logId: string): Promise<LogDetail | null> {
+  if (!isId(logId)) return null;
   const log = await prisma.fitnessWorkoutLog.findFirst({
     where: { id: logId, userId },
     include: {

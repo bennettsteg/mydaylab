@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FitnessWorkoutsPage from "@/app/fitness/workouts/page";
 import { prisma } from "@/lib/db";
+import { listWorkouts } from "@/lib/fitness/workouts/store";
 import { archiveExercise } from "@/server-actions/fitness/exercise-actions";
 import {
   createWorkout,
@@ -211,5 +212,14 @@ describe("what an account's pages show", () => {
     });
     const html = JSON.stringify(await FitnessWorkoutsPage());
     expect(html).not.toContain("Bravo Retired");
+  });
+});
+
+describe("the Workout read itself", () => {
+  it("listWorkouts returns only the caller's own Workouts, with only their own Exercises", async () => {
+    const lists = await listWorkouts(B);
+    expect(lists.map((w) => w.id)).toEqual([bWorkout]);
+    expect(lists[0].exercises.map((e) => e.id)).toEqual([bExercise]);
+    expect(JSON.stringify(lists)).not.toContain("Alpha");
   });
 });
