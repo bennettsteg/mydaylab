@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
+import { legacyStudentRedirects } from "./src/lib/student/routing/legacyRedirects";
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Student moved under /student (ADR-0005); the old URLs keep working, temporarily.
+  async redirects() {
+    return legacyStudentRedirects();
+  },
   async headers() {
     return [
       {

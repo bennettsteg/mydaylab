@@ -1,9 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import CourseDetailPage from "@/app/(dashboard)/courses/[courseId]/page";
-import CoursesPage from "@/app/(dashboard)/courses/page";
-import DashboardPage from "@/app/(dashboard)/page";
-import SchedulePage from "@/app/(dashboard)/schedule/page";
+import CourseDetailPage from "@/app/student/courses/[courseId]/page";
+import CoursesPage from "@/app/student/courses/page";
+import DashboardPage from "@/app/student/page";
+import SchedulePage from "@/app/student/schedule/page";
 import { prisma } from "@/lib/db";
 import {
   createCourse,

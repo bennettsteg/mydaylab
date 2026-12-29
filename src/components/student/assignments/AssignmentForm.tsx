@@ -184,7 +184,7 @@ export function AssignmentForm({
               <>
                 {" "}
                 Not your timezone?{" "}
-                <Link href="/settings" className="text-highlight underline hover:text-foreground">
+                <Link href="/student/settings" className="text-highlight underline hover:text-foreground">
                   Set it in Settings
                 </Link>
                 .

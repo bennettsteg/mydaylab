@@ -2,7 +2,7 @@ import { requireUserId } from "@/lib/session";
 import { StudentMobileNav } from "@/components/student/layout/StudentMobileNav";
 import { StudentSidebar } from "@/components/student/layout/StudentSidebar";
 
-export default async function DashboardLayout({
+export default async function StudentLayout({
   children,
 }: {
   children: React.ReactNode;

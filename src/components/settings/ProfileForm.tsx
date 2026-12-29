@@ -151,7 +151,7 @@ export function ProfileForm({ initial, timeZones }: ProfileFormProps) {
       </section>
 
       <section className="rounded-xl border border-border bg-card p-6">
-        <h2 className="mb-5 text-lg font-bold">Reminders</h2>
+        <h2 className="mb-5 text-lg font-bold">Student reminders</h2>
         <div className="space-y-5">
           <label className="flex items-center gap-3 text-[15px]">
             <Checkbox

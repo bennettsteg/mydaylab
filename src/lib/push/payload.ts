@@ -10,7 +10,7 @@ export interface PushPayload {
 }
 
 const TITLE = "MyDayLab";
-const ASSIGNMENTS_URL = "/assignments";
+const ASSIGNMENTS_URL = "/student/assignments";
 
 function dueTodayBody(dueTodayCount: number, prefix: string): string {
   if (!Number.isInteger(dueTodayCount) || dueTodayCount < 1) {

@@ -19,7 +19,7 @@ export default async function LoginPage() {
             <UserRound className="h-9 w-9 text-foreground" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold">Student Dashboard</h1>
+            <h1 className="text-xl font-semibold">MyDayLab</h1>
             <p className="mt-1 text-sm text-muted-foreground">Sign in to continue.</p>
           </div>
         </div>

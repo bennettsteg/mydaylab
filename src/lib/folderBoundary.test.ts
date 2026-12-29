@@ -19,25 +19,16 @@ const SUBAPPS = ["student", "fitness"] as const;
 // The folders a Sub-app owns, relative to src/.
 const SUBAPP_ROOTS = ["components", "lib", "server-actions", "app"] as const;
 
-// The Student pages still sit in the `(dashboard)` route group until they move under /student.
-// Until then that group is Student code; delete this entry when the routes move.
-const TRANSITIONAL_STUDENT_FOLDERS = ["app/(dashboard)"];
-// Settings is shared by every Sub-app (it is mounted under each), so it is not Student code even
-// while it sits in that group.
-const SHARED_FOLDERS = ["app/(dashboard)/settings"];
-
 // A shared file that has to name a Sub-app on purpose. Keep this list short and give the reason.
 const ALLOWED: Record<string, { imports: string[]; reason: string }> = {
   "lib/session.integration.test.ts": {
-    imports: ["server-actions/student/link-actions", "app/(dashboard)/assignments/page"],
+    imports: ["server-actions/student/link-actions", "app/student/assignments/page"],
     reason: "uses a real Student action and page as the sample requests when proving the guard",
   },
 };
 
 /** Which area a path (relative to src/, forward slashes, no extension needed) belongs to. */
 export function areaOf(relPath: string): Area {
-  if (SHARED_FOLDERS.some((folder) => isInside(relPath, folder))) return "shared";
-  if (TRANSITIONAL_STUDENT_FOLDERS.some((folder) => isInside(relPath, folder))) return "student";
   for (const subapp of SUBAPPS) {
     if (SUBAPP_ROOTS.some((root) => isInside(relPath, `${root}/${subapp}`))) return subapp;
   }
@@ -123,12 +114,15 @@ describe("findViolations", () => {
     ]);
   });
 
-  it("treats the route trees as Sub-app code, and the Student pages still in (dashboard)", () => {
+  it("treats each route tree as Sub-app code, and the Hub, login and root layout as shared", () => {
     expect(areaOf("app/student/assignments/page.tsx")).toBe("student");
+    expect(areaOf("app/student/layout.tsx")).toBe("student");
     expect(areaOf("app/fitness/log/page.tsx")).toBe("fitness");
-    expect(areaOf("app/(dashboard)/courses/page.tsx")).toBe("student");
-    expect(areaOf("app/(dashboard)/settings/page.tsx")).toBe("shared");
+    expect(areaOf("app/(hub)/page.tsx")).toBe("shared");
+    expect(areaOf("app/(hub)/settings/page.tsx")).toBe("shared");
+    expect(areaOf("app/(auth)/login/page.tsx")).toBe("shared");
     expect(areaOf("app/layout.tsx")).toBe("shared");
+    expect(areaOf("components/settings/SettingsView.tsx")).toBe("shared");
     expect(areaOf("lib/studentish.ts")).toBe("shared");
   });
 

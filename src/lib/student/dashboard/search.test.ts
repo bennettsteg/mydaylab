@@ -29,7 +29,7 @@ describe("searchDashboard", () => {
         id: "a1",
         title: "Responsive layout lab",
         subtitle: "Assignment · Web Applications",
-        href: "/assignments?course=c1&assignment=a1",
+        href: "/student/assignments?course=c1&assignment=a1",
       },
     ]);
   });
@@ -42,7 +42,7 @@ describe("searchDashboard", () => {
         id: "c2",
         title: "Networking Fundamentals",
         subtitle: "Course",
-        href: "/courses/c2",
+        href: "/student/courses/c2",
       },
     ]);
   });
@@ -88,6 +88,6 @@ describe("searchDashboard", () => {
   it("labels an Assignment with no known Course on its own", () => {
     const results = searchDashboard("orphan", [{ id: "o", title: "Orphan task", courseId: "gone" }], courses);
     expect(results[0].subtitle).toBe("Assignment");
-    expect(results[0].href).toBe("/assignments?course=gone&assignment=o");
+    expect(results[0].href).toBe("/student/assignments?course=gone&assignment=o");
   });
 });

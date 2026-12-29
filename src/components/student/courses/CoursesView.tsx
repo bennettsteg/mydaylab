@@ -37,7 +37,7 @@ function CourseCard({
         <div className="min-w-0">
           <h2 className="truncate text-lg">
             <Link
-              href={`/courses/${course.id}`}
+              href={`/student/courses/${course.id}`}
               className="hover:underline focus-visible:underline"
             >
               {course.name}

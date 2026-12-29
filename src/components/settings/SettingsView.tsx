@@ -2,15 +2,17 @@ import { prisma } from "@/lib/db";
 import { getProfile } from "@/lib/profile/profile";
 import { listSubscriptions } from "@/lib/push/subscriptions";
 import { readVapidConfig } from "@/lib/push/vapid";
-import { requireUserId } from "@/lib/session";
 
 import { EnableRemindersControl } from "./EnableRemindersControl";
 import { ProfileForm } from "./ProfileForm";
 import { SignOutButton } from "./SignOutButton";
 
-export default async function SettingsPage() {
-  const userId = await requireUserId();
-
+/**
+ * The Settings page's contents. Settings is shared by every Sub-app and mounted under each shell
+ * (the Hub's, Student's and, later, Fitness's), so this is not a route itself: each mount's page
+ * calls `requireUserId()` and passes the id in.
+ */
+export async function SettingsView({ userId }: { userId: string }) {
   const [profile, { username }, pushSubscriptions] = await Promise.all([
     getProfile(userId),
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { username: true } }),
@@ -34,10 +36,11 @@ export default async function SettingsPage() {
       <ProfileForm initial={profile} timeZones={timeZones} />
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-6">
-        <h2 className="text-lg font-bold">Reminders on this device</h2>
+        <h2 className="text-lg font-bold">Student reminders on this device</h2>
         <p className="text-sm text-muted-foreground">
-          Reminders are pushed to each device you enable here. Open MyDayLab on the device you
-          want, from the installed app on iPhone, and press the button.
+          Student Reminders (Assignments due today) are pushed to each device you enable here.
+          They don&apos;t apply to Fitness. Open MyDayLab on the device you want, from the
+          installed app on iPhone, and press the button.
         </p>
         <EnableRemindersControl
           publicKey={vapid.ok ? vapid.publicKey : null}

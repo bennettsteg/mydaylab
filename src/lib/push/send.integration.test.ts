@@ -69,7 +69,7 @@ describe("sendPushToUser", () => {
       expect(JSON.parse(d.body)).toEqual({
         title: "MyDayLab",
         body: "2 assignments due today",
-        url: "/assignments",
+        url: "/student/assignments",
       });
     }
   });

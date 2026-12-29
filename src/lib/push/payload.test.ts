@@ -11,7 +11,7 @@ describe("Morning Reminder push payload", () => {
     expect(buildMorningReminderPayload(1)).toEqual({
       title: "MyDayLab",
       body: "1 assignment due today",
-      url: "/assignments",
+      url: "/student/assignments",
     });
   });
 
@@ -20,7 +20,7 @@ describe("Morning Reminder push payload", () => {
   });
 
   it("opens Assignments when tapped", () => {
-    expect(buildMorningReminderPayload(2).url).toBe("/assignments");
+    expect(buildMorningReminderPayload(2).url).toBe("/student/assignments");
   });
 
   it("never builds a Reminder for nothing due today", () => {
@@ -35,7 +35,7 @@ describe("Last-chance Reminder push payload", () => {
     expect(buildLastChanceReminderPayload(1)).toEqual({
       title: "MyDayLab",
       body: "Last chance: 1 assignment due today",
-      url: "/assignments",
+      url: "/student/assignments",
     });
   });
 
@@ -44,7 +44,7 @@ describe("Last-chance Reminder push payload", () => {
   });
 
   it("opens Assignments when tapped", () => {
-    expect(buildLastChanceReminderPayload(2).url).toBe("/assignments");
+    expect(buildLastChanceReminderPayload(2).url).toBe("/student/assignments");
   });
 
   it("never builds a Reminder for nothing due today", () => {
@@ -59,7 +59,7 @@ describe("test push payload", () => {
     expect(buildTestPayload()).toEqual({
       title: "MyDayLab",
       body: "Test reminder: this device will get your daily Reminders.",
-      url: "/assignments",
+      url: "/student/assignments",
     });
   });
 });

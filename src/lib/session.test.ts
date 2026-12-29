@@ -87,7 +87,12 @@ const filesUnder = (dir: string, wanted: (name: string) => boolean) =>
     .filter((file) => wanted(path.basename(file)))
     .map((file) => path.join(dir, file).replaceAll("\\", "/"));
 
-const pages = filesUnder("app/(dashboard)", (name) => name === "page.tsx" || name === "layout.tsx");
+// Every page and layout in the route tree must call the guard: the Hub, Student and (once it
+// exists) Fitness. The two that can't are the root layout, which wraps the public /login too, and
+// the (auth) group, whose login page bounces signed-in visitors with verifySession() instead.
+const pages = filesUnder("app", (name) => name === "page.tsx" || name === "layout.tsx").filter(
+  (file) => file !== "app/layout.tsx" && !file.startsWith("app/(auth)/"),
+);
 
 const actionFiles = filesUnder("server-actions", (name) => name.endsWith(".ts"));
 const actions = (
@@ -122,8 +127,17 @@ describe("without a session", () => {
 
   it("found the pages and actions it is meant to sweep", () => {
     expect(pages).toEqual(
-      expect.arrayContaining(["app/(dashboard)/page.tsx", "app/(dashboard)/layout.tsx"]),
+      expect.arrayContaining([
+        "app/(hub)/page.tsx",
+        "app/(hub)/layout.tsx",
+        "app/(hub)/settings/page.tsx",
+        "app/student/page.tsx",
+        "app/student/layout.tsx",
+        "app/student/settings/page.tsx",
+        "app/student/courses/[courseId]/page.tsx",
+      ]),
     );
+    expect(pages).not.toContain("app/layout.tsx");
     expect(actions.map(([name]) => name)).toEqual(
       expect.arrayContaining(["createAssignment", "saveProfile", "logout"]),
     );

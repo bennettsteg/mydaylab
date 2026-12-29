@@ -20,7 +20,7 @@ export function CoursesGrid({ courses }: { courses: DashboardCourse[] }) {
       {courses.length === 0 ? (
         <p className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
           No courses yet.{" "}
-          <Link href="/courses" className="text-highlight hover:underline">
+          <Link href="/student/courses" className="text-highlight hover:underline">
             Add one on the Courses page.
           </Link>
         </p>
@@ -29,7 +29,7 @@ export function CoursesGrid({ courses }: { courses: DashboardCourse[] }) {
           {courses.map((course) => (
             <Link
               key={course.id}
-              href={`/courses/${course.id}`}
+              href={`/student/courses/${course.id}`}
               className="rounded-xl border border-border bg-card p-5 transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <h3 className="truncate text-lg font-bold">{course.name}</h3>

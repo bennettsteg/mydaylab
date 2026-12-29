@@ -101,7 +101,7 @@ describe("runReminderTick", () => {
 
     expect(calls.map((c) => c.endpoint).sort()).toEqual([ENDPOINT_A, ENDPOINT_B]);
     for (const call of calls) {
-      expect(call.body).toEqual({ title: "MyDayLab", body: "1 assignment due today", url: "/assignments" });
+      expect(call.body).toEqual({ title: "MyDayLab", body: "1 assignment due today", url: "/student/assignments" });
     }
     expect(await lastMorningSent()).toBe("2026-10-26");
     expect(await lastChanceSent()).toBeNull();
@@ -281,7 +281,7 @@ describe("runReminderTick", () => {
         expect(call.body).toEqual({
           title: "MyDayLab",
           body: "Last chance: 1 assignment due today",
-          url: "/assignments",
+          url: "/student/assignments",
         });
       }
       expect(await lastMorningSent()).toBe("2026-10-26");
