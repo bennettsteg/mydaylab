@@ -249,6 +249,21 @@ describe("what an account's pages show", () => {
     expect((await openLogPage(A)).recent.map((log) => log.id)).toEqual([aLog]);
   });
 
+  it("starting a Log cleans up only the caller's own stale empty Logs", async () => {
+    const stale = {
+      localDate: new Date("2026-01-01T00:00:00Z"),
+      createdAt: new Date("2026-01-01T12:00:00Z"),
+    };
+    const staleEmptyA = await prisma.fitnessWorkoutLog.create({ data: { userId: A, ...stale } });
+    const staleEmptyB = await prisma.fitnessWorkoutLog.create({ data: { userId: B, ...stale } });
+
+    expect(await startLog({})).toMatchObject({ ok: true });
+
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: staleEmptyB.id } })).toBeNull();
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: staleEmptyA.id } })).not.toBeNull();
+    expect(await prisma.fitnessWorkoutLog.findUnique({ where: { id: aLog } })).not.toBeNull();
+  });
+
   it("opens only its own Log on the logging page; another account's id is a 404", async () => {
     const own = JSON.stringify(await FitnessLogDetailPage({ params: Promise.resolve({ logId: bLog }) }));
     expect(own).toContain("Bravo Press");
