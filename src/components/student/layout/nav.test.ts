@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { MORE_SECTIONS, NAV_SECTIONS, PHONE_TABS, isMoreActive, isNavActive } from "./nav";
+import { isMoreActive, moreSections, phoneTabs } from "@/components/layout/nav";
 
-describe("nav sections", () => {
+import { studentNav } from "./nav";
+
+describe("student nav config", () => {
   it("lists the seven sections in the agreed sidebar order", () => {
-    expect(NAV_SECTIONS.map((s) => [s.label, s.href])).toEqual([
+    expect(studentNav.sections.map((s) => [s.label, s.href])).toEqual([
       ["Dashboard", "/"],
       ["Assignments", "/assignments"],
       ["Courses", "/courses"],
@@ -15,32 +17,25 @@ describe("nav sections", () => {
     ]);
   });
 
+  it("is branded Student and links back to the Hub", () => {
+    expect(studentNav.brand.name).toBe("Student");
+    expect(studentNav.hub.label).toBe("Hub");
+  });
+
   it("puts three sections in the phone tab bar and the rest behind More", () => {
-    expect(PHONE_TABS.map((s) => s.label)).toEqual(["Dashboard", "Assignments", "Courses"]);
-    expect(MORE_SECTIONS.map((s) => s.label)).toEqual(["Schedule", "Calendar", "Links", "Settings"]);
+    expect(phoneTabs(studentNav).map((s) => s.label)).toEqual(["Dashboard", "Assignments", "Courses"]);
+    expect(moreSections(studentNav).map((s) => s.label)).toEqual([
+      "Schedule",
+      "Calendar",
+      "Links",
+      "Settings",
+    ]);
   });
 
   it("highlights More when the current page is one of its sections", () => {
-    expect(isMoreActive("/links")).toBe(true);
-    expect(isMoreActive("/settings")).toBe(true);
-    expect(isMoreActive("/courses")).toBe(false);
-    expect(isMoreActive("/")).toBe(false);
-  });
-});
-
-describe("isNavActive", () => {
-  it("marks Dashboard active only on the root path", () => {
-    expect(isNavActive("/", "/")).toBe(true);
-    expect(isNavActive("/assignments", "/")).toBe(false);
-  });
-
-  it("marks a section active on its own path and on nested paths", () => {
-    expect(isNavActive("/assignments", "/assignments")).toBe(true);
-    expect(isNavActive("/assignments/abc123", "/assignments")).toBe(true);
-  });
-
-  it("does not mark a section active for a path that merely shares a prefix", () => {
-    expect(isNavActive("/coursesfoo", "/courses")).toBe(false);
-    expect(isNavActive("/calendar", "/courses")).toBe(false);
+    expect(isMoreActive(studentNav, "/links")).toBe(true);
+    expect(isMoreActive(studentNav, "/settings")).toBe(true);
+    expect(isMoreActive(studentNav, "/courses")).toBe(false);
+    expect(isMoreActive(studentNav, "/")).toBe(false);
   });
 });
