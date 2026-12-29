@@ -179,6 +179,10 @@ A `FitnessWorkout` carries `userId` and a name; its ordered Exercises are `Fitne
 
 `getFitnessDashboard(userId, now)` is the read model: the most recent Log with Sets (ordered by `localDate` then `createdAt`; what it was, set count, "3 days ago"), the count of Logs with Sets in the current week, and whether the Account has a non-archived Exercise and a Workout (they pick the empty state). Dates are pure (`dates.ts`): `daysSince` compares the stored `YYYY-MM-DD` with today in the Account's timezone (`getProfile()`), `weekOf` is the Monday-Sunday week used by the Student Dashboard, restated here because Fitness can't import Student code. A Log dated after today (timezone moved back) reads "Today". No Sets means not history, as everywhere. The page is `app/fitness/page.tsx`, the UI `src/components/fitness/dashboard/` (`StartWorkoutButton` starts a freehand Log dated today). Its isolation cases are in `logs/isolation.integration.test.ts`.
 
+### Fitness Log calendar (`src/lib/fitness/calendar/`)
+
+The month grid on `/fitness/log`. `getLogMonth(userId, {year, month})` returns the days with a Log that has Sets (and how many Logs each); `getLogDay(userId, date)` returns that day's Logs (as `LogDetail`) with only the Exercises that have Sets, earliest started first. Both read the stored `localDate` and never turn an instant into a day, so changing the Settings timezone cannot move an old Log (tested); both answer a malformed month or day with nothing. The month and the picked day travel in the URL (`?month=YYYY-MM&day=YYYY-MM-DD`, parsed by `parseMonthParam` / `parseDayParam`), so the page is a server component and `LogCalendar` / `DayLogs` are plain components with links. The pure month maths (`month.ts`: `monthGrid`, `shiftMonth`, grouping) is a copy of Student's, not an import, because Sub-apps don't import each other and Student's is not in shared code; keep the two independent. The calendar reads are covered in `logs/isolation.integration.test.ts`.
+
 ## Agent skills
 
 ### Issue tracker

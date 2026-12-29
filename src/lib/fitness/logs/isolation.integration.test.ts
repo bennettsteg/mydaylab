@@ -5,6 +5,7 @@ import FitnessLogPage from "@/app/fitness/log/page";
 import FitnessLogDetailPage from "@/app/fitness/log/[logId]/page";
 import { prisma } from "@/lib/db";
 import { getFitnessDashboard } from "@/lib/fitness/dashboard/store";
+import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
 import { openLogPage } from "@/lib/fitness/logs/store";
 import {
@@ -240,7 +241,7 @@ describe("what an account's pages show", () => {
       data: { userId: A, localDate: new Date("2026-01-01T00:00:00Z"), createdAt: new Date("2026-01-01T12:00:00Z") },
     });
 
-    const html = JSON.stringify(await FitnessLogPage());
+    const html = JSON.stringify(await FitnessLogPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain(bLog);
     expect(html).toContain("Bravo Press");
     expect(html).not.toContain(aLog);
@@ -275,6 +276,63 @@ describe("what an account's pages show", () => {
     await expect(
       FitnessLogDetailPage({ params: Promise.resolve({ logId: "" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("the Log calendar", () => {
+  // build() dates both accounts' Logs 2026-12-20, each with one ticked Set.
+  it("marks and shows only the caller's own days, though both accounts logged the same day", async () => {
+    await prisma.fitnessWorkoutLog.create({
+      data: { userId: A, localDate: new Date("2026-12-21T00:00:00Z") }, // empty: not a day
+    });
+    const aSecond = await prisma.fitnessWorkoutLog.create({
+      data: { userId: A, localDate: new Date("2026-12-22T00:00:00Z") },
+    });
+    await prisma.fitnessSet.create({
+      data: { logId: aSecond.id, exerciseId: aExercise, position: 0, weight: 80, reps: 3 },
+    });
+
+    expect((await getLogMonth(B, { year: 2026, month: 12 })).days).toEqual([
+      { date: "2026-12-20", logCount: 1 },
+    ]);
+    const day = await getLogDay(B, "2026-12-20");
+    expect(day.map((log) => log.id)).toEqual([bLog]);
+    expect(JSON.stringify(day)).not.toContain(aExercise);
+    // A's other day is quiet for B, whatever A has on it.
+    expect(await getLogDay(B, "2026-12-22")).toEqual([]);
+
+    expect((await getLogMonth(A, { year: 2026, month: 12 })).days.map((d) => d.date)).toEqual([
+      "2026-12-20",
+      "2026-12-22",
+    ]);
+  });
+
+  it("shows only the caller's Logs for a picked day on the Log page", async () => {
+    const html = JSON.stringify(
+      await FitnessLogPage({
+        searchParams: Promise.resolve({ month: "2026-12", day: "2026-12-20" }),
+      }),
+    );
+    expect(html).toContain(bLog);
+    expect(html).toContain("Bravo Press");
+    expect(html).not.toContain(aLog);
+    expect(html).not.toContain("Alpha");
+  });
+
+  it("treats a crafted month or day as none", async () => {
+    for (const crafted of [{ not: "" }, [], ["2026-12-20"], "2026-12-20' OR 1=1", "x", ""]) {
+      const html = JSON.stringify(
+        await FitnessLogPage({
+          searchParams: Promise.resolve({ month: crafted, day: crafted } as never),
+        }),
+      );
+      expect(html).not.toContain(aLog);
+    }
+    actAs(A);
+    for (const crafted of [undefined, null, {}, { not: "" }] as never[]) {
+      expect(await getLogDay(A, crafted)).toEqual([]);
+      expect((await getLogMonth(A, crafted)).days).toEqual([]);
+    }
   });
 });
 
