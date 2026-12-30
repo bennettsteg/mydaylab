@@ -16,7 +16,7 @@ async function course(userId: string, name: string, dueAts: string[]) {
     data: {
       userId,
       name,
-      daysOfWeek: [1],
+      daysOfWeek: ["MONDAY"],
       startTime: "09:00",
       endTime: "10:00",
       assignments: {

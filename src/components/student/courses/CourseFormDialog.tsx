@@ -15,17 +15,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TimeInput } from "@/components/ui/time-input";
+import { WEEKDAYS, inWeekOrder, weekdayShortLabel, type Weekday } from "@/lib/student/courses/weekday";
 import { createCourse, updateCourse } from "@/server-actions/student/course-actions";
 
 import type { CourseCardDTO } from "./types";
-
-const DAYS = [
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-];
 
 const PREFILL_START_TIME = "09:00";
 const PREFILL_END_TIME = "10:00";
@@ -35,7 +28,7 @@ interface CourseFormValues {
   code: string;
   instructor: string;
   location: string;
-  daysOfWeek: number[];
+  daysOfWeek: Weekday[];
   startTime: string;
   endTime: string;
 }
@@ -81,12 +74,12 @@ export function CourseFormDialog({ open, onOpenChange, course, onSaved }: Course
 
   const scheduled = values.daysOfWeek.length > 0;
 
-  function toggleDay(value: number, checked: boolean) {
+  function toggleDay(day: Weekday, checked: boolean) {
     setValues((prev) => ({
       ...prev,
       daysOfWeek: checked
-        ? [...prev.daysOfWeek, value].sort()
-        : prev.daysOfWeek.filter((d) => d !== value),
+        ? inWeekOrder([...prev.daysOfWeek, day])
+        : prev.daysOfWeek.filter((d) => d !== day),
     }));
   }
 
@@ -195,14 +188,14 @@ export function CourseFormDialog({ open, onOpenChange, course, onSaved }: Course
 
           <div className="flex flex-wrap items-center gap-4">
             <span className="text-sm font-medium">Days (optional)</span>
-            {DAYS.map((day) => (
-              <div key={day.value} className="flex items-center gap-1.5">
+            {WEEKDAYS.map((day) => (
+              <div key={day} className="flex items-center gap-1.5">
                 <Checkbox
-                  id={`course-day-${day.value}`}
-                  checked={values.daysOfWeek.includes(day.value)}
-                  onCheckedChange={(checked) => toggleDay(day.value, checked === true)}
+                  id={`course-day-${day}`}
+                  checked={values.daysOfWeek.includes(day)}
+                  onCheckedChange={(checked) => toggleDay(day, checked === true)}
                 />
-                <Label htmlFor={`course-day-${day.value}`}>{day.label}</Label>
+                <Label htmlFor={`course-day-${day}`}>{weekdayShortLabel(day)}</Label>
               </div>
             ))}
           </div>

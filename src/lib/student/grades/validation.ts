@@ -1,5 +1,7 @@
 import { isId } from "@/lib/ids";
 
+import { isCalendarDay } from "./plainDay";
+
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export interface CategoryInput {
@@ -20,7 +22,7 @@ export interface ParsedEntry {
   categoryId: string;
   pointsEarned: number;
   pointsPossible: number;
-  date: Date | null;
+  date: string | null;
 }
 
 export function parseCategoryInput(input: CategoryInput): Parsed<CategoryInput> {
@@ -30,13 +32,6 @@ export function parseCategoryInput(input: CategoryInput): Parsed<CategoryInput> 
     return { ok: false, error: "Weight must be between 0 and 100." };
   }
   return { ok: true, value: { name, weight: input.weight } };
-}
-
-function parseDate(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  // Reject dates the Date constructor silently rolls over (2026-02-31).
-  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
 }
 
 export function parseEntryInput(input: EntryInput): Parsed<ParsedEntry> {
@@ -49,11 +44,8 @@ export function parseEntryInput(input: EntryInput): Parsed<ParsedEntry> {
   if (!Number.isFinite(input.pointsPossible) || input.pointsPossible <= 0) {
     return { ok: false, error: "Points possible must be greater than 0." };
   }
-  let date: Date | null = null;
-  if (input.date) {
-    date = parseDate(input.date);
-    if (!date) return { ok: false, error: "Enter a valid date." };
-  }
+  const date = input.date || null;
+  if (date !== null && !isCalendarDay(date)) return { ok: false, error: "Enter a valid date." };
   return {
     ok: true,
     value: {

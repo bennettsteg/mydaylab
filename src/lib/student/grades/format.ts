@@ -7,3 +7,10 @@ export function formatPercent(value: number | null, digits = 0): string {
 export function formatUpToTwoDecimals(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function formatEntryDate(day: string): string {
+  const [year, month, dayOfMonth] = day.split("-").map(Number);
+  return `${MONTHS[month - 1]} ${dayOfMonth}, ${year}`;
+}

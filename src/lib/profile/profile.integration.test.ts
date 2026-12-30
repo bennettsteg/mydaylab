@@ -6,7 +6,6 @@ import { getProfile, updateProfile } from "./profile";
 import { DEFAULT_TIMEZONE, type ProfileInput } from "./validation";
 
 const USER_ID = `profile-test-${process.pid}-${Date.now()}`;
-const EMAIL = `${USER_ID}@example.edu`;
 
 const input: ProfileInput = {
   name: "Ada Lovelace",
@@ -19,7 +18,7 @@ const input: ProfileInput = {
 };
 
 beforeAll(async () => {
-  await prisma.user.create({ data: { id: USER_ID, email: EMAIL } });
+  await prisma.user.create({ data: { id: USER_ID } });
 });
 
 afterAll(async () => {

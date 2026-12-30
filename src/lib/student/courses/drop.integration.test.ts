@@ -18,7 +18,6 @@ async function addGrades(courseId: string, entriesPerCategory: number[]) {
         weight: 100 / entriesPerCategory.length,
         entries: {
           create: Array.from({ length: count }, (_, n) => ({
-            courseId,
             name: `Entry ${index + 1}.${n + 1}`,
             pointsEarned: 8.5,
             pointsPossible: 10,
@@ -37,7 +36,7 @@ async function createCourse(userId: string, name: string, assignmentTitles: stri
       userId,
       name,
       instructor: "Dr. Example",
-      daysOfWeek: [2, 4],
+      daysOfWeek: ["TUESDAY", "THURSDAY"],
       startTime: "09:30",
       endTime: "10:45",
       assignments: {

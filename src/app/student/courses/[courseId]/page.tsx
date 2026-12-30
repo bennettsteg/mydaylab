@@ -19,13 +19,7 @@ export default async function CourseDetailPage({
     <CourseGradesView
       course={{
         ...grades.course,
-        categories: grades.categories.map((category) => ({
-          ...category,
-          entries: category.entries.map((entry) => ({
-            ...entry,
-            date: entry.date?.toISOString().slice(0, 10) ?? null,
-          })),
-        })),
+        categories: grades.categories,
       }}
     />
   );

@@ -122,7 +122,6 @@ describe("signing in with a username and password", () => {
     const session = await readSession(handlers, login.sessionCookie!);
     const user = await prisma.user.findUniqueOrThrow({ where: { username: OWNER } });
     expect(session?.user).toMatchObject({ id: user.id, sessionVersion: 1 });
-    expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
   });
 
   it("answers a wrong password, an unknown username and a disabled account identically", async () => {

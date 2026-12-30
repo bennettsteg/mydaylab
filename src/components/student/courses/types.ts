@@ -1,9 +1,11 @@
+import type { Weekday } from "@/lib/student/courses/weekday";
+
 export interface CourseScheduleDTO {
   id: string;
   name: string;
   code: string | null;
   location: string | null;
-  daysOfWeek: number[];
+  daysOfWeek: Weekday[];
   startTime: string;
   endTime: string;
   color: string | null;

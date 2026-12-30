@@ -5,6 +5,7 @@ import CoursesPage from "@/app/student/courses/page";
 import DashboardPage from "@/app/student/page";
 import SchedulePage from "@/app/student/schedule/page";
 import { prisma } from "@/lib/db";
+import type { CourseInput } from "@/lib/student/courses/validation";
 import {
   createCourse,
   deleteCourse,
@@ -45,9 +46,9 @@ const actAs = (userId: string) => {
   acting.userId = userId;
 };
 
-const courseInput = (name = "Rewritten") => ({
+const courseInput = (name = "Rewritten"): CourseInput => ({
   name,
-  daysOfWeek: [1],
+  daysOfWeek: ["MONDAY"],
   startTime: "09:00",
   endTime: "10:00",
 });
@@ -62,7 +63,7 @@ const entryInput = (categoryId: string, name = "Rewritten") => ({
 
 const addCourse = (userId: string, name: string) =>
   prisma.course.create({
-    data: { userId, name, daysOfWeek: [1], startTime: "09:00", endTime: "10:00" },
+    data: { userId, name, daysOfWeek: ["MONDAY"], startTime: "09:00", endTime: "10:00" },
   });
 
 async function addAccount(userId: string, label: string, points: number): Promise<Account> {

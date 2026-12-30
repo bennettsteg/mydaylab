@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 
 import { currentGrade } from "./currentGrade";
+import { databaseDate, dayOfDatabaseDate } from "./plainDay";
 import type { CategoryInput, ParsedEntry } from "./validation";
 
 export interface GradeEntryRow {
@@ -9,7 +10,7 @@ export interface GradeEntryRow {
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  date: Date | null;
+  date: string | null;
 }
 
 export interface GradeCategoryRow {
@@ -55,7 +56,16 @@ export async function courseGrades(userId: string, courseId: string): Promise<Co
   });
   if (!course) return null;
   const { gradeCategories, ...rest } = course;
-  return { course: rest, categories: gradeCategories };
+  return {
+    course: rest,
+    categories: gradeCategories.map((category) => ({
+      ...category,
+      entries: category.entries.map((entry) => ({
+        ...entry,
+        date: entry.date && dayOfDatabaseDate(entry.date),
+      })),
+    })),
+  };
 }
 
 export async function currentGradesByCourse(
@@ -119,13 +129,17 @@ async function categoryInUsersCourse(userId: string, courseId: string, categoryI
   return category !== null;
 }
 
+function entryData(input: ParsedEntry) {
+  return { ...input, date: input.date && databaseDate(input.date) };
+}
+
 export async function addEntry(
   userId: string,
   courseId: string,
   input: ParsedEntry,
 ): Promise<boolean> {
   if (!(await categoryInUsersCourse(userId, courseId, input.categoryId))) return false;
-  await prisma.gradeEntry.create({ data: { courseId, ...input } });
+  await prisma.gradeEntry.create({ data: { courseId, ...entryData(input) } });
   return true;
 }
 
@@ -142,7 +156,7 @@ export async function updateEntry(
   if (!(await categoryInUsersCourse(userId, existing.courseId, input.categoryId))) return false;
   const { count } = await prisma.gradeEntry.updateMany({
     where: { id: entryId, course: { userId } },
-    data: input,
+    data: entryData(input),
   });
   return count > 0;
 }

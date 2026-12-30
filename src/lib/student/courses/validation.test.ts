@@ -4,7 +4,7 @@ import { meetingSummary, parseCourseInput, type CourseInput } from "./validation
 
 const base: CourseInput = {
   name: "Web Applications",
-  daysOfWeek: [2, 4],
+  daysOfWeek: ["TUESDAY", "THURSDAY"],
   startTime: "09:30",
   endTime: "10:45",
 };
@@ -30,7 +30,7 @@ describe("parseCourseInput", () => {
       code: "CS 201",
       instructor: "Dr. X",
       location: null,
-      daysOfWeek: [2, 4],
+      daysOfWeek: ["TUESDAY", "THURSDAY"],
       startTime: "09:30",
       endTime: "10:45",
     });
@@ -60,20 +60,25 @@ describe("parseCourseInput", () => {
     expect(error({ ...base, startTime: "11:00", endTime: "10:00" })).toMatch(/after/i);
   });
 
-  it("only accepts weekdays 1 (Monday) to 5 (Friday)", () => {
-    expect(error({ ...base, daysOfWeek: [0] })).toMatch(/day/i);
-    expect(error({ ...base, daysOfWeek: [6] })).toMatch(/day/i);
-    expect(error({ ...base, daysOfWeek: [1.5] })).toMatch(/day/i);
+  it("only accepts Monday to Friday", () => {
+    const invalid = (days: unknown[]) => ({ ...base, daysOfWeek: days as CourseInput["daysOfWeek"] });
+    expect(error(invalid(["SATURDAY"]))).toMatch(/day/i);
+    expect(error(invalid(["SUNDAY"]))).toMatch(/day/i);
+    expect(error(invalid(["Monday"]))).toMatch(/day/i);
+    expect(error(invalid([1]))).toMatch(/day/i);
+    expect(error(invalid([null]))).toMatch(/day/i);
   });
 
-  it("sorts days and drops duplicates", () => {
-    expect(ok({ ...base, daysOfWeek: [4, 2, 4, 1] }).daysOfWeek).toEqual([1, 2, 4]);
+  it("sorts days from Monday and drops duplicates", () => {
+    expect(
+      ok({ ...base, daysOfWeek: ["THURSDAY", "TUESDAY", "THURSDAY", "MONDAY"] }).daysOfWeek,
+    ).toEqual(["MONDAY", "TUESDAY", "THURSDAY"]);
   });
 });
 
 describe("meetingSummary", () => {
   it("lists the days and start time of a scheduled Course", () => {
-    expect(meetingSummary([2, 4], "09:30")).toBe("Tue / Thu, 9:30 AM");
+    expect(meetingSummary(["TUESDAY", "THURSDAY"], "09:30")).toBe("Tue / Thu, 9:30 AM");
   });
 
   it("is null for an unscheduled Course", () => {

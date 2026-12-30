@@ -7,7 +7,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { categoryScore, currentGrade, weightTotal } from "@/lib/student/grades/currentGrade";
-import { formatUpToTwoDecimals, formatPercent } from "@/lib/student/grades/format";
+import { formatEntryDate, formatPercent, formatUpToTwoDecimals } from "@/lib/student/grades/format";
 import { deleteGradeEntry } from "@/server-actions/student/grade-actions";
 
 import { CategoryDeleteDialog } from "./CategoryDeleteDialog";
@@ -39,15 +39,6 @@ export interface CourseGradesDTO {
 }
 
 const FLOAT_ROUNDING_TOLERANCE = 1e-9;
-
-function formatEntryDate(date: string): string {
-  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
   const router = useRouter();

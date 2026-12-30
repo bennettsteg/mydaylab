@@ -8,11 +8,8 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
+  id   String  @id @default(cuid())
+  name String?
 
   username       String? @unique
   passwordHash   String?
@@ -26,54 +23,14 @@ model User {
   lastChanceReminderTime String  @default("23:30")
   remindersEnabled       Boolean @default(false)
 
-  accounts           Account[]
-  sessions           Session[]
   courses            Course[]
   assignments        Assignment[]
-  notifications      NotificationItem[]
-  mailSyncState      MailSyncState?
   reminderState      ReminderState?
   links              Link[]
   pushSubscriptions  PushSubscription[]
   fitnessExercises   FitnessExercise[]
   fitnessWorkoutLogs FitnessWorkoutLog[]
   fitnessWorkouts    FitnessWorkout[]
-}
-
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-}
-
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
 }
 
 model LoginFailure {
@@ -83,25 +40,33 @@ model LoginFailure {
   // be a password put in the wrong field).
   usernameHash String
   failedAt     DateTime
-  ipCount      Int      @default(1)
+  runPosition  Int      @default(1)
 
   @@index([ip, failedAt])
   @@index([usernameHash, failedAt])
   @@index([failedAt])
 }
 
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+}
+
 model Course {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
   name       String
   code       String?
   instructor String?
   color      String?
   location   String?
-  daysOfWeek Int[]
+  daysOfWeek Weekday[]
   startTime  String
   endTime    String
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignments     Assignment[]
@@ -121,6 +86,7 @@ model GradeCategory {
   course  Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   entries GradeEntry[]
 
+  @@unique([id, courseId])
   @@index([courseId])
 }
 
@@ -131,11 +97,11 @@ model GradeEntry {
   name           String
   pointsEarned   Float
   pointsPossible Float
-  date           DateTime?
+  date           DateTime? @db.Date
   createdAt      DateTime  @default(now())
 
   course   Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  category GradeCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category GradeCategory @relation(fields: [categoryId, courseId], references: [id, courseId], onDelete: Cascade)
 
   @@index([courseId])
   @@index([categoryId])
@@ -265,32 +231,6 @@ model FitnessWorkoutExercise {
   @@index([exerciseId])
 }
 
-enum NotificationSource {
-  EMAIL
-}
-
-model NotificationItem {
-  id          String             @id @default(cuid())
-  userId      String
-  source      NotificationSource
-  externalId  String
-  threadId    String?
-  subject     String?
-  preview     String?
-  fromName    String?
-  fromAddress String?
-  webLink     String?
-  receivedAt  DateTime
-  isRead      Boolean            @default(false)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, source, externalId])
-  @@index([userId, isRead])
-}
-
 model PushSubscription {
   id        String   @id @default(cuid())
   userId    String
@@ -311,18 +251,6 @@ model ReminderState {
   morningFailedAt         DateTime?
   lastChanceSentLocalDate String?
   lastChanceFailedAt      DateTime?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-model MailSyncState {
-  userId         String    @id
-  lastSuccessAt  DateTime?
-  lastNewMailAt  DateTime?
-  lastAttemptAt  DateTime?
-  lastError      String?
-  needsReconnect Boolean   @default(false)
-  syncStartedAt  DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

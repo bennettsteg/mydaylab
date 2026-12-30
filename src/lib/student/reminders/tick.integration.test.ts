@@ -61,7 +61,7 @@ beforeAll(async () => {
   await prisma.user.create({ data: { id: USER } });
   await prisma.user.create({ data: { id: OTHER } });
   const course = await prisma.course.create({
-    data: { userId: USER, name: "Biology", daysOfWeek: [1], startTime: "09:00", endTime: "10:00" },
+    data: { userId: USER, name: "Biology", daysOfWeek: ["MONDAY"], startTime: "09:00", endTime: "10:00" },
   });
   courseId = course.id;
 });
