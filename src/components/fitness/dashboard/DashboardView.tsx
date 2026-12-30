@@ -10,7 +10,7 @@ import { StartWorkoutButton } from "./StartWorkoutButton";
 const weekLabel = (count: number) => (count === 1 ? "workout log" : "workout logs");
 
 export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
-  const { lastWorkout, weekCount, hasExercises, hasWorkouts } = dashboard;
+  const { lastWorkout, weekCount, hasActiveExercises, hasWorkouts } = dashboard;
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6">
@@ -21,7 +21,7 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
         </p>
       </div>
 
-      {hasExercises ? (
+      {hasActiveExercises ? (
         <div className="flex flex-col gap-2">
           <StartWorkoutButton />
           <p className="text-sm text-muted-foreground">
@@ -47,7 +47,7 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
         </section>
       )}
 
-      {hasExercises && !hasWorkouts && (
+      {hasActiveExercises && !hasWorkouts && (
         <p className="rounded-xl border border-dashed border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           Do the same exercises often?{" "}
           <Link href="/fitness/workouts" className="text-highlight underline-offset-4 hover:underline">
@@ -83,7 +83,7 @@ export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
         ) : (
           <p className="rounded-xl border border-dashed border-border bg-card px-6 py-8 text-center text-sm text-muted-foreground">
             No workout logs yet.{" "}
-            {hasExercises
+            {hasActiveExercises
               ? "Tap Start workout to log your first."
               : "Create an exercise, then start your first workout log."}
           </p>

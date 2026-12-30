@@ -1,15 +1,9 @@
 import { prisma } from "@/lib/db";
 import type { LogDetail } from "@/lib/fitness/logs/store";
-import { dateOnly } from "@/lib/fitness/shared";
+import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
+import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
 
-import {
-  groupLogsByDay,
-  monthBounds,
-  monthParam,
-  parseDayParam,
-  parseMonthParam,
-  type YearMonth,
-} from "./month";
+import { groupLogsByDay, monthBounds, parseDayParam, parseYearMonth, type YearMonth } from "./month";
 
 export interface LogMonthDay {
   date: string;
@@ -23,21 +17,23 @@ export interface LogMonth {
 }
 
 export async function getLogMonth(userId: string, value: YearMonth): Promise<LogMonth> {
-  const month = value ? parseMonthParam(monthParam(value)) : null;
+  const month = parseYearMonth(value);
   if (!month) return { year: value?.year, month: value?.month, days: [] };
 
   const { from, before } = monthBounds(month);
   const logs = await prisma.fitnessWorkoutLog.findMany({
     where: {
       userId,
-      localDate: { gte: new Date(`${from}T00:00:00Z`), lt: new Date(`${before}T00:00:00Z`) },
-      sets: { some: {} },
+      localDate: { gte: utcMidnightOf(from), lt: utcMidnightOf(before) },
+      ...HAS_TICKED_SETS,
     },
     select: { id: true, localDate: true },
     orderBy: { localDate: "asc" },
   });
 
-  const grouped = groupLogsByDay(logs.map((log) => ({ id: log.id, date: dateOnly(log.localDate) })));
+  const grouped = groupLogsByDay(
+    logs.map((log) => ({ id: log.id, date: dayOfUtcMidnight(log.localDate) })),
+  );
   return {
     ...month,
     days: [...grouped].map(([date, onDay]) => ({ date, logCount: onDay.length })),
@@ -49,7 +45,7 @@ export async function getLogDay(userId: string, date: string): Promise<LogDetail
   if (!day) return [];
 
   const logs = await prisma.fitnessWorkoutLog.findMany({
-    where: { userId, localDate: new Date(`${day}T00:00:00Z`), sets: { some: {} } },
+    where: { userId, localDate: utcMidnightOf(day), ...HAS_TICKED_SETS },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: {
       exercises: { orderBy: [{ position: "asc" }, { createdAt: "asc" }], include: { exercise: true } },
@@ -59,7 +55,7 @@ export async function getLogDay(userId: string, date: string): Promise<LogDetail
 
   return logs.map((log) => ({
     id: log.id,
-    date: dateOnly(log.localDate),
+    date: dayOfUtcMidnight(log.localDate),
     workoutName: log.workoutName,
     exercises: log.exercises
       .map((entry) => ({

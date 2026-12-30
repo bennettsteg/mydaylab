@@ -76,6 +76,8 @@ export function WorkoutsView({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const refreshList = () => router.refresh();
+
   function openAdd() {
     setEditing(null);
     setFormOpen(true);
@@ -93,7 +95,7 @@ export function WorkoutsView({
     try {
       const result = await deleteWorkout(deleting.id);
       if (!result.ok) setError(result.error);
-      router.refresh();
+      refreshList();
       setDeleting(null);
     } finally {
       setPending(false);
@@ -154,7 +156,7 @@ export function WorkoutsView({
         onOpenChange={setFormOpen}
         workout={editing}
         exercises={exercises}
-        onSaved={() => router.refresh()}
+        onSaved={refreshList}
       />
       <ConfirmDialog
         open={deleting !== null}

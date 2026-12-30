@@ -1,3 +1,5 @@
+import { round2 } from "./rounding";
+
 export interface ProgressionSet {
   id: string;
   logId: string;
@@ -26,18 +28,23 @@ export interface Progression {
   summary: ProgressionSummary | null;
 }
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
+interface HeaviestSet {
+  date: string;
+  createdAt: number;
+  weight: number;
+  reps: number;
+}
 
-export function buildProgression(sets: ProgressionSet[]): Progression {
-  const logs = new Map<string, { date: string; createdAt: number; weight: number; reps: number }>();
+function heaviestSetPerLog(sets: ProgressionSet[]): Map<string, HeaviestSet> {
+  const heaviest = new Map<string, HeaviestSet>();
   for (const set of sets) {
-    const top = logs.get(set.logId);
+    const top = heaviest.get(set.logId);
     if (
       !top ||
       set.weight > top.weight ||
       (set.weight === top.weight && set.reps > top.reps)
     ) {
-      logs.set(set.logId, {
+      heaviest.set(set.logId, {
         date: set.logDate,
         createdAt: set.logCreatedAt.getTime(),
         weight: set.weight,
@@ -45,8 +52,11 @@ export function buildProgression(sets: ProgressionSet[]): Progression {
       });
     }
   }
+  return heaviest;
+}
 
-  const points = [...logs.entries()]
+export function buildProgression(sets: ProgressionSet[]): Progression {
+  const points = [...heaviestSetPerLog(sets).entries()]
     .sort(
       ([idA, a], [idB, b]) =>
         a.date.localeCompare(b.date) || a.createdAt - b.createdAt || idA.localeCompare(idB),

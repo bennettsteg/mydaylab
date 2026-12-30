@@ -27,13 +27,15 @@ interface ExerciseCardProps {
   onRemoveExercise: () => void;
 }
 
-let draftCount = 0;
-const newKey = () => `draft-${++draftCount}`;
+let draftRowsMade = 0;
+const newDraftRowKey = () => `draft-${++draftRowsMade}`;
 
 const headerClass = "text-center text-xs font-medium uppercase text-muted-foreground";
 
 export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: ExerciseCardProps) {
-  const [rows, setRows] = useState<SetRow[]>(() => initialRows(exercise.sets, previous, newKey));
+  const [rows, setRows] = useState<SetRow[]>(() =>
+    initialRows(exercise.sets, previous, newDraftRowKey),
+  );
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -48,7 +50,7 @@ export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: Ex
   const update = (key: string, patch: Partial<SetRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
-  async function toggle(row: SetRow, index: number) {
+  async function toggleSaved(row: SetRow, index: number) {
     setError(row.key, null);
     if (row.setId === null) {
       const input = rowToSetInput(row, index);
@@ -139,13 +141,13 @@ export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: Ex
             busy={busyKey === row.key}
             error={errors[row.key] ?? null}
             onChange={(patch) => update(row.key, patch)}
-            onToggle={() => toggle(row, index)}
+            onToggle={() => toggleSaved(row, index)}
             onRemove={() => remove(row)}
           />
         ))}
       </ul>
 
-      <Button type="button" variant="secondary" onClick={() => setRows((r) => addRow(r, newKey()))}>
+      <Button type="button" variant="secondary" onClick={() => setRows((r) => addRow(r, newDraftRowKey()))}>
         <Plus data-icon="inline-start" />
         Add set
       </Button>

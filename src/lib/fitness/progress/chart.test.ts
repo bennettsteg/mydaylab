@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildChart, dayNumber, dayString, niceTicks, type ChartLayout } from "./chart";
+import { buildChart, niceTicks, type ChartLayout } from "./chart";
 
 const layout: ChartLayout = {
   width: 400,
@@ -10,14 +10,15 @@ const layout: ChartLayout = {
   maxXTicks: 4,
 };
 
-describe("dayNumber / dayString", () => {
-  it("count whole days and round-trip", () => {
-    expect(dayNumber("2026-12-08") - dayNumber("2026-12-01")).toBe(7);
-    expect(dayNumber("2027-01-01") - dayNumber("2026-12-31")).toBe(1);
-    expect(dayNumber("2028-03-01") - dayNumber("2028-02-28")).toBe(2);
-    expect(dayString(dayNumber("2026-12-29"))).toBe("2026-12-29");
-  });
-});
+const axisLeft = layout.margin.left;
+const axisRight = layout.width - layout.margin.right;
+const plotLeft = axisLeft + layout.xInset;
+const plotRight = axisRight - layout.xInset;
+const plotTop = layout.margin.top;
+const plotBottom = layout.height - layout.margin.bottom;
+const plotHeight = plotBottom - plotTop;
+const middleX = (axisLeft + axisRight) / 2;
+const middleY = (plotTop + plotBottom) / 2;
 
 describe("niceTicks", () => {
   it("steps by 1, 2 or 5 times a power of ten and covers the range", () => {
@@ -46,13 +47,15 @@ describe("buildChart", () => {
       layout,
     );
     expect(chart.yTicks.map((t) => t.value)).toEqual([48, 50, 52, 54, 56]);
+    const fiftyY = plotBottom - (2 / 8) * plotHeight;
+    const fiftyFiveY = plotBottom - (7 / 8) * plotHeight;
     expect(chart.points).toEqual([
-      { x: 56, y: 174 },
-      { x: 372, y: 39 },
+      { x: plotLeft, y: fiftyY },
+      { x: plotRight, y: fiftyFiveY },
     ]);
-    expect(chart.yTicks[0]).toEqual({ value: 48, y: 228 });
-    expect(chart.yTicks[4]).toEqual({ value: 56, y: 12 });
-    expect(chart.linePath).toBe("M56 174 L372 39");
+    expect(chart.yTicks[0]).toEqual({ value: 48, y: plotBottom });
+    expect(chart.yTicks[4]).toEqual({ value: 56, y: plotTop });
+    expect(chart.linePath).toBe(`M${plotLeft} ${fiftyY} L${plotRight} ${fiftyFiveY}`);
   });
 
   it("spaces points by date, not by session count", () => {
@@ -65,9 +68,9 @@ describe("buildChart", () => {
       layout,
     );
     const [a, b, c] = chart.points.map((p) => p.x);
-    expect(a).toBe(56);
-    expect(c).toBe(372);
-    expect(b).toBeCloseTo(56 + 316 / 30, 1);
+    expect(a).toBe(plotLeft);
+    expect(c).toBe(plotRight);
+    expect(b).toBeCloseTo(plotLeft + (plotRight - plotLeft) / 30, 1);
   });
 
   it("labels the date axis from first to last day", () => {
@@ -84,15 +87,15 @@ describe("buildChart", () => {
       "2026-12-06",
       "2026-12-08",
     ]);
-    expect(chart.xTicks[0].x).toBe(56);
-    expect(chart.xTicks[3].x).toBe(372);
+    expect(chart.xTicks[0].x).toBe(plotLeft);
+    expect(chart.xTicks[3].x).toBe(plotRight);
   });
 
   it("one point sits in the middle of the plot with a padded value axis and no line", () => {
     const chart = buildChart([{ date: "2026-12-01", weight: 50 }], layout);
-    expect(chart.points).toEqual([{ x: 214, y: 120 }]);
+    expect(chart.points).toEqual([{ x: middleX, y: middleY }]);
     expect(chart.yTicks.map((t) => t.value)).toEqual([45, 50, 55]);
-    expect(chart.xTicks).toEqual([{ day: "2026-12-01", x: 214 }]);
+    expect(chart.xTicks).toEqual([{ day: "2026-12-01", x: middleX }]);
     expect(chart.linePath).toBe("");
   });
 
@@ -104,7 +107,7 @@ describe("buildChart", () => {
       ],
       layout,
     );
-    expect(chart.points.map((p) => p.x)).toEqual([214, 214]);
+    expect(chart.points.map((p) => p.x)).toEqual([middleX, middleX]);
     expect(chart.points[0].y).toBeGreaterThan(chart.points[1].y);
     expect(chart.xTicks).toHaveLength(1);
   });
@@ -118,8 +121,8 @@ describe("buildChart", () => {
       layout,
     );
     expect(chart.points[0].y).toBe(chart.points[1].y);
-    expect(chart.points[0].y).toBeGreaterThan(12);
-    expect(chart.points[0].y).toBeLessThan(228);
+    expect(chart.points[0].y).toBeGreaterThan(plotTop);
+    expect(chart.points[0].y).toBeLessThan(plotBottom);
   });
 
   it("never draws the value axis below zero", () => {

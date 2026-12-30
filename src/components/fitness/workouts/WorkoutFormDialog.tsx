@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 
+import { useResetOnOpen } from "@/components/fitness/useResetOnOpen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,15 +50,11 @@ export function WorkoutFormDialog({
   const [values, setValues] = useState<WorkoutFormValues>(emptyValues);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [prevOpen, setPrevOpen] = useState(open);
 
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setValues(toValues(workout));
-      setError(null);
-    }
-  }
+  useResetOnOpen(open, () => {
+    setValues(toValues(workout));
+    setError(null);
+  });
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const chosen = values.exerciseIds.flatMap((id) => {

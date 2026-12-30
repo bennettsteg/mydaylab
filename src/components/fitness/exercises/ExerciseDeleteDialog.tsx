@@ -17,10 +17,10 @@ import { archiveExercise, deleteExercise } from "@/server-actions/fitness/exerci
 interface ExerciseDeleteDialogProps {
   exercise: { id: string; name: string; hasSets: boolean } | null;
   onClose: () => void;
-  onChanged: () => void;
+  refreshList: () => void;
 }
 
-export function ExerciseDeleteDialog({ exercise, onClose, onChanged }: ExerciseDeleteDialogProps) {
+export function ExerciseDeleteDialog({ exercise, onClose, refreshList }: ExerciseDeleteDialogProps) {
   const [failed, setFailed] = useState<{ id: string; error: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const error = failed && failed.id === exercise?.id ? failed.error : null;
@@ -32,7 +32,7 @@ export function ExerciseDeleteDialog({ exercise, onClose, onChanged }: ExerciseD
     setSubmitting(true);
     try {
       const result = await action(exercise.id);
-      onChanged();
+      refreshList();
       if (!result.ok) {
         setFailed({ id: exercise.id, error: result.error });
         return;

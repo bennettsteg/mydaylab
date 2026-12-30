@@ -8,6 +8,7 @@ import { getFitnessDashboard } from "@/lib/fitness/dashboard/store";
 import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
 import { getLog, openLogPage } from "@/lib/fitness/logs/store";
+import { NON_ID_VALUES, serialisedPage } from "@/lib/fitness/testing";
 import {
   addExerciseToLog,
   deleteLog,
@@ -84,12 +85,11 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const CRAFTED = [undefined, null, {}, { not: "" }, ""] as unknown as string[];
 
 describe("an id that isn't a string, anywhere an action takes one", () => {
   beforeEach(() => actAs(A));
 
-  it.each(CRAFTED)("%j as a Log id matches none of the caller's own Logs", async (crafted) => {
+  it.each(NON_ID_VALUES)("%j as a Log id matches none of the caller's own Logs", async (crafted) => {
     const before = await everything(A);
     expect(await addExerciseToLog(crafted, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await removeExerciseFromLog(crafted, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
@@ -100,7 +100,7 @@ describe("an id that isn't a string, anywhere an action takes one", () => {
     expect(await everything(A)).toEqual(before);
   });
 
-  it.each(CRAFTED)("%j as an Exercise id matches none of the caller's own", async (crafted) => {
+  it.each(NON_ID_VALUES)("%j as an Exercise id matches none of the caller's own", async (crafted) => {
     const before = await everything(A);
     expect(await addExerciseToLog(aLog, crafted)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await removeExerciseFromLog(aLog, crafted)).toEqual(LOG_OR_EXERCISE_GONE);
@@ -110,7 +110,7 @@ describe("an id that isn't a string, anywhere an action takes one", () => {
     expect(await everything(A)).toEqual(before);
   });
 
-  it.each(CRAFTED)("%j as a Set id matches none of the caller's own Sets", async (crafted) => {
+  it.each(NON_ID_VALUES)("%j as a Set id matches none of the caller's own Sets", async (crafted) => {
     const before = await everything(A);
     expect(await deleteSet(crafted)).toEqual(SET_GONE);
     expect(await everything(A)).toEqual(before);
@@ -118,7 +118,7 @@ describe("an id that isn't a string, anywhere an action takes one", () => {
 
   it("a crafted Set input saves nothing", async () => {
     const before = await everything(A);
-    for (const crafted of CRAFTED) {
+    for (const crafted of NON_ID_VALUES) {
       const result = await saveSet(aLog, aExercise, crafted as never);
       expect(result.ok).toBe(false);
     }
@@ -268,7 +268,7 @@ describe("starting from a Workout, and prefill", () => {
     expect(await getPreviousSets(aLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await getPreviousSets(aLog, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await getPreviousSets(bLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
-    for (const crafted of CRAFTED) {
+    for (const crafted of NON_ID_VALUES) {
       expect(await getPreviousSets(crafted, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
       expect(await getPreviousSets(bLog, crafted)).toEqual(LOG_OR_EXERCISE_GONE);
     }
@@ -290,7 +290,7 @@ describe("starting from a Workout, and prefill", () => {
     await workoutOf(A, "Alpha day", [aExercise]);
     await workoutOf(B, "Bravo day", [bExercise]);
 
-    const list = JSON.stringify(await FitnessLogPage({ searchParams: Promise.resolve({}) }));
+    const list = await serialisedPage(FitnessLogPage({ searchParams: Promise.resolve({}) }));
     expect(list).toContain("Bravo day");
     expect(list).not.toContain("Alpha day");
 
@@ -298,8 +298,8 @@ describe("starting from a Workout, and prefill", () => {
     const result = await startLog({ date: "2026-12-29" });
     if (!result.ok) throw new Error(result.error);
     await addExerciseToLog(result.logId, bExercise);
-    const page = JSON.stringify(
-      await FitnessLogDetailPage({ params: Promise.resolve({ logId: result.logId }) }),
+    const page = await serialisedPage(
+      FitnessLogDetailPage({ params: Promise.resolve({ logId: result.logId }) }),
     );
     expect(page).toContain("Bravo Press");
     expect(page).not.toContain("77.5");
@@ -312,7 +312,7 @@ describe("what an account's pages show", () => {
       data: { userId: A, localDate: new Date("2026-01-01T00:00:00Z"), createdAt: new Date("2026-01-01T12:00:00Z") },
     });
 
-    const html = JSON.stringify(await FitnessLogPage({ searchParams: Promise.resolve({}) }));
+    const html = await serialisedPage(FitnessLogPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain(bLog);
     expect(html).toContain("Bravo Press");
     expect(html).not.toContain(aLog);
@@ -337,7 +337,7 @@ describe("what an account's pages show", () => {
   });
 
   it("opens only its own Log on the logging page; another account's id is a 404", async () => {
-    const own = JSON.stringify(await FitnessLogDetailPage({ params: Promise.resolve({ logId: bLog }) }));
+    const own = await serialisedPage(FitnessLogDetailPage({ params: Promise.resolve({ logId: bLog }) }));
     expect(own).toContain("Bravo Press");
     expect(own).not.toContain("Alpha");
 
@@ -377,8 +377,8 @@ describe("the Log calendar", () => {
   });
 
   it("shows only the caller's Logs for a picked day on the Log page", async () => {
-    const html = JSON.stringify(
-      await FitnessLogPage({
+    const html = await serialisedPage(
+      FitnessLogPage({
         searchParams: Promise.resolve({ month: "2026-12", day: "2026-12-20" }),
       }),
     );
@@ -390,8 +390,8 @@ describe("the Log calendar", () => {
 
   it("treats a crafted month or day as none", async () => {
     for (const crafted of [{ not: "" }, [], ["2026-12-20"], "2026-12-20' OR 1=1", "x", ""]) {
-      const html = JSON.stringify(
-        await FitnessLogPage({
+      const html = await serialisedPage(
+        FitnessLogPage({
           searchParams: Promise.resolve({ month: crafted, day: crafted } as never),
         }),
       );
@@ -407,7 +407,7 @@ describe("the Log calendar", () => {
 
 describe("what the Fitness Dashboard shows", () => {
   it("is built from the caller's own Logs, Exercises and Workouts only", async () => {
-    const html = JSON.stringify(await FitnessDashboardPage());
+    const html = await serialisedPage(FitnessDashboardPage());
     expect(html).toContain(bLog);
     expect(html).toContain("Bravo Press");
     expect(html).not.toContain(aLog);
@@ -424,7 +424,7 @@ describe("what the Fitness Dashboard shows", () => {
     });
     const now = new Date("2026-12-20T18:00:00Z");
     const mine = await getFitnessDashboard(B, now);
-    expect(mine).toMatchObject({ hasExercises: true, hasWorkouts: true, weekCount: 1 });
+    expect(mine).toMatchObject({ hasActiveExercises: true, hasWorkouts: true, weekCount: 1 });
     expect(mine.lastWorkout).toMatchObject({ id: bLog, exerciseNames: ["Bravo Press"] });
 
     await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: B } });
@@ -433,7 +433,7 @@ describe("what the Fitness Dashboard shows", () => {
     expect(await getFitnessDashboard(B, now)).toMatchObject({
       lastWorkout: null,
       weekCount: 0,
-      hasExercises: false,
+      hasActiveExercises: false,
       hasWorkouts: false,
     });
     expect((await getFitnessDashboard(A, now)).lastWorkout).toMatchObject({ id: aLog });
@@ -444,7 +444,7 @@ describe("opening a Log by id", () => {
   it("getLog answers another account's Log, an unknown one and a crafted one with null", async () => {
     expect(await getLog(B, aLog)).toBeNull();
     expect(await getLog(B, `no-such-id-${RUN}`)).toBeNull();
-    for (const crafted of CRAFTED) {
+    for (const crafted of NON_ID_VALUES) {
       expect(await getLog(B, crafted)).toBeNull();
     }
     expect((await getLog(B, bLog))?.exercises.map((e) => e.exerciseId)).toEqual([bExercise]);

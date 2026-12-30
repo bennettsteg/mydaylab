@@ -1,5 +1,7 @@
-export const EXERCISE_UNITS = ["KG", "LB"] as const;
-export type ExerciseUnit = (typeof EXERCISE_UNITS)[number];
+import { ExerciseUnit as ExerciseUnitEnum } from "@/generated/prisma/enums";
+
+export type ExerciseUnit = ExerciseUnitEnum;
+export const EXERCISE_UNITS: readonly ExerciseUnit[] = Object.values(ExerciseUnitEnum);
 
 export const DEFAULT_EXERCISE_UNIT: ExerciseUnit = "KG";
 export const EXERCISE_NAME_MAX = 80;

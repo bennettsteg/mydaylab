@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FitnessProgressPage from "@/app/fitness/progress/page";
 import { prisma } from "@/lib/db";
+import { NON_ID_VALUES, serialisedPage } from "@/lib/fitness/testing";
 
 import { getProgression } from "./store";
 
@@ -64,14 +65,13 @@ describe("Fitness Progress isolation", () => {
   });
 
   it("cannot be steered with ids that read as filters", async () => {
-    for (const crafted of [undefined, null, {}, { not: "" }, ""]) {
-      expect(await getProgression(B, crafted as unknown as string)).toBeNull();
+    for (const crafted of NON_ID_VALUES) {
+      expect(await getProgression(B, crafted)).toBeNull();
     }
   });
 
   it("shows only the account's own Exercises and numbers on the page", async () => {
-    for (const element of [await page(), await page(bExercise)]) {
-      const shown = JSON.stringify(element);
+    for (const shown of [await serialisedPage(page()), await serialisedPage(page(bExercise))]) {
       expect(shown).toContain("Bravo Press");
       expect(shown).not.toContain("Alpha");
       expect(shown).not.toContain("123");

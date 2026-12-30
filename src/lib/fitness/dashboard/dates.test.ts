@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { daysAgoLabel, daysSince, isInWeekOf, weekOf } from "./dates";
 
+const TUESDAY_10AM_CHICAGO = new Date("2026-12-29T16:00:00Z");
+const SUNDAY_EVENING_CHICAGO_MONDAY_NOON_TOKYO = new Date("2026-12-28T03:00:00Z");
+const WEDNESDAY_AFTER_CLOCKS_WENT_BACK = new Date("2026-11-04T18:00:00Z");
+const MONDAY_AFTER_CLOCKS_WENT_FORWARD = new Date("2026-03-09T12:00:00Z");
+
 describe("daysSince", () => {
   it("is 0 for the same day, 1 for yesterday and 3 for three days earlier", () => {
     expect(daysSince("2026-12-29", "2026-12-29")).toBe(0);
@@ -16,8 +21,12 @@ describe("daysSince", () => {
   });
 
   it("is unaffected by daylight saving, which only ever moves instants, not stored days", () => {
-    expect(daysSince("2026-03-07", "2026-03-09")).toBe(2);
-    expect(daysSince("2026-10-31", "2026-11-02")).toBe(2);
+    const beforeSpringForward = "2026-03-07";
+    const afterSpringForward = "2026-03-09";
+    const beforeAutumnBack = "2026-10-31";
+    const afterAutumnBack = "2026-11-02";
+    expect(daysSince(beforeSpringForward, afterSpringForward)).toBe(2);
+    expect(daysSince(beforeAutumnBack, afterAutumnBack)).toBe(2);
   });
 
   it("is negative for a day after today, as after moving to an earlier timezone", () => {
@@ -40,7 +49,7 @@ describe("daysAgoLabel", () => {
 
 describe("weekOf", () => {
   it("is the Monday to Sunday week of the Account's local today", () => {
-    expect(weekOf(new Date("2026-12-29T16:00:00Z"), "America/Chicago")).toEqual({
+    expect(weekOf(TUESDAY_10AM_CHICAGO, "America/Chicago")).toEqual({
       start: "2026-12-28",
       end: "2027-01-03",
     });
@@ -58,17 +67,22 @@ describe("weekOf", () => {
   });
 
   it("uses the local day, not the UTC one", () => {
-    const instant = new Date("2026-12-28T03:00:00Z");
-    expect(weekOf(instant, "America/Chicago")).toEqual({ start: "2026-12-21", end: "2026-12-27" });
-    expect(weekOf(instant, "Asia/Tokyo")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(weekOf(SUNDAY_EVENING_CHICAGO_MONDAY_NOON_TOKYO, "America/Chicago")).toEqual({
+      start: "2026-12-21",
+      end: "2026-12-27",
+    });
+    expect(weekOf(SUNDAY_EVENING_CHICAGO_MONDAY_NOON_TOKYO, "Asia/Tokyo")).toEqual({
+      start: "2026-12-28",
+      end: "2027-01-03",
+    });
   });
 
   it("holds across a daylight saving change inside the week", () => {
-    expect(weekOf(new Date("2026-11-04T18:00:00Z"), "America/Chicago")).toEqual({
+    expect(weekOf(WEDNESDAY_AFTER_CLOCKS_WENT_BACK, "America/Chicago")).toEqual({
       start: "2026-11-02",
       end: "2026-11-08",
     });
-    expect(weekOf(new Date("2026-03-09T12:00:00Z"), "America/Chicago")).toEqual({
+    expect(weekOf(MONDAY_AFTER_CLOCKS_WENT_FORWARD, "America/Chicago")).toEqual({
       start: "2026-03-09",
       end: "2026-03-15",
     });

@@ -20,7 +20,7 @@ import {
 const USER_ID = `fitness-log-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-log-other-${process.pid}-${Date.now()}`;
 
-const NOW = new Date("2026-12-29T16:00:00Z");
+const TUESDAY_10AM_CHICAGO = new Date("2026-12-29T16:00:00Z");
 const TODAY = "2026-12-29";
 
 const exercise = async (userId: string, name: string, extra: { archived?: boolean } = {}) =>
@@ -30,7 +30,7 @@ const exercise = async (userId: string, name: string, extra: { archived?: boolea
     })
   ).id;
 
-const start = async (input: { date?: string } = {}, now = NOW) => {
+const start = async (input: { date?: string } = {}, now = TUESDAY_10AM_CHICAGO) => {
   const result = await startLog(USER_ID, input, now);
   if (!result.ok) throw new Error(result.error);
   return result.logId;
@@ -77,11 +77,12 @@ describe("startLog", () => {
   });
 
   it("dates the Log by the Account's timezone, not the server's", async () => {
-    const late = new Date("2026-12-29T03:00:00Z");
-    expect((await getLog(USER_ID, await start({}, late)))?.date).toBe("2026-12-28");
+    const mondayEveningChicagoTuesdayNoonTokyo = new Date("2026-12-29T03:00:00Z");
+    const startedThen = () => start({}, mondayEveningChicagoTuesdayNoonTokyo);
+    expect((await getLog(USER_ID, await startedThen()))?.date).toBe("2026-12-28");
 
     await prisma.user.update({ where: { id: USER_ID }, data: { timezone: "Asia/Tokyo" } });
-    expect((await getLog(USER_ID, await start({}, late)))?.date).toBe("2026-12-29");
+    expect((await getLog(USER_ID, await startedThen()))?.date).toBe("2026-12-29");
   });
 
   it("can be backdated", async () => {
@@ -97,11 +98,11 @@ describe("startLog", () => {
   });
 
   it("refuses a future day or a malformed date, and starts nothing", async () => {
-    expect(await startLog(USER_ID, { date: "2026-12-30" }, NOW)).toEqual({
+    expect(await startLog(USER_ID, { date: "2026-12-30" }, TUESDAY_10AM_CHICAGO)).toEqual({
       ok: false,
       error: "Choose today or an earlier day.",
     });
-    expect(await startLog(USER_ID, { date: "nope" }, NOW)).toEqual({
+    expect(await startLog(USER_ID, { date: "nope" }, TUESDAY_10AM_CHICAGO)).toEqual({
       ok: false,
       error: "Choose a valid date.",
     });
@@ -273,7 +274,7 @@ describe("openLogPage", () => {
 
     const emptyBackdated = await start({ date: "2026-12-25" });
 
-    const page = await openLogPage(USER_ID, NOW);
+    const page = await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
 
     expect(page.today).toBe(TODAY);
     expect(page.recent).toEqual([
@@ -300,7 +301,7 @@ describe("openLogPage", () => {
     const logId = await start();
     await addExerciseToLog(USER_ID, logId, press);
 
-    const page = await openLogPage(USER_ID, NOW);
+    const page = await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
 
     expect(page.inProgress).toEqual([
       { id: logId, date: TODAY, workoutName: null, exerciseNames: ["Chest Press"], setCount: 0 },
@@ -317,7 +318,7 @@ describe("openLogPage", () => {
     await saved(yesterdayUsed, press, 50, 10);
     const todayEmpty = await start();
 
-    await openLogPage(USER_ID, NOW);
+    await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
 
     expect(await getLog(USER_ID, yesterdayEmpty)).toBeNull();
     expect(await getLog(USER_ID, yesterdayUsed)).not.toBeNull();
@@ -325,16 +326,17 @@ describe("openLogPage", () => {
   });
 
   it("measures 'before today' in the Account's timezone", async () => {
-    const lateStart = new Date("2026-12-29T05:30:00Z");
-    const logId = await start({ date: "2026-12-28" }, lateStart);
+    const mondayElevenThirtyPmChicago = new Date("2026-12-29T05:30:00Z");
+    const tuesdayOneAmChicago = new Date("2026-12-29T07:00:00Z");
+    const logId = await start({ date: "2026-12-28" }, mondayElevenThirtyPmChicago);
 
-    await openLogPage(USER_ID, new Date("2026-12-29T07:00:00Z"));
+    await openLogPage(USER_ID, tuesdayOneAmChicago);
     expect(await getLog(USER_ID, logId)).toBeNull();
   });
 
   it("keeps a backdated empty Log started today", async () => {
     const logId = await start({ date: "2026-11-02" });
-    await openLogPage(USER_ID, NOW);
+    await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
     expect(await getLog(USER_ID, logId)).not.toBeNull();
   });
 
@@ -356,7 +358,7 @@ const workout = async (userId: string, name: string, exerciseIds: string[]) =>
     })
   ).id;
 
-const startFrom = async (workoutId: string, input: { date?: string } = {}, now = NOW) => {
+const startFrom = async (workoutId: string, input: { date?: string } = {}, now = TUESDAY_10AM_CHICAGO) => {
   const result = await startLog(USER_ID, { ...input, workoutId }, now);
   if (!result.ok) throw new Error(result.error);
   return result.logId;
@@ -375,7 +377,7 @@ describe("startLog from a Workout", () => {
     expect(log?.exercises.map((e) => e.exerciseId)).toEqual([squat, press]);
     expect(log?.exercises.every((e) => e.sets.length === 0)).toBe(true);
     expect(await prisma.fitnessSet.count({ where: { logId } })).toBe(0);
-    expect((await openLogPage(USER_ID, NOW)).inProgress.map((l) => l.id)).toEqual([logId]);
+    expect((await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO)).inProgress.map((l) => l.id)).toEqual([logId]);
   });
 
   it("can be backdated like a freehand Log", async () => {
@@ -402,7 +404,7 @@ describe("startLog from a Workout", () => {
     const row = await prisma.fitnessWorkoutLog.findUnique({ where: { id: logId } });
     expect(row?.workoutId).toBeNull();
     expect(row?.workoutName).toBe("Push day");
-    expect((await openLogPage(USER_ID, NOW)).recent[0].workoutName).toBe("Push day");
+    expect((await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO)).recent[0].workoutName).toBe("Push day");
   });
 
   it("changing the Log for the day leaves the Workout alone", async () => {
@@ -427,10 +429,10 @@ describe("startLog from a Workout", () => {
     const theirs = await workout(OTHER_USER_ID, "Their day", []);
     const gone = { ok: false, error: "That workout no longer exists." };
 
-    expect(await startLog(USER_ID, { workoutId: theirs }, NOW)).toEqual(gone);
-    expect(await startLog(USER_ID, { workoutId: "no-such-id" }, NOW)).toEqual(gone);
+    expect(await startLog(USER_ID, { workoutId: theirs }, TUESDAY_10AM_CHICAGO)).toEqual(gone);
+    expect(await startLog(USER_ID, { workoutId: "no-such-id" }, TUESDAY_10AM_CHICAGO)).toEqual(gone);
     for (const crafted of ["", {}, { not: "" }, 7]) {
-      expect(await startLog(USER_ID, { workoutId: crafted }, NOW)).toEqual(gone);
+      expect(await startLog(USER_ID, { workoutId: crafted }, TUESDAY_10AM_CHICAGO)).toEqual(gone);
     }
     expect(await prisma.fitnessWorkoutLog.count({ where: { userId: USER_ID } })).toBe(0);
   });
@@ -612,7 +614,7 @@ describe("editing a past Log", () => {
     expect(await addExerciseToLog(USER_ID, logId, squat)).toEqual({ ok: true });
     await saved(logId, squat, 100, 5);
 
-    const page = await openLogPage(USER_ID, NOW);
+    const page = await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
     expect(page.recent).toEqual([
       {
         id: logId,
@@ -629,7 +631,7 @@ describe("editing a past Log", () => {
     const squat = await exercise(USER_ID, "Squat");
     await addExerciseToLog(USER_ID, logId, squat);
 
-    expect((await openLogPage(USER_ID, NOW)).recent[0].exerciseNames).toEqual(["Chest Press"]);
+    expect((await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO)).recent[0].exerciseNames).toEqual(["Chest Press"]);
   });
 
   it("drops out of the history the moment its last Set is unticked, and is then cleaned up", async () => {
@@ -639,7 +641,7 @@ describe("editing a past Log", () => {
     await deleteSet(USER_ID, second);
 
     expect(await getLog(USER_ID, logId)).not.toBeNull();
-    const page = await openLogPage(USER_ID, NOW);
+    const page = await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
     expect(page.recent).toEqual([]);
     expect(page.inProgress).toEqual([]);
     expect(await getLog(USER_ID, logId)).toBeNull();
@@ -658,7 +660,7 @@ describe("deleting a past Log", () => {
 
     expect(await deleteLog(USER_ID, drop)).toEqual({ ok: true });
 
-    expect((await openLogPage(USER_ID, NOW)).recent.map((log) => log.id)).toEqual([keep]);
+    expect((await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO)).recent.map((log) => log.id)).toEqual([keep]);
     expect(await prisma.fitnessExercise.count({ where: { id: press } })).toBe(1);
     expect(await deleteLog(USER_ID, drop)).toEqual(LOG_NOT_FOUND);
   });
@@ -672,7 +674,7 @@ describe("the recent-Logs list", () => {
     await addExerciseToLog(USER_ID, logId, press);
     await saved(logId, press, 50, 10);
 
-    expect((await openLogPage(USER_ID, NOW)).recent).toEqual([
+    expect((await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO)).recent).toEqual([
       {
         id: logId,
         date: "2026-12-15",
@@ -692,7 +694,7 @@ describe("the recent-Logs list", () => {
       await saved(logId, press, 50, 10);
     }
 
-    expect((await openLogPage(USER_ID, NOW)).recent.map((log) => log.id)).toEqual([evening, morning]);
+    expect((await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO)).recent.map((log) => log.id)).toEqual([evening, morning]);
   });
 
   it("lists only the most recent Logs", async () => {
@@ -710,7 +712,7 @@ describe("the recent-Logs list", () => {
       ),
     );
 
-    const { recent } = await openLogPage(USER_ID, NOW);
+    const { recent } = await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
     expect(recent).toHaveLength(RECENT_LOG_LIMIT);
     expect(recent.map((log) => log.id)).not.toContain(logs[0].id);
     expect(recent.map((log) => log.id)).not.toContain(logs[1].id);
@@ -724,7 +726,7 @@ describe("empty Logs", () => {
     await addExerciseToLog(USER_ID, withExercise, press);
     await start({ date: "2026-12-21" });
 
-    expect((await openLogPage(USER_ID, NOW)).recent).toEqual([]);
+    expect((await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO)).recent).toEqual([]);
   });
 
   it("are cleaned up for the account that opens the page or starts a Log, and no one else", async () => {
@@ -744,7 +746,7 @@ describe("empty Logs", () => {
     });
     const mine = await start({}, stale);
 
-    await openLogPage(USER_ID, NOW);
+    await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
     await start();
 
     expect(await getLog(USER_ID, mine)).toBeNull();

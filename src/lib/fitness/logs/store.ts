@@ -1,13 +1,19 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { dateOnly, storedDate, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
+import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
+import { HAS_TICKED_SETS, NO_TICKED_SETS, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import { isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate, zonedTimeToInstant } from "@/lib/time";
 
 import { latestLogPerExercise, type PreviousSet } from "./prefill";
-import { parseLogDate, parseSetInput, type SetInput } from "./validation";
+import {
+  MAX_SETS_PER_EXERCISE,
+  parseLogDate,
+  parseSetInput,
+  type SetInput,
+} from "./validation";
 
 export const LOG_NOT_FOUND = { ok: false, error: "That workout log no longer exists." } as const;
 export const LOG_OR_EXERCISE_NOT_FOUND = {
@@ -16,7 +22,6 @@ export const LOG_OR_EXERCISE_NOT_FOUND = {
 } as const;
 export const SET_NOT_FOUND = { ok: false, error: "That set no longer exists." } as const;
 
-export const MAX_SETS_PER_EXERCISE = 100;
 export const RECENT_LOG_LIMIT = 30;
 
 export type StartLogResult = { ok: true; logId: string } | { ok: false; error: string };
@@ -61,7 +66,7 @@ export interface LogPageData {
 async function deleteStaleEmptyLogs(userId: string, timeZone: string, now: Date): Promise<void> {
   const startOfToday = zonedTimeToInstant(localDate(now, timeZone), "00:00", timeZone);
   await prisma.fitnessWorkoutLog.deleteMany({
-    where: { userId, createdAt: { lt: startOfToday }, sets: { none: {} } },
+    where: { userId, createdAt: { lt: startOfToday }, ...NO_TICKED_SETS },
   });
 }
 
@@ -100,7 +105,7 @@ export async function startLog(
   const log = await prisma.fitnessWorkoutLog.create({
     data: {
       userId,
-      localDate: storedDate(date.value),
+      localDate: utcMidnightOf(date.value),
       createdAt: now,
       ...(from && {
         workoutId: from.id,
@@ -144,7 +149,7 @@ export async function getPreviousSets(
     pairs.map((pair) => ({
       exerciseId: pair.exerciseId,
       logId: pair.logId,
-      localDate: dateOnly(pair.log.localDate),
+      localDate: dayOfUtcMidnight(pair.log.localDate),
       createdAt: pair.log.createdAt,
     })),
   );
@@ -174,7 +179,7 @@ export async function getLog(userId: string, logId: string): Promise<LogDetail |
 
   return {
     id: log.id,
-    date: dateOnly(log.localDate),
+    date: dayOfUtcMidnight(log.localDate),
     workoutName: log.workoutName,
     exercises: log.exercises.map((entry) => ({
       exerciseId: entry.exerciseId,
@@ -278,12 +283,12 @@ export async function openLogPage(userId: string, now: Date = new Date()): Promi
   };
   const [inProgress, recent] = await Promise.all([
     prisma.fitnessWorkoutLog.findMany({
-      where: { userId, sets: { none: {} } },
+      where: { userId, ...NO_TICKED_SETS },
       orderBy: { createdAt: "asc" },
       include,
     }),
     prisma.fitnessWorkoutLog.findMany({
-      where: { userId, sets: { some: {} } },
+      where: { userId, ...HAS_TICKED_SETS },
       orderBy: [{ localDate: "desc" }, { createdAt: "desc" }],
       take: RECENT_LOG_LIMIT,
       include,
@@ -294,7 +299,7 @@ export async function openLogPage(userId: string, now: Date = new Date()): Promi
     const used = new Set(log.sets.map((set) => set.exerciseId));
     return {
       id: log.id,
-      date: dateOnly(log.localDate),
+      date: dayOfUtcMidnight(log.localDate),
       workoutName: log.workoutName,
       exerciseNames: log.exercises
         .filter((entry) => log.sets.length === 0 || used.has(entry.exerciseId))

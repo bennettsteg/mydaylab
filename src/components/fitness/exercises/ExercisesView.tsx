@@ -81,6 +81,8 @@ export function ExercisesView({ exercises }: { exercises: ExerciseLists }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const refreshList = () => router.refresh();
+
   const active = filterExercises(exercises.active, query);
   const archived = filterExercises(exercises.archived, query);
   const total = exercises.active.length + exercises.archived.length;
@@ -103,7 +105,7 @@ export function ExercisesView({ exercises }: { exercises: ExerciseLists }) {
         ? await archiveExercise(exercise.id)
         : await unarchiveExercise(exercise.id);
       if (!result.ok) setError(result.error);
-      router.refresh();
+      refreshList();
     } finally {
       setBusyId(null);
     }
@@ -196,12 +198,12 @@ export function ExercisesView({ exercises }: { exercises: ExerciseLists }) {
         open={formOpen}
         onOpenChange={setFormOpen}
         exercise={editing}
-        onSaved={() => router.refresh()}
+        onSaved={refreshList}
       />
       <ExerciseDeleteDialog
         exercise={deleting}
         onClose={() => setDeleting(null)}
-        onChanged={() => router.refresh()}
+        refreshList={refreshList}
       />
     </div>
   );

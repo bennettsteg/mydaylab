@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { dateOnly } from "@/lib/fitness/shared";
+import { dayOfUtcMidnight } from "@/lib/fitness/plainDay";
 import { isId } from "@/lib/ids";
 
 import { buildProgression, type Progression } from "./progression";
@@ -47,7 +47,7 @@ export async function getProgression(
       sets.map((set) => ({
         id: set.id,
         logId: set.logId,
-        logDate: dateOnly(set.log.localDate),
+        logDate: dayOfUtcMidnight(set.log.localDate),
         logCreatedAt: set.log.createdAt,
         weight: set.weight.toNumber(),
         reps: set.reps,

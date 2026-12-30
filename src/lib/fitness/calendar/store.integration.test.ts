@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { utcMidnightOf } from "@/lib/fitness/plainDay";
 
 import { getLogDay, getLogMonth } from "./store";
 
 const USER_ID = `fitness-calendar-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-calendar-other-${process.pid}-${Date.now()}`;
-
-const day = (value: string) => new Date(`${value}T00:00:00Z`);
 
 async function exercise(userId: string, name: string, unit: "KG" | "LB" = "KG") {
   return (await prisma.fitnessExercise.create({ data: { userId, name, unit } })).id;
@@ -23,7 +22,7 @@ async function log(
   const created = await prisma.fitnessWorkoutLog.create({
     data: {
       userId,
-      localDate: day(date),
+      localDate: utcMidnightOf(date),
       workoutName: extra.workoutName ?? null,
       createdAt: extra.createdAt,
       exercises: { create: exerciseIds.map((exerciseId, position) => ({ exerciseId, position })) },
@@ -99,8 +98,9 @@ describe("getLogMonth", () => {
 
   it("keeps a Log on its stored day when the timezone setting changes", async () => {
     const squat = await exercise(USER_ID, "Squat");
+    const newYearsEveElevenThirtyPmChicago = new Date("2027-01-01T05:30:00Z");
     await log(USER_ID, "2026-12-31", [[squat, 100, 5]], {
-      createdAt: new Date("2027-01-01T05:30:00Z"),
+      createdAt: newYearsEveElevenThirtyPmChicago,
     });
     const before = await getLogMonth(USER_ID, { year: 2026, month: 12 });
     const beforeDay = await getLogDay(USER_ID, "2026-12-31");

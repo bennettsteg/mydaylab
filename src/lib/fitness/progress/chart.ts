@@ -1,16 +1,9 @@
-const MS_PER_DAY = 86_400_000;
+import { dayFromNumber, dayNumber } from "@/lib/fitness/plainDay";
 
-export function dayNumber(day: string): number {
-  return Math.round(Date.parse(`${day}T00:00:00Z`) / MS_PER_DAY);
-}
-
-export function dayString(days: number): string {
-  return new Date(days * MS_PER_DAY).toISOString().slice(0, 10);
-}
+import { round2 } from "./rounding";
 
 /** Keeps `k * step` free of floating-point residue (0.1 * 3 is 0.30000000000000004). */
 const clean = (value: number) => Math.round(value * 1e10) / 1e10;
-const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export function niceTicks(min: number, max: number, target: number): number[] {
   const range = max - min;
@@ -50,45 +43,56 @@ export interface Chart {
 
 const Y_INTERVALS = 4;
 
-export function buildChart(points: ChartInputPoint[], layout: ChartLayout): Chart {
-  if (points.length === 0) return { points: [], yTicks: [], xTicks: [], linePath: "" };
+interface Axis {
+  ticks: number[];
+  at: (value: number) => number;
+}
 
-  const { width, height, margin, xInset, maxXTicks } = layout;
-  const left = margin.left;
-  const right = width - margin.right;
-  const top = margin.top;
-  const bottom = height - margin.bottom;
-
-  const weights = points.map((point) => point.weight);
+function valueAxis(weights: number[], layout: ChartLayout): Axis {
+  const top = layout.margin.top;
+  const bottom = layout.height - layout.margin.bottom;
   const lo = Math.min(...weights);
   const hi = Math.max(...weights);
   const pad = hi === lo ? Math.max(Math.abs(lo) * 0.1, 1) : (hi - lo) * 0.05;
   const ticks = niceTicks(Math.max(lo - pad, 0), hi + pad, Y_INTERVALS);
   const axisMin = ticks[0];
   const axisMax = ticks[ticks.length - 1];
-  const yOf = (weight: number) =>
-    round2(bottom - ((weight - axisMin) / (axisMax - axisMin)) * (bottom - top));
+  return {
+    ticks,
+    at: (weight) => round2(bottom - ((weight - axisMin) / (axisMax - axisMin)) * (bottom - top)),
+  };
+}
+
+function dateAxis(days: number[], layout: ChartLayout): Axis {
+  const left = layout.margin.left;
+  const right = layout.width - layout.margin.right;
+  const firstDay = Math.min(...days);
+  const span = Math.max(...days) - firstDay;
+  const plotLeft = left + layout.xInset;
+  const plotRight = right - layout.xInset;
+  const tickCount = Math.min(span + 1, Math.max(layout.maxXTicks, 2));
+  return {
+    ticks:
+      span === 0
+        ? [firstDay]
+        : [...new Set(Array.from({ length: tickCount }, (_, i) => firstDay + Math.round((i * span) / (tickCount - 1))))],
+    at: (day) =>
+      round2(span === 0 ? (left + right) / 2 : plotLeft + ((day - firstDay) / span) * (plotRight - plotLeft)),
+  };
+}
+
+export function buildChart(points: ChartInputPoint[], layout: ChartLayout): Chart {
+  if (points.length === 0) return { points: [], yTicks: [], xTicks: [], linePath: "" };
 
   const days = points.map((point) => dayNumber(point.date));
-  const firstDay = Math.min(...days);
-  const lastDay = Math.max(...days);
-  const span = lastDay - firstDay;
-  const plotLeft = left + xInset;
-  const plotRight = right - xInset;
-  const xOf = (day: number) =>
-    round2(span === 0 ? (left + right) / 2 : plotLeft + ((day - firstDay) / span) * (plotRight - plotLeft));
+  const y = valueAxis(points.map((point) => point.weight), layout);
+  const x = dateAxis(days, layout);
 
-  const tickCount = Math.min(span + 1, Math.max(maxXTicks, 2));
-  const tickDays =
-    span === 0
-      ? [firstDay]
-      : [...new Set(Array.from({ length: tickCount }, (_, i) => firstDay + Math.round((i * span) / (tickCount - 1))))];
-
-  const placed = points.map((point, index) => ({ x: xOf(days[index]), y: yOf(point.weight) }));
+  const placed = points.map((point, index) => ({ x: x.at(days[index]), y: y.at(point.weight) }));
   return {
     points: placed,
-    yTicks: ticks.map((value) => ({ value, y: yOf(value) })),
-    xTicks: tickDays.map((day) => ({ day: dayString(day), x: xOf(day) })),
+    yTicks: y.ticks.map((value) => ({ value, y: y.at(value) })),
+    xTicks: x.ticks.map((day) => ({ day: dayFromNumber(day), x: x.at(day) })),
     linePath:
       placed.length < 2 ? "" : placed.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" "),
   };

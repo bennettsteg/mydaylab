@@ -1,17 +1,13 @@
+import { dayFromNumber, dayNumber, utcMidnightOf } from "@/lib/fitness/plainDay";
 import { localDate } from "@/lib/time";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface Week {
   start: string;
   end: string;
 }
 
-const utcMidnight = (day: string) => Date.parse(`${day}T00:00:00Z`);
-const dayString = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
 export function daysSince(day: string, today: string): number {
-  return Math.round((utcMidnight(today) - utcMidnight(day)) / DAY_MS);
+  return dayNumber(today) - dayNumber(day);
 }
 
 export function daysAgoLabel(days: number): string {
@@ -20,11 +16,12 @@ export function daysAgoLabel(days: number): string {
   return `${days} days ago`;
 }
 
+const daysSinceMonday = (day: string) => (utcMidnightOf(day).getUTCDay() + 6) % 7;
+
 export function weekOf(now: Date, timeZone: string): Week {
-  const today = utcMidnight(localDate(now, timeZone));
-  const sinceMonday = (new Date(today).getUTCDay() + 6) % 7;
-  const start = today - sinceMonday * DAY_MS;
-  return { start: dayString(start), end: dayString(start + 6 * DAY_MS) };
+  const today = localDate(now, timeZone);
+  const monday = dayNumber(today) - daysSinceMonday(today);
+  return { start: dayFromNumber(monday), end: dayFromNumber(monday + 6) };
 }
 
 export function isInWeekOf(day: string, week: Week): boolean {

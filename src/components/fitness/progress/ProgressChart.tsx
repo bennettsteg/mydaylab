@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
+import { unitLabel, type ExerciseUnit } from "@/lib/fitness/exercises/validation";
 import { formatLogDay } from "@/lib/fitness/logs/format";
 import { buildChart, type ChartLayout } from "@/lib/fitness/progress/chart";
 import { formatAxisDay, formatWeight } from "@/lib/fitness/progress/format";
@@ -15,6 +15,8 @@ const LAYOUT: ChartLayout = {
   xInset: 14,
   maxXTicks: 4,
 };
+
+const TOUCH_TARGET_RADIUS = 22;
 
 export function ProgressChart({
   points,
@@ -89,7 +91,7 @@ export function ProgressChart({
             className="fill-muted-foreground"
             aria-hidden="true"
           >
-            {unit === "KG" ? "kg" : "lb"}
+            {unitLabel(unit)}
           </text>
 
           {chart.xTicks.map((tick) => (
@@ -141,7 +143,7 @@ export function ProgressChart({
                 }
               }}
             >
-              <circle cx={point.x} cy={point.y} r={22} fill="transparent" />
+              <circle cx={point.x} cy={point.y} r={TOUCH_TARGET_RADIUS} fill="transparent" />
               <circle
                 cx={point.x}
                 cy={point.y}

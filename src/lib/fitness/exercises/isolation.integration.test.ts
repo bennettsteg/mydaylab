@@ -4,6 +4,7 @@ import FitnessExercisesPage from "@/app/fitness/exercises/page";
 import { prisma } from "@/lib/db";
 import { listExercises } from "@/lib/fitness/exercises/store";
 import { exerciseIdsWithSets } from "@/lib/fitness/exercises/usage";
+import { NON_ID_VALUES, serialisedPage } from "@/lib/fitness/testing";
 import {
   archiveExercise,
   createExercise,
@@ -52,7 +53,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const CRAFTED = [undefined, null, {}, { not: "" }, ""];
 
 const BY_ID = {
   updateExercise: (id: string) => updateExercise(id, { name: "Renamed", unit: "LB" }),
@@ -69,9 +69,9 @@ describe("an Exercise id that isn't a string", () => {
   });
 
   describe.each(Object.entries(BY_ID))("%s", (_name, act) => {
-    it.each(CRAFTED)("%j matches none of the caller's own Exercises", async (crafted) => {
+    it.each(NON_ID_VALUES)("%j matches none of the caller's own Exercises", async (crafted) => {
       const before = await everything(A);
-      expect(await act(crafted as unknown as string)).toEqual(NOT_FOUND);
+      expect(await act(crafted)).toEqual(NOT_FOUND);
       expect(await everything(A)).toEqual(before);
     });
   });
@@ -122,7 +122,7 @@ describe("what an account's pages show", () => {
     await addExercise(A, "Alpha Archived", true);
     await addExercise(B, "Bravo Archived", true);
 
-    const html = JSON.stringify(await FitnessExercisesPage());
+    const html = await serialisedPage(FitnessExercisesPage());
     expect(html).toContain("Bravo Press");
     expect(html).toContain("Bravo Archived");
     expect(html).toContain(b);
