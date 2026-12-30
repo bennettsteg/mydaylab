@@ -1,7 +1,8 @@
 export const MAX_WEIGHT = 2000;
 export const WEIGHT_DECIMALS = 2;
 export const MAX_REPS = 999;
-export const MAX_SET_POSITION = 99;
+export const MAX_SETS_PER_EXERCISE = 100;
+export const MAX_SET_POSITION = MAX_SETS_PER_EXERCISE - 1;
 export const MIN_LOG_YEAR = 2000;
 
 export interface SetInput {

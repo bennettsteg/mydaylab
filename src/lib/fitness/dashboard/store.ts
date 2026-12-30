@@ -21,7 +21,7 @@ export interface FitnessDashboard {
   timeZone: string;
   lastWorkout: LastWorkout | null;
   weekCount: number;
-  hasExercises: boolean;
+  hasActiveExercises: boolean;
   hasWorkouts: boolean;
 }
 
@@ -33,7 +33,7 @@ export async function getFitnessDashboard(
   const today = localDate(now, timezone);
   const week = weekOf(now, timezone);
 
-  const [last, weekCount, exerciseCount, workoutCount] = await Promise.all([
+  const [last, weekCount, activeExerciseCount, workoutCount] = await Promise.all([
     prisma.fitnessWorkoutLog.findFirst({
       where: { userId, ...HAS_TICKED_SETS },
       orderBy: [{ localDate: "desc" }, { createdAt: "desc" }],
@@ -76,7 +76,7 @@ export async function getFitnessDashboard(
     timeZone: timezone,
     lastWorkout,
     weekCount,
-    hasExercises: exerciseCount > 0,
+    hasActiveExercises: activeExerciseCount > 0,
     hasWorkouts: workoutCount > 0,
   };
 }

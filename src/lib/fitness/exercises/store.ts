@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 
@@ -91,23 +92,24 @@ export async function updateExercise(
   return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
+async function ownsExercise(userId: string, id: string): Promise<boolean> {
+  return (await prisma.fitnessExercise.count({ where: { id, userId } })) > 0;
+}
+
+function removeFromEveryWorkout(tx: Prisma.TransactionClient, userId: string, id: string) {
+  return tx.fitnessWorkoutExercise.deleteMany({ where: { exerciseId: id, workout: { userId } } });
+}
+
 export async function archiveExercise(userId: string, id: string): Promise<ActionResult> {
-  const count = await prisma.$transaction(async (tx) => {
+  const archivedNow = await prisma.$transaction(async (tx) => {
     const { count } = await tx.fitnessExercise.updateMany({
       where: { id, userId, archivedAt: null },
       data: { archivedAt: new Date() },
     });
-    if (count > 0) {
-      await tx.fitnessWorkoutExercise.deleteMany({
-        where: { exerciseId: id, workout: { userId } },
-      });
-    }
-    return count;
+    if (count > 0) await removeFromEveryWorkout(tx, userId, id);
+    return count > 0;
   });
-  if (count > 0) return { ok: true };
-  return (await prisma.fitnessExercise.count({ where: { id, userId } })) > 0
-    ? { ok: true }
-    : EXERCISE_NOT_FOUND;
+  return archivedNow || (await ownsExercise(userId, id)) ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
 export async function unarchiveExercise(userId: string, id: string): Promise<ActionResult> {
@@ -119,8 +121,7 @@ export async function unarchiveExercise(userId: string, id: string): Promise<Act
 }
 
 export async function deleteExercise(userId: string, id: string): Promise<ActionResult> {
-  const existing = await prisma.fitnessExercise.count({ where: { id, userId } });
-  if (existing === 0) return EXERCISE_NOT_FOUND;
+  if (!(await ownsExercise(userId, id))) return EXERCISE_NOT_FOUND;
   if ((await exerciseIdsWithSets(userId, [id])).has(id)) return HAS_SETS;
 
   const { count } = await prisma.fitnessExercise.deleteMany({ where: { id, userId } });

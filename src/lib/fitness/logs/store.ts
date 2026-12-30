@@ -8,7 +8,12 @@ import { getProfile } from "@/lib/profile/profile";
 import { localDate, zonedTimeToInstant } from "@/lib/time";
 
 import { latestLogPerExercise, type PreviousSet } from "./prefill";
-import { parseLogDate, parseSetInput, type SetInput } from "./validation";
+import {
+  MAX_SETS_PER_EXERCISE,
+  parseLogDate,
+  parseSetInput,
+  type SetInput,
+} from "./validation";
 
 export const LOG_NOT_FOUND = { ok: false, error: "That workout log no longer exists." } as const;
 export const LOG_OR_EXERCISE_NOT_FOUND = {
@@ -17,7 +22,6 @@ export const LOG_OR_EXERCISE_NOT_FOUND = {
 } as const;
 export const SET_NOT_FOUND = { ok: false, error: "That set no longer exists." } as const;
 
-export const MAX_SETS_PER_EXERCISE = 100;
 export const RECENT_LOG_LIMIT = 30;
 
 export type StartLogResult = { ok: true; logId: string } | { ok: false; error: string };

@@ -50,7 +50,7 @@ export async function listWorkouts(userId: string): Promise<WorkoutRow[]> {
     );
 }
 
-async function allUsable(userId: string, exerciseIds: string[]): Promise<boolean> {
+async function areOwnUnarchivedExercises(userId: string, exerciseIds: string[]): Promise<boolean> {
   if (exerciseIds.length === 0) return true;
   const count = await prisma.fitnessExercise.count({
     where: { id: { in: exerciseIds }, userId, archivedAt: null },
@@ -64,7 +64,7 @@ const entries = (workoutId: string, exerciseIds: string[]) =>
 export async function createWorkout(userId: string, input: WorkoutInput): Promise<ActionResult> {
   const parsed = parseWorkoutInput(input);
   if (!parsed.ok) return parsed;
-  if (!(await allUsable(userId, parsed.value.exerciseIds))) return EXERCISE_MISSING;
+  if (!(await areOwnUnarchivedExercises(userId, parsed.value.exerciseIds))) return EXERCISE_MISSING;
 
   await prisma.$transaction(async (tx) => {
     const { id } = await tx.fitnessWorkout.create({ data: { userId, name: parsed.value.name } });
@@ -82,7 +82,7 @@ export async function updateWorkout(
   if (!parsed.ok) return parsed;
 
   if ((await prisma.fitnessWorkout.count({ where: { id, userId } })) === 0) return WORKOUT_NOT_FOUND;
-  if (!(await allUsable(userId, parsed.value.exerciseIds))) return EXERCISE_MISSING;
+  if (!(await areOwnUnarchivedExercises(userId, parsed.value.exerciseIds))) return EXERCISE_MISSING;
 
   return prisma.$transaction(async (tx): Promise<ActionResult> => {
     const { count } = await tx.fitnessWorkout.updateMany({

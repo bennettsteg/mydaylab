@@ -424,7 +424,7 @@ describe("what the Fitness Dashboard shows", () => {
     });
     const now = new Date("2026-12-20T18:00:00Z");
     const mine = await getFitnessDashboard(B, now);
-    expect(mine).toMatchObject({ hasExercises: true, hasWorkouts: true, weekCount: 1 });
+    expect(mine).toMatchObject({ hasActiveExercises: true, hasWorkouts: true, weekCount: 1 });
     expect(mine.lastWorkout).toMatchObject({ id: bLog, exerciseNames: ["Bravo Press"] });
 
     await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: B } });
@@ -433,7 +433,7 @@ describe("what the Fitness Dashboard shows", () => {
     expect(await getFitnessDashboard(B, now)).toMatchObject({
       lastWorkout: null,
       weekCount: 0,
-      hasExercises: false,
+      hasActiveExercises: false,
       hasWorkouts: false,
     });
     expect((await getFitnessDashboard(A, now)).lastWorkout).toMatchObject({ id: aLog });

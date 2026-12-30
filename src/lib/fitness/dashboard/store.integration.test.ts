@@ -66,7 +66,7 @@ describe("getFitnessDashboard", () => {
       timeZone: "America/Chicago",
       lastWorkout: null,
       weekCount: 0,
-      hasExercises: false,
+      hasActiveExercises: false,
       hasWorkouts: false,
     });
   });
@@ -74,7 +74,7 @@ describe("getFitnessDashboard", () => {
   it("reports whether there is an Exercise and a Workout to start from", async () => {
     const bench = await exercise(USER_ID, "Bench");
     expect(await getFitnessDashboard(USER_ID, NOW)).toMatchObject({
-      hasExercises: true,
+      hasActiveExercises: true,
       hasWorkouts: false,
     });
 
@@ -82,14 +82,14 @@ describe("getFitnessDashboard", () => {
       data: { userId: USER_ID, name: "Push", exercises: { create: { exerciseId: bench, position: 0 } } },
     });
     expect(await getFitnessDashboard(USER_ID, NOW)).toMatchObject({
-      hasExercises: true,
+      hasActiveExercises: true,
       hasWorkouts: true,
     });
   });
 
   it("doesn't count archived Exercises as something to log", async () => {
     await exercise(USER_ID, "Retired", true);
-    expect(await getFitnessDashboard(USER_ID, NOW)).toMatchObject({ hasExercises: false });
+    expect(await getFitnessDashboard(USER_ID, NOW)).toMatchObject({ hasActiveExercises: false });
   });
 
   it("describes the most recent Log with Sets: how long ago, what it was, how many Sets", async () => {
@@ -213,7 +213,7 @@ describe("getFitnessDashboard", () => {
     expect(await getFitnessDashboard(USER_ID, NOW)).toMatchObject({
       lastWorkout: null,
       weekCount: 0,
-      hasExercises: false,
+      hasActiveExercises: false,
       hasWorkouts: false,
     });
   });
