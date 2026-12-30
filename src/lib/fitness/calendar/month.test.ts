@@ -9,6 +9,7 @@ import {
   monthTitle,
   parseDayParam,
   parseMonthParam,
+  parseYearMonth,
   shiftMonth,
 } from "./month";
 
@@ -18,7 +19,7 @@ describe("monthGrid", () => {
     expect(weeks).toHaveLength(5);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
     expect(weeks[0].map((cell) => cell?.day ?? null)).toEqual([null, null, 1, 2, 3, 4, 5]);
-    expect(weeks[0][2]?.key).toBe("2026-12-01");
+    expect(weeks[0][2]?.date).toBe("2026-12-01");
     expect(weeks[4].map((cell) => cell?.day ?? null)).toEqual([27, 28, 29, 30, 31, null, null]);
   });
 
@@ -33,14 +34,14 @@ describe("monthGrid", () => {
   });
 
   it("has a 29th of February in a leap year only", () => {
-    const keys = (year: number) =>
+    const februaryDates = (year: number) =>
       monthGrid({ year, month: 2 })
         .flat()
-        .flatMap((cell) => (cell ? [cell.key] : []));
-    expect(keys(2028)).toHaveLength(29);
-    expect(keys(2028).at(-1)).toBe("2028-02-29");
-    expect(keys(2027)).toHaveLength(28);
-    expect(keys(2100)).toHaveLength(28);
+        .flatMap((cell) => (cell ? [cell.date] : []));
+    expect(februaryDates(2028)).toHaveLength(29);
+    expect(februaryDates(2028).at(-1)).toBe("2028-02-29");
+    expect(februaryDates(2027)).toHaveLength(28);
+    expect(februaryDates(2100)).toHaveLength(28);
   });
 });
 
@@ -80,6 +81,29 @@ describe("parsing what a link carries", () => {
       expect(parseMonthParam(value as never)).toBeNull();
     },
   );
+
+  it("reads a month handed over as a year and month", () => {
+    expect(parseYearMonth({ year: 2026, month: 12 })).toEqual({ year: 2026, month: 12 });
+    expect(parseYearMonth({ year: 2000, month: 1 })).toEqual({ year: 2000, month: 1 });
+  });
+
+  it.each([
+    undefined,
+    null,
+    {},
+    { not: "" },
+    [],
+    "2026-12",
+    { year: 2026, month: 13 },
+    { year: 2026, month: 0 },
+    { year: 1999, month: 12 },
+    { year: 10000, month: 1 },
+    { year: 2026.5, month: 1 },
+    { year: Number.NaN, month: 1 },
+    { year: "2026", month: "12" },
+  ])("reads %j as no month", (value) => {
+    expect(parseYearMonth(value)).toBeNull();
+  });
 
   it("reads a day as a real YYYY-MM-DD", () => {
     expect(parseDayParam("2026-12-29")).toBe("2026-12-29");

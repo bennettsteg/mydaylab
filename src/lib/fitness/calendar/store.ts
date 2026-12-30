@@ -3,14 +3,7 @@ import type { LogDetail } from "@/lib/fitness/logs/store";
 import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
 import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
 
-import {
-  groupLogsByDay,
-  monthBounds,
-  monthParam,
-  parseDayParam,
-  parseMonthParam,
-  type YearMonth,
-} from "./month";
+import { groupLogsByDay, monthBounds, parseDayParam, parseYearMonth, type YearMonth } from "./month";
 
 export interface LogMonthDay {
   date: string;
@@ -24,7 +17,7 @@ export interface LogMonth {
 }
 
 export async function getLogMonth(userId: string, value: YearMonth): Promise<LogMonth> {
-  const month = value ? parseMonthParam(monthParam(value)) : null;
+  const month = parseYearMonth(value);
   if (!month) return { year: value?.year, month: value?.month, days: [] };
 
   const { from, before } = monthBounds(month);

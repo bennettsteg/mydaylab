@@ -88,13 +88,13 @@ export function LogCalendar({
                   />
                 );
               }
-              const count = logged.get(cell.key) ?? 0;
-              const isToday = cell.key === today;
-              const isSelected = cell.key === selected;
+              const count = logged.get(cell.date) ?? 0;
+              const isToday = cell.date === today;
+              const isSelected = cell.date === selected;
               return (
                 <Link
                   key={dayIndex}
-                  href={dayHref(shown, cell.key)}
+                  href={dayHref(shown, cell.date)}
                   scroll={false}
                   aria-current={isSelected ? "date" : undefined}
                   aria-label={`${monthTitle(shown).split(" ")[0]} ${cell.day}${

@@ -6,7 +6,7 @@ export interface YearMonth {
 }
 
 export interface DayCell {
-  key: string;
+  date: string;
   day: number;
 }
 
@@ -20,7 +20,7 @@ export function monthGrid({ year, month }: YearMonth): (DayCell | null)[][] {
 
   const cells: (DayCell | null)[] = Array.from({ length: leading }, () => null);
   for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ key: `${year}-${pad(month)}-${pad(day)}`, day });
+    cells.push({ date: `${year}-${pad(month)}-${pad(day)}`, day });
   }
   while (cells.length % 7 !== 0) cells.push(null);
 
@@ -50,14 +50,21 @@ export function monthParam({ year, month }: YearMonth): string {
   return `${year}-${pad(month)}`;
 }
 
+const isWholeNumber = (value: unknown): value is number => Number.isInteger(value);
+
+export function parseYearMonth(value: unknown): YearMonth | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { year, month } = value as Partial<Record<keyof YearMonth, unknown>>;
+  if (!isWholeNumber(year) || !isWholeNumber(month)) return null;
+  if (year < MIN_LOG_YEAR || year > MAX_YEAR || month < 1 || month > 12) return null;
+  return { year, month };
+}
+
 export function parseMonthParam(value: unknown): YearMonth | null {
   if (typeof value !== "string") return null;
   const match = /^(\d{4})-(\d{2})$/.exec(value);
   if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  if (year < MIN_LOG_YEAR || year > MAX_YEAR || month < 1 || month > 12) return null;
-  return { year, month };
+  return parseYearMonth({ year: Number(match[1]), month: Number(match[2]) });
 }
 
 export function parseDayParam(value: unknown): string | null {
