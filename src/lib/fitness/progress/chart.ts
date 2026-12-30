@@ -1,4 +1,4 @@
-import { dayFromNumber, dayNumber } from "@/lib/fitness/plainDay";
+import { dayFromNumber, dayNumber } from "@/lib/time";
 
 import { round2 } from "./rounding";
 

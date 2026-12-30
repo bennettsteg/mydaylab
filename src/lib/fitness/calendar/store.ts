@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/db";
 import type { LogDetail } from "@/lib/fitness/logs/store";
-import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
+import { dayOfUtcMidnight, monthBounds, type YearMonth, utcMidnightOf } from "@/lib/time";
 import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
 
-import { groupLogsByDay, monthBounds, parseDayParam, parseYearMonth, type YearMonth } from "./month";
+import { groupLogsByDay, parseDayParam, parseYearMonth } from "./month";
 
 export interface LogMonthDay {
   date: string;

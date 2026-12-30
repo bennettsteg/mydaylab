@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
+import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/time";
 
 import { currentGrade } from "./currentGrade";
-import { databaseDate, dayOfDatabaseDate } from "./plainDay";
 import type { CategoryInput, ParsedEntry } from "./validation";
 
 export interface GradeEntryRow {
@@ -62,7 +62,7 @@ export async function courseGrades(userId: string, courseId: string): Promise<Co
       ...category,
       entries: category.entries.map((entry) => ({
         ...entry,
-        date: entry.date && dayOfDatabaseDate(entry.date),
+        date: entry.date && dayOfUtcMidnight(entry.date),
       })),
     })),
   };
@@ -133,7 +133,7 @@ async function categoryInUsersCourse(userId: string, courseId: string, categoryI
 }
 
 function entryData(input: ParsedEntry) {
-  return { ...input, date: input.date && databaseDate(input.date) };
+  return { ...input, date: input.date && utcMidnightOf(input.date) };
 }
 
 export async function addEntry(

@@ -5,15 +5,16 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { assignmentStatus, type AssignmentStatus } from "@/lib/student/assignments/status";
-import { formatDueTime, localDate } from "@/lib/time";
+import { groupByDueDay, monthOf } from "@/lib/student/calendar/month";
 import {
-  groupByDueDay,
+  formatDueTime,
+  localDate,
   monthGrid,
-  monthOf,
+  monthTitle,
   shiftMonth,
   type DayCell,
   type YearMonth,
-} from "@/lib/student/calendar/month";
+} from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export interface CalendarAssignmentDTO {
@@ -46,14 +47,6 @@ const LEGEND: { label: string; swatch: string }[] = [
   { label: "Overdue", swatch: "bg-destructive" },
   { label: "Upcoming", swatch: "bg-secondary ring-1 ring-border" },
 ];
-
-function monthTitle({ year, month }: YearMonth): string {
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 function CalendarHeading({
   subtitle,

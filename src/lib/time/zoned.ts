@@ -1,10 +1,10 @@
-import { zonedFormatter } from "./formatters";
+import { cachedZonedFormatter } from "./formatters";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function offsetAt(instant: number, timeZone: string): number {
   const parts: Record<string, number> = {};
-  for (const part of zonedFormatter("en-US", timeZone, {
+  for (const part of cachedZonedFormatter("en-US", timeZone, {
     year: "numeric",
     month: "numeric",
     day: "numeric",

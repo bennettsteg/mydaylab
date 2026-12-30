@@ -1,7 +1,7 @@
-import { zonedFormatter } from "./formatters";
+import { cachedZonedFormatter } from "./formatters";
 
 export function localDate(instant: Date, timeZone: string): string {
-  const parts = zonedFormatter("en-US", timeZone, {
+  const parts = cachedZonedFormatter("en-US", timeZone, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -12,7 +12,7 @@ export function localDate(instant: Date, timeZone: string): string {
 }
 
 export function localTimeOfDay(instant: Date, timeZone: string): string {
-  return zonedFormatter("en-GB", timeZone, {
+  return cachedZonedFormatter("en-GB", timeZone, {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -21,12 +21,12 @@ export function localTimeOfDay(instant: Date, timeZone: string): string {
 
 export function localHour(instant: Date, timeZone: string): number {
   return Number(
-    zonedFormatter("en-US", timeZone, { hour: "numeric", hourCycle: "h23" }).format(instant),
+    cachedZonedFormatter("en-US", timeZone, { hour: "numeric", hourCycle: "h23" }).format(instant),
   );
 }
 
 export function formatDueDay(dueAt: Date, timeZone: string): string {
-  return zonedFormatter("en-US", timeZone, {
+  return cachedZonedFormatter("en-US", timeZone, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -34,11 +34,11 @@ export function formatDueDay(dueAt: Date, timeZone: string): string {
 }
 
 export function formatDueTime(dueAt: Date, timeZone: string): string {
-  return zonedFormatter("en-US", timeZone, { hour: "numeric", minute: "2-digit" }).format(dueAt);
+  return cachedZonedFormatter("en-US", timeZone, { hour: "numeric", minute: "2-digit" }).format(dueAt);
 }
 
 export function formatLongDate(instant: Date, timeZone: string): string {
-  return zonedFormatter("en-US", timeZone, {
+  return cachedZonedFormatter("en-US", timeZone, {
     weekday: "long",
     month: "long",
     day: "numeric",

@@ -1,6 +1,6 @@
 const cache = new Map<string, Intl.DateTimeFormat>();
 
-export function zonedFormatter(
+export function cachedZonedFormatter(
   locale: string,
   timeZone: string,
   options: Intl.DateTimeFormatOptions,

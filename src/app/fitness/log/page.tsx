@@ -2,11 +2,12 @@ import { DayLogs } from "@/components/fitness/log/DayLogs";
 import { LogCalendar } from "@/components/fitness/log/LogCalendar";
 import { LogList } from "@/components/fitness/log/LogList";
 import { StartLogPanel } from "@/components/fitness/log/StartLogPanel";
-import { monthOfDay, parseDayParam, parseMonthParam } from "@/lib/fitness/calendar/month";
+import { parseDayParam, parseMonthParam } from "@/lib/fitness/calendar/month";
 import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { openLogPage } from "@/lib/fitness/logs/store";
 import { listWorkouts } from "@/lib/fitness/workouts/store";
 import { requireUserId } from "@/lib/session";
+import { monthOfDay } from "@/lib/time";
 
 export default async function FitnessLogPage({
   searchParams,

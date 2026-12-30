@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
-import { utcMidnightOf } from "@/lib/fitness/plainDay";
+import { utcMidnightOf } from "@/lib/time";
 
 import { getFitnessDashboard } from "./store";
 

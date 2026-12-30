@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { daysAgoLabel, daysSince, isInWeekOf, weekOf } from "./dates";
-
-const TUESDAY_10AM_CHICAGO = new Date("2026-12-29T16:00:00Z");
-const SUNDAY_EVENING_CHICAGO_MONDAY_NOON_TOKYO = new Date("2026-12-28T03:00:00Z");
-const WEDNESDAY_AFTER_CLOCKS_WENT_BACK = new Date("2026-11-04T18:00:00Z");
-const MONDAY_AFTER_CLOCKS_WENT_FORWARD = new Date("2026-03-09T12:00:00Z");
+import { daysAgoLabel, daysSince } from "./dates";
 
 describe("daysSince", () => {
   it("is 0 for the same day, 1 for yesterday and 3 for three days earlier", () => {
@@ -44,65 +39,5 @@ describe("daysAgoLabel", () => {
 
   it("calls a day that is ahead of today Today rather than inventing a future", () => {
     expect(daysAgoLabel(-1)).toBe("Today");
-  });
-});
-
-describe("weekOf", () => {
-  it("is the Monday to Sunday week of the Account's local today", () => {
-    expect(weekOf(TUESDAY_10AM_CHICAGO, "America/Chicago")).toEqual({
-      start: "2026-12-28",
-      end: "2027-01-03",
-    });
-  });
-
-  it("starts on the day itself when today is Monday, and ends today when it is Sunday", () => {
-    expect(weekOf(new Date("2026-12-28T18:00:00Z"), "UTC")).toEqual({
-      start: "2026-12-28",
-      end: "2027-01-03",
-    });
-    expect(weekOf(new Date("2027-01-03T18:00:00Z"), "UTC")).toEqual({
-      start: "2026-12-28",
-      end: "2027-01-03",
-    });
-  });
-
-  it("uses the local day, not the UTC one", () => {
-    expect(weekOf(SUNDAY_EVENING_CHICAGO_MONDAY_NOON_TOKYO, "America/Chicago")).toEqual({
-      start: "2026-12-21",
-      end: "2026-12-27",
-    });
-    expect(weekOf(SUNDAY_EVENING_CHICAGO_MONDAY_NOON_TOKYO, "Asia/Tokyo")).toEqual({
-      start: "2026-12-28",
-      end: "2027-01-03",
-    });
-  });
-
-  it("holds across a daylight saving change inside the week", () => {
-    expect(weekOf(WEDNESDAY_AFTER_CLOCKS_WENT_BACK, "America/Chicago")).toEqual({
-      start: "2026-11-02",
-      end: "2026-11-08",
-    });
-    expect(weekOf(MONDAY_AFTER_CLOCKS_WENT_FORWARD, "America/Chicago")).toEqual({
-      start: "2026-03-09",
-      end: "2026-03-15",
-    });
-  });
-
-  it("crosses a month and year end", () => {
-    expect(weekOf(new Date("2027-01-01T12:00:00Z"), "UTC")).toEqual({
-      start: "2026-12-28",
-      end: "2027-01-03",
-    });
-  });
-});
-
-describe("isInWeekOf", () => {
-  const week = { start: "2026-12-28", end: "2027-01-03" };
-
-  it("includes both ends and excludes the days around", () => {
-    expect(isInWeekOf("2026-12-28", week)).toBe(true);
-    expect(isInWeekOf("2027-01-03", week)).toBe(true);
-    expect(isInWeekOf("2026-12-27", week)).toBe(false);
-    expect(isInWeekOf("2027-01-04", week)).toBe(false);
   });
 });
