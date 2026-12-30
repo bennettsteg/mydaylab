@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FitnessWorkoutsPage from "@/app/fitness/workouts/page";
 import { prisma } from "@/lib/db";
+import { NON_ID_VALUES, serialisedPage } from "@/lib/fitness/testing";
 import { listWorkouts } from "@/lib/fitness/workouts/store";
 import { archiveExercise } from "@/server-actions/fitness/exercise-actions";
 import {
@@ -66,7 +67,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const CRAFTED = [undefined, null, {}, { not: "" }, ""];
 
 const BY_ID = {
   updateWorkout: (id: string) => updateWorkout(id, { name: "Renamed", exerciseIds: [] }),
@@ -80,9 +80,9 @@ describe("a Workout id that isn't a string", () => {
   });
 
   describe.each(Object.entries(BY_ID))("%s", (_name, act) => {
-    it.each(CRAFTED)("%j matches none of the caller's own Workouts", async (crafted) => {
+    it.each(NON_ID_VALUES)("%j matches none of the caller's own Workouts", async (crafted) => {
       const before = await everything(A);
-      expect(await act(crafted as unknown as string)).toEqual(WORKOUT_NOT_FOUND);
+      expect(await act(crafted)).toEqual(WORKOUT_NOT_FOUND);
       expect(await everything(A)).toEqual(before);
     });
   });
@@ -184,7 +184,7 @@ describe("another account's id inside the input", () => {
 
 describe("what an account's pages show", () => {
   it("lists only its own Workouts, and only its own Exercises to pick from", async () => {
-    const html = JSON.stringify(await FitnessWorkoutsPage());
+    const html = await serialisedPage(FitnessWorkoutsPage());
     expect(html).toContain("Bravo Day");
     expect(html).toContain("Bravo Press");
     expect(html).toContain(bWorkout);
@@ -199,7 +199,7 @@ describe("what an account's pages show", () => {
     await prisma.fitnessExercise.create({
       data: { userId: B, name: "Bravo Retired", archivedAt: new Date() },
     });
-    const html = JSON.stringify(await FitnessWorkoutsPage());
+    const html = await serialisedPage(FitnessWorkoutsPage());
     expect(html).not.toContain("Bravo Retired");
   });
 });

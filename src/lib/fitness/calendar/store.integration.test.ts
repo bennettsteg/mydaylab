@@ -98,8 +98,9 @@ describe("getLogMonth", () => {
 
   it("keeps a Log on its stored day when the timezone setting changes", async () => {
     const squat = await exercise(USER_ID, "Squat");
+    const newYearsEveElevenThirtyPmChicago = new Date("2027-01-01T05:30:00Z");
     await log(USER_ID, "2026-12-31", [[squat, 100, 5]], {
-      createdAt: new Date("2027-01-01T05:30:00Z"),
+      createdAt: newYearsEveElevenThirtyPmChicago,
     });
     const before = await getLogMonth(USER_ID, { year: 2026, month: 12 });
     const beforeDay = await getLogDay(USER_ID, "2026-12-31");

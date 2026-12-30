@@ -29,9 +29,10 @@ const libFiles = walk(path.join(SRC, "lib/fitness")).filter(
 const actionFiles = walk(path.join(SRC, "server-actions/fitness")).filter((file) =>
   file.endsWith(".ts"),
 );
+const SHARED_SETTINGS_MOUNT = "app/fitness/settings/";
 const pages = walk(path.join(SRC, "app/fitness"))
   .map(rel)
-  .filter((file) => file.endsWith("/page.tsx") && !file.startsWith("app/fitness/settings/"));
+  .filter((file) => file.endsWith("/page.tsx") && !file.startsWith(SHARED_SETTINGS_MOUNT));
 
 describe("Fitness isolation coverage", () => {
   it("finds what it sweeps", () => {
