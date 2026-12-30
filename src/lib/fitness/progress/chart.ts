@@ -1,12 +1,4 @@
-const MS_PER_DAY = 86_400_000;
-
-export function dayNumber(day: string): number {
-  return Math.round(Date.parse(`${day}T00:00:00Z`) / MS_PER_DAY);
-}
-
-export function dayString(days: number): string {
-  return new Date(days * MS_PER_DAY).toISOString().slice(0, 10);
-}
+import { dayFromNumber, dayNumber } from "@/lib/fitness/plainDay";
 
 /** Keeps `k * step` free of floating-point residue (0.1 * 3 is 0.30000000000000004). */
 const clean = (value: number) => Math.round(value * 1e10) / 1e10;
@@ -88,7 +80,7 @@ export function buildChart(points: ChartInputPoint[], layout: ChartLayout): Char
   return {
     points: placed,
     yTicks: ticks.map((value) => ({ value, y: yOf(value) })),
-    xTicks: tickDays.map((day) => ({ day: dayString(day), x: xOf(day) })),
+    xTicks: tickDays.map((day) => ({ day: dayFromNumber(day), x: xOf(day) })),
     linePath:
       placed.length < 2 ? "" : placed.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" "),
   };

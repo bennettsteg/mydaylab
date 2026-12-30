@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildChart, dayNumber, dayString, niceTicks, type ChartLayout } from "./chart";
+import { buildChart, niceTicks, type ChartLayout } from "./chart";
 
 const layout: ChartLayout = {
   width: 400,
@@ -9,15 +9,6 @@ const layout: ChartLayout = {
   xInset: 12,
   maxXTicks: 4,
 };
-
-describe("dayNumber / dayString", () => {
-  it("count whole days and round-trip", () => {
-    expect(dayNumber("2026-12-08") - dayNumber("2026-12-01")).toBe(7);
-    expect(dayNumber("2027-01-01") - dayNumber("2026-12-31")).toBe(1);
-    expect(dayNumber("2028-03-01") - dayNumber("2028-02-28")).toBe(2);
-    expect(dayString(dayNumber("2026-12-29"))).toBe("2026-12-29");
-  });
-});
 
 describe("niceTicks", () => {
   it("steps by 1, 2 or 5 times a power of ten and covers the range", () => {

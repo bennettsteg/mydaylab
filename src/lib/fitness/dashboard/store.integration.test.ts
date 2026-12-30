@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { utcMidnightOf } from "@/lib/fitness/plainDay";
 
 import { getFitnessDashboard } from "./store";
 
@@ -25,7 +26,7 @@ async function log(
   const created = await prisma.fitnessWorkoutLog.create({
     data: {
       userId,
-      localDate: new Date(`${date}T00:00:00Z`),
+      localDate: utcMidnightOf(date),
       workoutName: extra.workoutName ?? null,
       createdAt: extra.createdAt,
       exercises: { create: exercises.map((e, position) => ({ exerciseId: e.id, position })) },

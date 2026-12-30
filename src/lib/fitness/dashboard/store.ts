@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { dateOnly, storedDate } from "@/lib/fitness/shared";
+import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate } from "@/lib/time";
 
@@ -45,7 +45,7 @@ export async function getFitnessDashboard(
       where: {
         userId,
         sets: { some: {} },
-        localDate: { gte: storedDate(week.start), lte: storedDate(week.end) },
+        localDate: { gte: utcMidnightOf(week.start), lte: utcMidnightOf(week.end) },
       },
     }),
     prisma.fitnessExercise.count({ where: { userId, archivedAt: null } }),
@@ -54,7 +54,7 @@ export async function getFitnessDashboard(
 
   let lastWorkout: LastWorkout | null = null;
   if (last) {
-    const date = dateOnly(last.localDate);
+    const date = dayOfUtcMidnight(last.localDate);
     const used = new Set(last.sets.map((set) => set.exerciseId));
     const daysAgo = daysSince(date, today);
     lastWorkout = {

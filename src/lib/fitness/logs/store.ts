@@ -1,7 +1,8 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { dateOnly, storedDate, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
+import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
+import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import { isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate, zonedTimeToInstant } from "@/lib/time";
@@ -100,7 +101,7 @@ export async function startLog(
   const log = await prisma.fitnessWorkoutLog.create({
     data: {
       userId,
-      localDate: storedDate(date.value),
+      localDate: utcMidnightOf(date.value),
       createdAt: now,
       ...(from && {
         workoutId: from.id,
@@ -144,7 +145,7 @@ export async function getPreviousSets(
     pairs.map((pair) => ({
       exerciseId: pair.exerciseId,
       logId: pair.logId,
-      localDate: dateOnly(pair.log.localDate),
+      localDate: dayOfUtcMidnight(pair.log.localDate),
       createdAt: pair.log.createdAt,
     })),
   );
@@ -174,7 +175,7 @@ export async function getLog(userId: string, logId: string): Promise<LogDetail |
 
   return {
     id: log.id,
-    date: dateOnly(log.localDate),
+    date: dayOfUtcMidnight(log.localDate),
     workoutName: log.workoutName,
     exercises: log.exercises.map((entry) => ({
       exerciseId: entry.exerciseId,
@@ -294,7 +295,7 @@ export async function openLogPage(userId: string, now: Date = new Date()): Promi
     const used = new Set(log.sets.map((set) => set.exerciseId));
     return {
       id: log.id,
-      date: dateOnly(log.localDate),
+      date: dayOfUtcMidnight(log.localDate),
       workoutName: log.workoutName,
       exerciseNames: log.exercises
         .filter((entry) => log.sets.length === 0 || used.has(entry.exerciseId))

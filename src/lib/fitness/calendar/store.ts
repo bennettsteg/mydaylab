@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { LogDetail } from "@/lib/fitness/logs/store";
-import { dateOnly } from "@/lib/fitness/shared";
+import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
 
 import {
   groupLogsByDay,
@@ -30,14 +30,16 @@ export async function getLogMonth(userId: string, value: YearMonth): Promise<Log
   const logs = await prisma.fitnessWorkoutLog.findMany({
     where: {
       userId,
-      localDate: { gte: new Date(`${from}T00:00:00Z`), lt: new Date(`${before}T00:00:00Z`) },
+      localDate: { gte: utcMidnightOf(from), lt: utcMidnightOf(before) },
       sets: { some: {} },
     },
     select: { id: true, localDate: true },
     orderBy: { localDate: "asc" },
   });
 
-  const grouped = groupLogsByDay(logs.map((log) => ({ id: log.id, date: dateOnly(log.localDate) })));
+  const grouped = groupLogsByDay(
+    logs.map((log) => ({ id: log.id, date: dayOfUtcMidnight(log.localDate) })),
+  );
   return {
     ...month,
     days: [...grouped].map(([date, onDay]) => ({ date, logCount: onDay.length })),
@@ -49,7 +51,7 @@ export async function getLogDay(userId: string, date: string): Promise<LogDetail
   if (!day) return [];
 
   const logs = await prisma.fitnessWorkoutLog.findMany({
-    where: { userId, localDate: new Date(`${day}T00:00:00Z`), sets: { some: {} } },
+    where: { userId, localDate: utcMidnightOf(day), sets: { some: {} } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: {
       exercises: { orderBy: [{ position: "asc" }, { createdAt: "asc" }], include: { exercise: true } },
@@ -59,7 +61,7 @@ export async function getLogDay(userId: string, date: string): Promise<LogDetail
 
   return logs.map((log) => ({
     id: log.id,
-    date: dateOnly(log.localDate),
+    date: dayOfUtcMidnight(log.localDate),
     workoutName: log.workoutName,
     exercises: log.exercises
       .map((entry) => ({
