@@ -81,7 +81,10 @@ export async function currentGradesByCourse(
     },
   });
   const grades: Record<string, number | null> = {};
-  for (const course of courses) grades[course.id] = currentGrade(course.gradeCategories);
+  for (const course of courses) {
+    const grade = currentGrade(course.gradeCategories);
+    grades[course.id] = grade.kind === "graded" ? grade.percent : null;
+  }
   return grades;
 }
 

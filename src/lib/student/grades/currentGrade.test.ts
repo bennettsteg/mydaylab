@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { categoryScore, currentGrade, weightTotal } from "./currentGrade";
 
+function percentOf(categories: Parameters<typeof currentGrade>[0]) {
+  const result = currentGrade(categories);
+  if (result.kind !== "graded") throw new Error(`expected a grade, got ${result.kind}`);
+  return result.percent;
+}
+
 function category(weight: number, entries: Array<[earned: number, possible: number]>) {
   return {
     weight,
@@ -33,7 +39,7 @@ describe("categoryScore", () => {
 
 describe("currentGrade", () => {
   it("is the weighted average of Category scores when weights total 100", () => {
-    const grade = currentGrade([
+    const grade = percentOf([
       category(40, [[80, 100]]),
       category(30, [[45, 50]]),
       category(20, [[10, 10]]),
@@ -42,16 +48,20 @@ describe("currentGrade", () => {
     expect(grade).toBeCloseTo((40 * 80 + 30 * 90 + 20 * 100 + 10 * 0) / 100, 10);
   });
 
-  it("is null when there are no Categories", () => {
-    expect(currentGrade([])).toBeNull();
+  it("says nothing is graded when there are no Categories", () => {
+    expect(currentGrade([])).toEqual({ kind: "nothing-graded" });
   });
 
-  it("is null when no Category has an entry", () => {
-    expect(currentGrade([category(60, []), category(40, [])])).toBeNull();
+  it("says nothing is graded when no Category has an entry", () => {
+    expect(currentGrade([category(60, []), category(40, [])])).toEqual({ kind: "nothing-graded" });
+  });
+
+  it("says nothing is graded when the entries total no possible points", () => {
+    expect(currentGrade([category(60, [[0, 0]])])).toEqual({ kind: "nothing-graded" });
   });
 
   it("ignores Categories without entries and rescales the remaining weights to 100", () => {
-    const grade = currentGrade([
+    const grade = percentOf([
       category(40, []),
       category(30, [[80, 100]]),
       category(10, [[100, 100]]),
@@ -60,25 +70,25 @@ describe("currentGrade", () => {
   });
 
   it("is that Category's score when it is the only one with entries, whatever its weight", () => {
-    expect(currentGrade([category(25, [[18, 20]]), category(75, [])])).toBeCloseTo(
+    expect(percentOf([category(25, [[18, 20]]), category(75, [])])).toBeCloseTo(
       (18 / 20) * 100,
       10,
     );
   });
 
   it("rescales weights that do not total 100", () => {
-    expect(currentGrade([category(30, [[10, 10]]), category(30, [[5, 10]])])).toBeCloseTo(
+    expect(percentOf([category(30, [[10, 10]]), category(30, [[5, 10]])])).toBeCloseTo(
       (30 * 100 + 30 * 50) / (30 + 30),
       10,
     );
-    expect(currentGrade([category(100, [[10, 10]]), category(50, [[4, 10]])])).toBeCloseTo(
+    expect(percentOf([category(100, [[10, 10]]), category(50, [[4, 10]])])).toBeCloseTo(
       (100 * 100 + 50 * 40) / (100 + 50),
       10,
     );
   });
 
   it("handles fractional points and fractional weights", () => {
-    const grade = currentGrade([
+    const grade = percentOf([
       category(33.3, [
         [7.5, 10],
         [2.25, 5],
@@ -91,11 +101,11 @@ describe("currentGrade", () => {
   });
 
   it("can exceed 100 with extra credit", () => {
-    expect(currentGrade([category(100, [[110, 100]])])).toBeCloseTo(110, 10);
+    expect(percentOf([category(100, [[110, 100]])])).toBeCloseTo(110, 10);
   });
 
-  it("is null when the Categories that have entries all have zero weight", () => {
-    expect(currentGrade([category(0, [[9, 10]]), category(50, [])])).toBeNull();
+  it("tells zero weight apart from nothing graded when every graded Category has zero weight", () => {
+    expect(currentGrade([category(0, [[9, 10]]), category(50, [])])).toEqual({ kind: "zero-weight" });
   });
 });
 

@@ -6,14 +6,18 @@ import {
   buildMorningReminderPayload,
   type PushPayload,
 } from "@/lib/push/payload";
-import { sendPushToUser, type SendOptions, type SendResult } from "@/lib/push/send";
+import { sendPushToUser, type PushSender, type SendResult } from "@/lib/push/send";
 
+import { claimReminder } from "./claim";
 import { reminderDue, reminderPending } from "./guard";
+
+export type PushDelivery =
+  | { sender: PushSender; env?: never }
+  | { env: Record<string, string | undefined>; sender?: never };
 
 export interface ReminderTickDeps {
   now?: () => Date;
-  sender?: SendOptions["sender"];
-  env?: SendOptions["env"];
+  push?: PushDelivery;
 }
 
 export interface ReminderTickResult {
@@ -81,7 +85,7 @@ export async function runReminderTick(
   };
   for (const user of users) {
     try {
-      await remindUser(user, now, { sender: deps.sender, env: deps.env }, result);
+      await remindUser(user, now, deps.push, result);
     } catch (e) {
       result.failures++;
       console.error(
@@ -96,7 +100,7 @@ export async function runReminderTick(
 async function remindUser(
   user: ReminderUser,
   now: Date,
-  push: SendOptions,
+  push: PushDelivery | undefined,
   result: ReminderTickResult,
 ): Promise<void> {
   const dueTodayCount = once(() => countDueToday(user.id, now, user.timezone));
@@ -116,28 +120,28 @@ async function remindUser(
     if (!reminderDue({ ...pending, dueTodayCount: count })) continue;
 
     result.remindersDue++;
-    const sent = await sendPushToUser(user.id, kind.buildPayload(count), push);
+    const observed = {
+      sentLocalDate: pending.lastSentLocalDate,
+      failedAt: pending.lastFailedAt,
+    };
+    const claim = await claimReminder(user.id, kind, observed, localDate(now, user.timezone));
+    if (!claim) continue;
+
+    let sent: SendResult;
+    try {
+      sent = await sendPushToUser(user.id, kind.buildPayload(count), push);
+    } catch (e) {
+      await claim.release(observed.failedAt);
+      throw e;
+    }
     const outcome = reminderOutcome(sent);
 
     if (outcome === "not-sent") {
       result.failures++;
       console.error(`[worker] ${kind.name} reminder for user ${user.id} not sent: ${sent.error}`);
     }
-    if (outcome === "retry-later") {
-      await prisma.reminderState.upsert({
-        where: { userId: user.id },
-        create: { userId: user.id, [kind.failedAtField]: now },
-        update: { [kind.failedAtField]: now },
-      });
-    }
-    if (outcome === "delivered" || outcome === "devices-gone") {
-      const today = localDate(now, user.timezone);
-      await prisma.reminderState.upsert({
-        where: { userId: user.id },
-        create: { userId: user.id, [kind.sentDateField]: today },
-        update: { [kind.sentDateField]: today, [kind.failedAtField]: null },
-      });
-    }
+    if (outcome === "delivered" || outcome === "devices-gone") await claim.keep();
+    else await claim.release(outcome === "retry-later" ? now : observed.failedAt);
     if (outcome === "delivered") result.remindersDelivered++;
   }
 }

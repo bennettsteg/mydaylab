@@ -4,14 +4,18 @@ import { minutesSinceMidnight } from "@/lib/student/timeOfDay";
 
 import { inWeekOrder, isWeekday, weekdayShortLabel, type Weekday } from "./weekday";
 
+export interface CourseSchedule {
+  days: Weekday[];
+  start: string;
+  end: string;
+}
+
 export interface CourseInput {
   name: string;
   code?: string | null;
   instructor?: string | null;
   location?: string | null;
-  daysOfWeek: Weekday[];
-  startTime: string;
-  endTime: string;
+  schedule: CourseSchedule | null;
 }
 
 export interface ParsedCourse {
@@ -19,10 +23,10 @@ export interface ParsedCourse {
   code: string | null;
   instructor: string | null;
   location: string | null;
-  daysOfWeek: Weekday[];
-  startTime: string;
-  endTime: string;
+  schedule: CourseSchedule | null;
 }
+
+type ParseScheduleResult = { ok: true; value: CourseSchedule | null } | { ok: false; error: string };
 
 export type ParseCourseResult = { ok: true; value: ParsedCourse } | { ok: false; error: string };
 
@@ -31,27 +35,30 @@ function cleanText(value: string | null | undefined): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+function parseSchedule(schedule: CourseSchedule | null): ParseScheduleResult {
+  if (!schedule) return { ok: true, value: null };
+  if (!schedule.days.every(isWeekday)) {
+    return { ok: false, error: "Meeting days must be Monday to Friday." };
+  }
+  const days = inWeekOrder(schedule.days);
+  if (days.length === 0) return { ok: true, value: null };
+
+  const { start, end } = schedule;
+  if (!isValidTimeOfDay(start) || !isValidTimeOfDay(end)) {
+    return { ok: false, error: "Enter a start and end time for the meeting days." };
+  }
+  if (minutesSinceMidnight(end) <= minutesSinceMidnight(start)) {
+    return { ok: false, error: "End time must be after start time." };
+  }
+  return { ok: true, value: { days, start, end } };
+}
+
 export function parseCourseInput(input: CourseInput): ParseCourseResult {
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Enter a course name." };
 
-  if (!input.daysOfWeek.every(isWeekday)) {
-    return { ok: false, error: "Meeting days must be Monday to Friday." };
-  }
-  const daysOfWeek = inWeekOrder(input.daysOfWeek);
-
-  let startTime = "";
-  let endTime = "";
-  if (daysOfWeek.length > 0) {
-    if (!isValidTimeOfDay(input.startTime) || !isValidTimeOfDay(input.endTime)) {
-      return { ok: false, error: "Enter a start and end time for the meeting days." };
-    }
-    if (minutesSinceMidnight(input.endTime) <= minutesSinceMidnight(input.startTime)) {
-      return { ok: false, error: "End time must be after start time." };
-    }
-    startTime = input.startTime;
-    endTime = input.endTime;
-  }
+  const schedule = parseSchedule(input.schedule);
+  if (!schedule.ok) return schedule;
 
   return {
     ok: true,
@@ -60,9 +67,7 @@ export function parseCourseInput(input: CourseInput): ParseCourseResult {
       code: cleanText(input.code),
       instructor: cleanText(input.instructor),
       location: cleanText(input.location),
-      daysOfWeek,
-      startTime,
-      endTime,
+      schedule: schedule.value,
     },
   };
 }

@@ -2,9 +2,9 @@
 
 The `worker` service in `docker-compose.yml` runs `worker/index.ts`, a separate long-running process. It does exactly two jobs: the daily **Reminders** (a Morning Reminder and a Last-chance Reminder), and an hourly (and at startup) deletion of failed-login counts too old to matter ([accounts.md](accounts.md)), logged as `[worker] login-failure prune tick: ...`. Nothing else runs there.
 
-## Run exactly one instance
+## Run one instance
 
-Do not scale the `worker` service (`docker compose up --scale worker=2`) and do not run a second copy by hand on the same database. A restart is safe: whether a Reminder is due is read from the database, never kept in memory, so restarting the worker cannot cause a second Reminder. Two workers running at once could each decide a Reminder is due in the same tick and both send it.
+Run one worker: there is nothing to gain from more (do not use `docker compose up --scale worker=2`). A second copy on the same database is harmless to Reminders, though: before sending, a worker claims that Reminder for today's local date with a single conditional database update, and only the worker whose update succeeds sends. A restart is safe too: whether a Reminder is due is read from the database, never kept in memory, so restarting the worker cannot cause a second Reminder.
 
 ## How the daily Reminders work
 
@@ -17,7 +17,7 @@ Do not scale the `worker` service (`docker compose up --scale worker=2`) and do 
   - **No device accepted it and at least one failed for a transient reason** (push-service outage, network): the failure time is recorded for that Reminder and the day is not. That Reminder is retried once at least 15 minutes have passed, on the next 5-minute tick, until it succeeds or the local day ends at midnight. Nothing was accepted, so a retry cannot duplicate. If every attempt that day fails, that Reminder never arrives and the worker logs each failure.
   - **No device is registered:** nothing is recorded. Nothing was sent, so there is no risk of a duplicate, and a device you enable later the same day still receives that Reminder on the next tick.
   - **The server can't send pushes at all** (VAPID keys missing or invalid): nothing is recorded and the worker logs the error on each tick; fix the keys and the Reminder goes out the same day.
-- If the worker process crashes in the instant between the push service accepting a push and the date being saved, that one Reminder could be sent again after the restart. This window is milliseconds wide and is accepted over the alternative of losing a Reminder.
+- The date is claimed before the push is sent and put back when nothing is to be recorded (no device registered, VAPID not configured, a transient failure), so the rows above describe the state after the tick, not during it. If the worker process crashes while a send is in flight, that one Reminder is not sent again that day: the claim stays and nothing retries it. The window is the few seconds a send takes, and it is accepted over a duplicate.
 - The ticks are logged as `[worker] reminder tick: ...`; check them with `docker compose logs worker`.
 
 ## Environment
