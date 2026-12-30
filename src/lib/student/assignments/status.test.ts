@@ -4,6 +4,7 @@ import { assignmentStatus, isDueToday } from "./status";
 
 const NY = "America/New_York";
 const UTC = "UTC";
+const NY_SPRING_FORWARD_2026 = "2026-03-08";
 
 describe("assignmentStatus", () => {
   it("is Overdue once the due instant has passed", () => {
@@ -43,29 +44,29 @@ describe("assignmentStatus", () => {
 
   describe("timezone shifts", () => {
     it("treats 11:59 PM New York time as Due today even though it is already tomorrow in UTC", () => {
-      const now = new Date("2026-03-11T02:00:00Z");
-      const due = new Date("2026-03-11T03:59:00Z");
+      const now = new Date("2026-03-10T22:00:00-04:00");
+      const due = new Date("2026-03-10T23:59:00-04:00");
       expect(assignmentStatus(due, now, NY)).toBe("due-today");
       expect(assignmentStatus(due, now, UTC)).toBe("due-today");
     });
 
     it("draws the same instants on different days in different timezones", () => {
-      const now = new Date("2026-03-10T12:00:00Z");
-      const due = new Date("2026-03-11T02:00:00Z");
+      const now = new Date("2026-03-10T08:00:00-04:00");
+      const due = new Date("2026-03-10T22:00:00-04:00");
       expect(assignmentStatus(due, now, NY)).toBe("due-today");
       expect(assignmentStatus(due, now, UTC)).toBe("due-soon");
     });
 
     it("rolls over local midnight in the user's timezone, not the server's", () => {
-      const due = new Date("2026-03-11T04:30:00Z");
-      expect(assignmentStatus(due, new Date("2026-03-11T03:30:00Z"), NY)).toBe("due-soon");
-      expect(assignmentStatus(due, new Date("2026-03-11T04:10:00Z"), NY)).toBe("due-today");
+      const due = new Date("2026-03-11T00:30:00-04:00");
+      expect(assignmentStatus(due, new Date("2026-03-10T23:30:00-04:00"), NY)).toBe("due-soon");
+      expect(assignmentStatus(due, new Date("2026-03-11T00:10:00-04:00"), NY)).toBe("due-today");
     });
 
     it("handles the daylight saving spring-forward day", () => {
-      const now = new Date("2026-03-08T06:30:00Z");
-      const due = new Date("2026-03-09T03:59:00Z");
-      expect(assignmentStatus(due, now, NY)).toBe("due-today");
+      const beforeTheJump = new Date(`${NY_SPRING_FORWARD_2026}T01:30:00-05:00`);
+      const lateAfterTheJump = new Date(`${NY_SPRING_FORWARD_2026}T23:59:00-04:00`);
+      expect(assignmentStatus(lateAfterTheJump, beforeTheJump, NY)).toBe("due-today");
     });
   });
 });
@@ -85,8 +86,8 @@ describe("isDueToday", () => {
   });
 
   it("uses the given timezone for the local date", () => {
-    const now = new Date("2026-03-10T03:00:00Z");
-    expect(isDueToday(new Date("2026-03-10T01:00:00Z"), now, NY)).toBe(true);
-    expect(isDueToday(new Date("2026-03-10T05:00:00Z"), now, NY)).toBe(false);
+    const now = new Date("2026-03-09T23:00:00-04:00");
+    expect(isDueToday(new Date("2026-03-09T21:00:00-04:00"), now, NY)).toBe(true);
+    expect(isDueToday(new Date("2026-03-10T01:00:00-04:00"), now, NY)).toBe(false);
   });
 });

@@ -5,6 +5,8 @@ import { summaryStats } from "./summary";
 const UTC = "UTC";
 const NY = "America/New_York";
 
+const NY_FALL_BACK_2026 = "2026-11-01";
+
 const NOW = new Date("2026-10-26T12:00:00Z");
 
 const a = (courseId: string, dueAt: string) => ({ courseId, dueAt: new Date(dueAt) });
@@ -44,7 +46,7 @@ describe("summaryStats", () => {
   });
 
   it("decides the week in the given timezone, not UTC", () => {
-    const dueAt = "2026-11-02T02:00:00Z";
+    const dueAt = `${NY_FALL_BACK_2026}T21:00:00-05:00`;
     expect(summaryStats([a("c1", dueAt)], NOW, NY).dueThisWeek).toBe(1);
     expect(summaryStats([a("c1", dueAt)], NOW, UTC).dueThisWeek).toBe(0);
   });

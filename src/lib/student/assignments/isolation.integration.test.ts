@@ -22,6 +22,7 @@ const A = `isolation-a-${RUN}`;
 const B = `isolation-b-${RUN}`;
 const NO_SUCH_ID = `no-such-id-${RUN}`;
 const NOT_FOUND = { ok: false, error: "That assignment no longer exists." };
+const FORGED_ACTION_ARGUMENTS = [undefined, null, {}, { not: "" }];
 
 let aCourse: string;
 let bCourse: string;
@@ -102,11 +103,11 @@ describe("an id that isn't a string", () => {
     actAs(A);
   });
 
-  it.each([undefined, null, {}, { not: "" }])(
+  it.each(FORGED_ACTION_ARGUMENTS)(
     "%j completes and updates none of the caller's own rows",
-    async (crafted) => {
+    async (forged) => {
       const before = await ownAssignments();
-      const id = crafted as unknown as string;
+      const id = forged as unknown as string;
 
       expect(await completeAssignment(id)).toEqual(NOT_FOUND);
       expect(await updateAssignment(id, input(aCourse))).toEqual(NOT_FOUND);
@@ -133,10 +134,10 @@ describe("another account's ids inside the input", () => {
     expect(await assignmentsOfBoth()).toEqual(before);
   });
 
-  it.each([{}, { not: "" }])("%j is not taken for a Course", async (crafted) => {
+  it.each([{}, { not: "" }])("%j is not taken for a Course", async (forged) => {
     const before = await assignmentsOfBoth();
 
-    await expect(createAssignment(input(crafted as unknown as string))).rejects.toThrow(
+    await expect(createAssignment(input(forged as unknown as string))).rejects.toThrow(
       "Choose a course for this assignment.",
     );
 
@@ -154,7 +155,7 @@ describe("another account's ids inside the input", () => {
   });
 });
 
-const rendered = async (page: Promise<unknown>) => JSON.stringify(await page);
+const serializedPageProps = async (page: Promise<unknown>) => JSON.stringify(await page);
 const assignmentsPage = (query: Record<string, string> = {}) =>
   AssignmentsPage({ searchParams: Promise.resolve(query) });
 
@@ -165,32 +166,34 @@ describe("what an account's pages show", () => {
     ["the Calendar", () => CalendarPage()],
     ["Courses", () => CoursesPage()],
   ])("%s has nothing of another account's", async (_name, page) => {
-    const html = await rendered(page());
+    const serialized = await serializedPageProps(page());
 
-    expect(html).toContain("Bravo");
-    expect(html).not.toContain("Alpha");
-    expect(html).not.toContain(aAssignment);
-    expect(html).not.toContain(aCourse);
+    expect(serialized).toContain("Bravo");
+    expect(serialized).not.toContain("Alpha");
+    expect(serialized).not.toContain(aAssignment);
+    expect(serialized).not.toContain(aCourse);
   });
 
   it("counts only its own Assignments on the Dashboard", async () => {
-    const html = await rendered(DashboardPage());
+    const serialized = await serializedPageProps(DashboardPage());
 
-    expect(html).toContain('"openCount":1,"coursesWithOpenWork":1');
-    expect(html).toContain('"dueThisWeek":1');
-    expect(html).not.toContain('"dueCount":2');
+    expect(serialized).toContain('"openCount":1,"coursesWithOpenWork":1');
+    expect(serialized).toContain('"dueThisWeek":1');
+    expect(serialized).not.toContain('"dueCount":2');
   });
 
   it("counts only its own Assignments on a Course card", async () => {
-    expect(await rendered(CoursesPage())).toContain('"openAssignments":1');
+    expect(await serializedPageProps(CoursesPage())).toContain('"openAssignments":1');
   });
 
   it("opens and filters nothing for another account's ids in the Assignments URL", async () => {
-    const html = await rendered(assignmentsPage({ course: aCourse, assignment: aAssignment }));
+    const serialized = await serializedPageProps(
+      assignmentsPage({ course: aCourse, assignment: aAssignment }),
+    );
 
-    expect(html).toContain('"courseFilter":null');
-    expect(html).toContain("Bravo lab");
-    expect(html).not.toContain("Alpha");
+    expect(serialized).toContain('"courseFilter":null');
+    expect(serialized).toContain("Bravo lab");
+    expect(serialized).not.toContain("Alpha");
   });
 });
 

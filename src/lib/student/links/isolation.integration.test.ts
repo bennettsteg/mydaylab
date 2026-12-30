@@ -27,7 +27,7 @@ const addLink = async (userId: string, name: string) => {
   return link.id;
 };
 
-const everything = (userId: string) =>
+const snapshotOf = (userId: string) =>
   prisma.link.findMany({ where: { userId }, orderBy: { id: "asc" } });
 
 beforeEach(async () => {
@@ -43,7 +43,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const CRAFTED = [undefined, null, {}, { not: "" }];
+const FORGED_ACTION_ARGUMENTS = [undefined, null, {}, { not: "" }];
 
 describe("a Link id that isn't a string", () => {
   beforeEach(async () => {
@@ -51,54 +51,54 @@ describe("a Link id that isn't a string", () => {
     actAs(A);
   });
 
-  it.each(CRAFTED)("%j matches none of the caller's own Links", async (crafted) => {
-    const before = await everything(A);
+  it.each(FORGED_ACTION_ARGUMENTS)("%j matches none of the caller's own Links", async (forged) => {
+    const before = await snapshotOf(A);
 
-    expect(await deleteLink(crafted as unknown as string)).toEqual(NOT_FOUND);
+    expect(await deleteLink(forged as unknown as string)).toEqual(NOT_FOUND);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
   });
 });
 
 describe("another account's Link, by id", () => {
   it("can't be deleted, and answers as a nonexistent id does", async () => {
-    const before = await everything(A);
+    const before = await snapshotOf(A);
 
     expect(await deleteLink(a)).toEqual(NOT_FOUND);
     expect(await deleteLink(`no-such-id-${RUN}`)).toEqual(NOT_FOUND);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
   });
 
   it("is still the owner's to delete", async () => {
     actAs(A);
 
     expect(await deleteLink(a)).toEqual({ ok: true });
-    expect(await everything(A)).toEqual([]);
-    expect(await everything(B)).toHaveLength(1);
+    expect(await snapshotOf(A)).toEqual([]);
+    expect(await snapshotOf(B)).toHaveLength(1);
   });
 });
 
 describe("another account's id inside the input", () => {
   it("ignores a userId and an id, so a Link can't be planted on or over another account's", async () => {
-    const before = await everything(A);
+    const before = await snapshotOf(A);
     const smuggled = { name: "Planted", url: "planted.example.edu", userId: A, id: a };
 
     await createLink(smuggled);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
     expect(await prisma.link.count({ where: { userId: B, name: "Planted" } })).toBe(1);
   });
 });
 
 describe("what an account's pages show", () => {
   it("lists only its own Links on the Links page", async () => {
-    const html = JSON.stringify(await LinksPage());
+    const serialized = JSON.stringify(await LinksPage());
 
-    expect(html).toContain("Bravo Portal");
-    expect(html).toContain(b);
-    expect(html).not.toContain("Alpha");
-    expect(html).not.toContain("alpha");
-    expect(html).not.toContain(a);
+    expect(serialized).toContain("Bravo Portal");
+    expect(serialized).toContain(b);
+    expect(serialized).not.toContain("Alpha");
+    expect(serialized).not.toContain("alpha");
+    expect(serialized).not.toContain(a);
   });
 });

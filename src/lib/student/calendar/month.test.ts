@@ -39,7 +39,7 @@ describe("shiftMonth and monthOf", () => {
   });
 
   it("reads the month an instant falls in for the given timezone", () => {
-    const instant = new Date("2026-11-01T03:00:00Z");
+    const instant = new Date("2026-10-31T23:00:00-04:00");
     expect(monthOf(instant, "UTC")).toEqual({ year: 2026, month: 11 });
     expect(monthOf(instant, "America/New_York")).toEqual({ year: 2026, month: 10 });
   });

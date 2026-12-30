@@ -276,7 +276,10 @@ describe("runReminderTick", () => {
     });
 
     it("fires even when the Morning Reminder's own time hasn't been reached yet that day", async () => {
-      await prisma.user.update({ where: { id: USER }, data: { morningReminderTime: MORNING_TIME_AFTER_LAST_CHANCE } });
+      await prisma.user.update({
+        where: { id: USER },
+        data: { morningReminderTime: MORNING_TIME_AFTER_LAST_CHANCE },
+      });
 
       const { calls } = await tick(ELEVEN_THIRTY_PM);
 

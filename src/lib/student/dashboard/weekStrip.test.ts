@@ -46,8 +46,8 @@ describe("weekStrip", () => {
   });
 
   it("uses the student's timezone to place today and each due day", () => {
-    const now = new Date("2026-10-26T03:00:00Z");
-    const strip = weekStrip([due("2026-10-26T03:30:00Z")], now, NY);
+    const sundayNightInNewYork = new Date("2026-10-25T23:00:00-04:00");
+    const strip = weekStrip([due("2026-10-25T23:30:00-04:00")], sundayNightInNewYork, NY);
     expect(strip[0].date).toBe("2026-10-19");
     expect(strip[6]).toMatchObject({ date: "2026-10-25", dueCount: 1, isToday: true });
   });

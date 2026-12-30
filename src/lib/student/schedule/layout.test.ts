@@ -49,7 +49,10 @@ describe("layoutDay", () => {
   const course = (id: string, startTime: string, endTime: string) => ({ id, startTime, endTime });
 
   it("gives non-overlapping classes the full column width", () => {
-    const blocks = layoutDay([course("a", "09:00", "10:00"), course("b", "10:00", "11:00")], PX_PER_HOUR);
+    const blocks = layoutDay(
+      [course("a", "09:00", "10:00"), course("b", "10:00", "11:00")],
+      PX_PER_HOUR,
+    );
     expect(blocks).toEqual([
       { id: "a", top: 2 * PX_PER_HOUR, height: PX_PER_HOUR, overlapColumn: 0, overlapColumnCount: 1 },
       { id: "b", top: 3 * PX_PER_HOUR, height: PX_PER_HOUR, overlapColumn: 0, overlapColumnCount: 1 },
