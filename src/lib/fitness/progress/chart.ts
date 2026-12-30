@@ -2,8 +2,7 @@ import { dayFromNumber, dayNumber, type LocalDate } from "@/lib/time";
 
 import { round2 } from "./rounding";
 
-/** Keeps `k * step` free of floating-point residue (0.1 * 3 is 0.30000000000000004). */
-const clean = (value: number) => Math.round(value * 1e10) / 1e10;
+const withoutFloatingPointResidue = (value: number) => Math.round(value * 1e10) / 1e10;
 
 export function niceTicks(min: number, max: number, target: number): number[] {
   const range = max - min;
@@ -12,12 +11,12 @@ export function niceTicks(min: number, max: number, target: number): number[] {
     const raw = range / Math.max(target, 1);
     const magnitude = 10 ** Math.floor(Math.log10(raw));
     const normalised = raw / magnitude;
-    step = clean((normalised <= 1 ? 1 : normalised <= 2 ? 2 : normalised <= 5 ? 5 : 10) * magnitude);
+    step = withoutFloatingPointResidue((normalised <= 1 ? 1 : normalised <= 2 ? 2 : normalised <= 5 ? 5 : 10) * magnitude);
   }
-  const first = Math.floor(clean(min / step));
-  const last = Math.max(Math.ceil(clean(max / step)), first + 1);
+  const first = Math.floor(withoutFloatingPointResidue(min / step));
+  const last = Math.max(Math.ceil(withoutFloatingPointResidue(max / step)), first + 1);
   const ticks: number[] = [];
-  for (let k = first; k <= last; k++) ticks.push(clean(k * step));
+  for (let k = first; k <= last; k++) ticks.push(withoutFloatingPointResidue(k * step));
   return ticks;
 }
 

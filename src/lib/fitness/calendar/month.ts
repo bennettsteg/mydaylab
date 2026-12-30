@@ -1,3 +1,4 @@
+import { groupBy } from "@/lib/groupBy";
 import { MIN_LOG_YEAR } from "@/lib/fitness/logs/validation";
 import { type LocalDate, monthOfDay, parseLocalDate, type YearMonth } from "@/lib/time";
 
@@ -34,11 +35,5 @@ export function parseDayParam(value: unknown): LocalDate | null {
 }
 
 export function groupLogsByDay<T extends { date: LocalDate }>(logs: T[]): Map<LocalDate, T[]> {
-  const groups = new Map<LocalDate, T[]>();
-  for (const log of logs) {
-    const group = groups.get(log.date);
-    if (group) group.push(log);
-    else groups.set(log.date, [log]);
-  }
-  return groups;
+  return groupBy(logs, (log) => log.date);
 }

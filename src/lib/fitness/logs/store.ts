@@ -13,6 +13,7 @@ import { HAS_TICKED_SETS, NO_TICKED_SETS, WORKOUT_NOT_FOUND } from "@/lib/fitnes
 import { asId, type Id, isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
 
+import { exerciseNamesAndSetCount, toLogDetail } from "./detail";
 import { latestLogPerExercise, type PreviousSet } from "./prefill";
 import {
   MAX_SETS_PER_EXERCISE,
@@ -132,7 +133,7 @@ export async function startLog(
 export async function getPreviousSets(
   userId: string,
   logId: Id,
-  exerciseIds: string[],
+  exerciseIds: Id[],
 ): Promise<Record<string, PreviousSet[]> | null> {
   const wanted = [...new Set(exerciseIds)];
   const [log, owned] = await Promise.all([
@@ -183,22 +184,7 @@ export async function getLog(userId: string, logId: Id): Promise<LogDetail | nul
       sets: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
     },
   });
-  if (!log) return null;
-
-  return {
-    id: log.id,
-    date: dayOfUtcMidnight(log.localDate),
-    workoutName: log.workoutName,
-    exercises: log.exercises.map((entry) => ({
-      exerciseId: entry.exerciseId,
-      name: entry.exercise.name,
-      unit: entry.exercise.unit,
-      archived: entry.exercise.archivedAt !== null,
-      sets: log.sets
-        .filter((set) => set.exerciseId === entry.exerciseId)
-        .map((set) => ({ id: set.id, weight: set.weight.toNumber(), reps: set.reps })),
-    })),
-  };
+  return log ? toLogDetail(log) : null;
 }
 
 export async function addExerciseToLog(
@@ -305,15 +291,11 @@ export async function openLogPage(userId: string, now: Date = new Date()): Promi
   ]);
 
   const summarise = (log: (typeof recent)[number]): LogSummary => {
-    const used = new Set(log.sets.map((set) => set.exerciseId));
     return {
       id: log.id,
       date: dayOfUtcMidnight(log.localDate),
       workoutName: log.workoutName,
-      exerciseNames: log.exercises
-        .filter((entry) => log.sets.length === 0 || used.has(entry.exerciseId))
-        .map((entry) => entry.exercise.name),
-      setCount: log.sets.length,
+      ...exerciseNamesAndSetCount(log),
     };
   };
 

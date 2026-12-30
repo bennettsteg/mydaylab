@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { dayOfUtcMidnight, type LocalDate, localDate, utcMidnightOf, weekOf } from "@/lib/time";
+import { exerciseNamesAndSetCount } from "@/lib/fitness/logs/detail";
 import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
 import { getProfile } from "@/lib/profile/profile";
 
@@ -55,7 +56,6 @@ export async function getFitnessDashboard(
   let lastWorkout: LastWorkout | null = null;
   if (last) {
     const date = dayOfUtcMidnight(last.localDate);
-    const used = new Set(last.sets.map((set) => set.exerciseId));
     const daysAgo = daysSince(date, today);
     lastWorkout = {
       id: last.id,
@@ -63,10 +63,7 @@ export async function getFitnessDashboard(
       daysAgo,
       daysAgoLabel: daysAgoLabel(daysAgo),
       workoutName: last.workoutName,
-      exerciseNames: last.exercises
-        .filter((entry) => used.has(entry.exerciseId))
-        .map((entry) => entry.exercise.name),
-      setCount: last.sets.length,
+      ...exerciseNamesAndSetCount(last),
     };
   }
 

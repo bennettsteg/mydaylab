@@ -12,7 +12,7 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: "MyDayLab",
-  description: "Personal dashboard for courses, assignments and grades.",
+  description: "Your personal day lab: study and fitness in one place.",
   applicationName: "MyDayLab",
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],

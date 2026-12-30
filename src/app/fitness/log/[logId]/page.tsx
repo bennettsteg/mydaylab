@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { LoggingScreen } from "@/components/fitness/log/LoggingScreen";
 import { listExercises } from "@/lib/fitness/exercises/store";
 import { getLog, getPreviousSets } from "@/lib/fitness/logs/store";
-import { isId } from "@/lib/ids";
+import { asId, isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 
 export default async function FitnessLogDetailPage({
@@ -22,7 +22,7 @@ export default async function FitnessLogDetailPage({
     (await getPreviousSets(
       userId,
       logId,
-      log.exercises.map((e) => e.exerciseId),
+      log.exercises.map((e) => asId(e.exerciseId)),
     )) ?? {};
 
   return (

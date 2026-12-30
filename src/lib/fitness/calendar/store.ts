@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { toLogDetail } from "@/lib/fitness/logs/detail";
 import type { LogDetail } from "@/lib/fitness/logs/store";
 import { dayOfUtcMidnight, type LocalDate, monthBounds, type YearMonth, utcMidnightOf } from "@/lib/time";
 import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
@@ -10,15 +11,13 @@ export interface LogMonthDay {
   logCount: number;
 }
 
-export interface LogMonth {
-  year: number;
-  month: number;
+export interface LogMonth extends Partial<YearMonth> {
   days: LogMonthDay[];
 }
 
-export async function getLogMonth(userId: string, value: YearMonth): Promise<LogMonth> {
+export async function getLogMonth(userId: string, value: unknown): Promise<LogMonth> {
   const month = parseYearMonth(value);
-  if (!month) return { year: value?.year, month: value?.month, days: [] };
+  if (!month) return { days: [] };
 
   const { from, before } = monthBounds(month);
   const logs = await prisma.fitnessWorkoutLog.findMany({
@@ -50,20 +49,8 @@ export async function getLogDay(userId: string, day: LocalDate): Promise<LogDeta
     },
   });
 
-  return logs.map((log) => ({
-    id: log.id,
-    date: dayOfUtcMidnight(log.localDate),
-    workoutName: log.workoutName,
-    exercises: log.exercises
-      .map((entry) => ({
-        exerciseId: entry.exerciseId,
-        name: entry.exercise.name,
-        unit: entry.exercise.unit,
-        archived: entry.exercise.archivedAt !== null,
-        sets: log.sets
-          .filter((set) => set.exerciseId === entry.exerciseId)
-          .map((set) => ({ id: set.id, weight: set.weight.toNumber(), reps: set.reps })),
-      }))
-      .filter((entry) => entry.sets.length > 0),
-  }));
+  return logs.map((log) => {
+    const detail = toLogDetail(log);
+    return { ...detail, exercises: detail.exercises.filter((entry) => entry.sets.length > 0) };
+  });
 }
