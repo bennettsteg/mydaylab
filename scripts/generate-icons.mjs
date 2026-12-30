@@ -1,4 +1,3 @@
-// Requires `sharp`, which ships with Next as an optional dependency.
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

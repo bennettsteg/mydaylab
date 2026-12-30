@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 
-import { useResetOnOpen } from "@/components/fitness/useResetOnOpen";
+import { useResetOnOpen } from "@/components/ui/use-reset-on-open";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

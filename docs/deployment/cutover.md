@@ -66,8 +66,9 @@ The newest applied migration says how far the upgrade has to go. The steps are t
 | Older than `20261026000000_assignment_model` | From before the overhaul | Converts calendar events to Assignments and **drops the rest** ([assignment-migration.md](assignment-migration.md)), then everything below |
 | `20261026000000…` to `20261123000000…` | `main`, or an earlier point of the overhaul | Adds logins and the `app_runtime` database user, and **purges mail data** |
 | `20261204000000…` to `20261204000200…` | `mydaylab-overhaul`, or an earlier point of the hardening | **Purges mail data**; may already have a username (step 8) |
-| `20261204000300…` to `20261209000000…` | Already hardened | **Drops the unused tables and columns and converts three columns** ([schema-cleanup.md](schema-cleanup.md)) |
-| `20261210000000…` or newer | Already cleaned up | Nothing destructive |
+| `20261204000300…` to `20261209000000…` | Already hardened | **Drops the unused tables and columns, converts three columns and deletes any Fitness row naming another account's Exercise** ([schema-cleanup.md](schema-cleanup.md)) |
+| `20261210000000…` to `20261210000400…` | Partly cleaned up | **Deletes any Fitness row naming another account's Exercise** ([schema-cleanup.md](schema-cleanup.md)) |
+| `20261211000000…` or newer | Already cleaned up | Nothing destructive |
 
 ## 4. Dump the database
 

@@ -25,6 +25,18 @@ const OTHER_USER_ID = `fitness-exercise-other-${process.pid}-${Date.now()}`;
 const idOf = async (userId: string, name: string) =>
   asId((await prisma.fitnessExercise.findFirstOrThrow({ where: { userId, name } })).id);
 
+async function logASet(userId: string, exerciseId: Id) {
+  const log = await prisma.fitnessWorkoutLog.create({
+    data: { userId, localDate: new Date("2026-12-10T00:00:00Z") },
+  });
+  await prisma.fitnessLogExercise.create({
+    data: { userId, logId: log.id, exerciseId, position: 0 },
+  });
+  await prisma.fitnessSet.create({
+    data: { userId, logId: log.id, exerciseId, position: 0, weight: 50, reps: 10 },
+  });
+}
+
 beforeAll(async () => {
   await prisma.user.createMany({ data: [{ id: USER_ID }, { id: OTHER_USER_ID }] });
 });
@@ -36,6 +48,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   withSets.clear();
+  await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: { in: [USER_ID, OTHER_USER_ID] } } });
   await prisma.fitnessExercise.deleteMany({ where: { userId: { in: [USER_ID, OTHER_USER_ID] } } });
 });
 
@@ -248,7 +261,7 @@ describe("deleteExercise", () => {
   it("is refused for an Exercise with Sets, with a message offering Archive", async () => {
     await createExercise(USER_ID, { name: "Chest Press" });
     const id = await idOf(USER_ID, "Chest Press");
-    withSets.add(id);
+    await logASet(USER_ID, id);
 
     expect(await deleteExercise(USER_ID, id)).toEqual({
       ok: false,
@@ -257,6 +270,16 @@ describe("deleteExercise", () => {
       reason: "has-sets",
     });
     expect(await prisma.fitnessExercise.count({ where: { userId: USER_ID } })).toBe(1);
+  });
+
+  it("keeps the Exercise and its Set when the Set appears after any earlier check for Sets", async () => {
+    await createExercise(USER_ID, { name: "Chest Press" });
+    const id = await idOf(USER_ID, "Chest Press");
+    await logASet(USER_ID, id);
+    expect(withSets.has(id)).toBe(false);
+
+    expect(await deleteExercise(USER_ID, id)).toMatchObject({ ok: false, reason: "has-sets" });
+    expect(await prisma.fitnessSet.count({ where: { exerciseId: id } })).toBe(1);
   });
 
   it("answers an unknown id as a missing Exercise", async () => {

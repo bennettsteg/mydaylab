@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
+import { NO_TICKED_SETS } from "@/lib/fitness/shared";
 import type { Id } from "@/lib/ids";
 
 import { exerciseIdsWithSets } from "./usage";
@@ -130,9 +131,9 @@ export async function unarchiveExercise(userId: string, id: Id): Promise<ActionR
 }
 
 export async function deleteExercise(userId: string, id: Id): Promise<DeleteExerciseResult> {
-  if (!(await ownsExercise(userId, id))) return EXERCISE_NOT_FOUND;
-  if ((await exerciseIdsWithSets(userId, [id])).has(id)) return HAS_SETS;
-
-  const { count } = await prisma.fitnessExercise.deleteMany({ where: { id, userId } });
-  return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
+  const { count } = await prisma.fitnessExercise.deleteMany({
+    where: { id, userId, ...NO_TICKED_SETS },
+  });
+  if (count > 0) return { ok: true };
+  return (await ownsExercise(userId, id)) ? HAS_SETS : EXERCISE_NOT_FOUND;
 }
