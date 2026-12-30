@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useResetOnOpen } from "@/components/fitness/useResetOnOpen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -53,15 +54,11 @@ export function ExerciseFormDialog({
   const [values, setValues] = useState<ExerciseFormValues>(emptyValues);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [prevOpen, setPrevOpen] = useState(open);
 
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setValues(toValues(exercise));
-      setError(null);
-    }
-  }
+  useResetOnOpen(open, () => {
+    setValues(toValues(exercise));
+    setError(null);
+  });
 
   const unitLocked = exercise?.hasSets === true;
 

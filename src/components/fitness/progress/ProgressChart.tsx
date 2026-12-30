@@ -16,6 +16,8 @@ const LAYOUT: ChartLayout = {
   maxXTicks: 4,
 };
 
+const TOUCH_TARGET_RADIUS = 22;
+
 export function ProgressChart({
   points,
   unit,
@@ -141,7 +143,7 @@ export function ProgressChart({
                 }
               }}
             >
-              <circle cx={point.x} cy={point.y} r={22} fill="transparent" />
+              <circle cx={point.x} cy={point.y} r={TOUCH_TARGET_RADIUS} fill="transparent" />
               <circle
                 cx={point.x}
                 cy={point.y}
