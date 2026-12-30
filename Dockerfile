@@ -25,6 +25,10 @@ RUN npm ci --omit=dev
 # Runs as the image's built-in non-root `node` user (uid 1000) rather than root, and writes
 # nothing to its own filesystem (compose mounts it read-only).
 FROM base AS runner
+# Pick up Alpine security fixes published since the base image was built (the Trivy scan fails the
+# build on HIGH/CRITICAL, and the base tag lags the Alpine repositories). Runs as root, before
+# `USER node` below; --no-cache leaves no package index in the image.
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production
 # Next's standalone server.js binds to $HOSTNAME if set, falling back to 0.0.0.0 - and Docker
 # sets HOSTNAME to the container id by default, which made it bind only to the container's own
