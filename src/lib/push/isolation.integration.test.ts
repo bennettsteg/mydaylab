@@ -36,10 +36,10 @@ const actAs = (userId: string) => {
 const addDevice = (userId: string, { endpoint, keys }: ReturnType<typeof device>) =>
   prisma.pushSubscription.create({ data: { userId, endpoint, ...keys } });
 
-const everything = (userId: string) =>
+const devicesOf = (userId: string) =>
   prisma.pushSubscription.findMany({ where: { userId }, orderBy: { endpoint: "asc" } });
 
-const endpointsOf = async (userId: string) => (await everything(userId)).map((s) => s.endpoint);
+const endpointsOf = async (userId: string) => (await devicesOf(userId)).map((s) => s.endpoint);
 
 const pushedTo = () => pushService.sendNotification.mock.calls.map(([to]) => to.endpoint);
 
@@ -82,11 +82,11 @@ describe("an endpoint that isn't a string", () => {
   beforeEach(() => actAs(A));
 
   it.each(CRAFTED)("%j turns off none of the caller's own devices", async (crafted) => {
-    const before = await everything(A);
+    const before = await devicesOf(A);
 
     await disableDevicePush(crafted as unknown as string);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
   });
 
   it.each(CRAFTED)("%j sends a test push to none of the caller's devices", async (crafted) => {
@@ -98,12 +98,12 @@ describe("an endpoint that isn't a string", () => {
 
 describe("another account's device, by endpoint", () => {
   it("can't be turned off, and answers as an unknown endpoint does", async () => {
-    const before = await everything(A);
+    const before = await devicesOf(A);
 
     expect(await disableDevicePush(aPhone.endpoint)).toBeUndefined();
     expect(await disableDevicePush(NOWHERE)).toBeUndefined();
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
   });
 
   it("can't be pushed to, and answers as an unknown endpoint does", async () => {
@@ -127,13 +127,13 @@ describe("another account's device, by endpoint", () => {
 
 describe("another account's id inside the input", () => {
   it("ignores a userId and a row id, so a device can't be planted on or over another account's", async () => {
-    const before = await everything(A);
+    const before = await devicesOf(A);
     const added = device("b-tablet");
     const smuggled = { ...added, userId: A, id: before[0].id };
 
     expect(await enableDevicePush(smuggled)).toEqual({ ok: true });
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
     expect(await endpointsOf(B)).toContain(added.endpoint);
   });
 });
@@ -156,13 +156,13 @@ describe("registering an endpoint another account holds", () => {
     ["the browser's own keys (same browser, different login)", aPhone.keys],
     ["other keys (only the endpoint is known)", bPhone.keys],
   ])("is refused with %s, and changes neither account", async (_case, keys) => {
-    const before = await everything(A);
-    const mine = await everything(B);
+    const before = await devicesOf(A);
+    const mine = await devicesOf(B);
 
     expect(await enableDevicePush({ endpoint: aPhone.endpoint, keys })).toEqual(HELD_BY_ANOTHER);
 
-    expect(await everything(A)).toEqual(before);
-    expect(await everything(B)).toEqual(mine);
+    expect(await devicesOf(A)).toEqual(before);
+    expect(await devicesOf(B)).toEqual(mine);
   });
 
   it("works once the holder has turned that device off", async () => {
@@ -208,14 +208,14 @@ describe("signing out", () => {
   });
 
   it("removes nothing without this account's endpoint", async () => {
-    const [aBefore, bBefore] = [await everything(A), await everything(B)];
+    const [aBefore, bBefore] = [await devicesOf(A), await devicesOf(B)];
 
     for (const endpoint of [undefined, bPhone.endpoint, { not: "" } as unknown as string]) {
       await logout(endpoint);
     }
 
-    expect(await everything(A)).toEqual(aBefore);
-    expect(await everything(B)).toEqual(bBefore);
+    expect(await devicesOf(A)).toEqual(aBefore);
+    expect(await devicesOf(B)).toEqual(bBefore);
   });
 });
 
@@ -223,13 +223,13 @@ describe("one browser, two accounts", () => {
   it("gives the second account a new subscription, and the old one is tidied away when next sent to", async () => {
     const fresh = device("shared-browser-again");
     actAs(B);
-    const before = await everything(A);
+    const before = await devicesOf(A);
 
     expect(await enableThisDevice(sharedBrowser(fresh), {}, enableDevicePush)).toEqual({
       ok: true,
     });
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
     expect(await endpointsOf(B)).toEqual([bPhone.endpoint, fresh.endpoint]);
 
     pushService.sendNotification.mockImplementation(async (to) => {

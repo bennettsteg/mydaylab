@@ -1,11 +1,14 @@
 import { zonedFormatter } from "./formatters";
 
 export function localDate(instant: Date, timeZone: string): string {
-  return zonedFormatter("en-CA", timeZone, {
+  const parts = zonedFormatter("en-US", timeZone, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(instant);
+  }).formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 export function localTimeOfDay(instant: Date, timeZone: string): string {

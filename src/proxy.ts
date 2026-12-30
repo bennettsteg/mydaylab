@@ -19,17 +19,20 @@ const isPublic = (pathname: string) =>
 
 const isPageLoad = (request: NextRequest) => request.method === "GET" || request.method === "HEAD";
 
+const canRedirectToLogin = (request: NextRequest) =>
+  isPageLoad(request) && !request.nextUrl.pathname.startsWith("/api/");
+
 const checkToken = auth((request: NextAuthRequest) => {
   // Not just `request.auth`: when Auth.js is misconfigured it is an error object, not null.
   if (request.auth?.user?.id) return NextResponse.next();
 
-  if (!isPageLoad(request) || request.nextUrl.pathname.startsWith("/api/")) {
-    return new NextResponse("Sign in required", {
-      status: 401,
-      headers: { "content-type": "text/plain" },
-    });
+  if (canRedirectToLogin(request)) {
+    return NextResponse.redirect(new URL("/login", request.nextUrl));
   }
-  return NextResponse.redirect(new URL("/login", request.nextUrl));
+  return new NextResponse("Sign in required", {
+    status: 401,
+    headers: { "content-type": "text/plain" },
+  });
 });
 
 export async function proxy(request: NextRequest, event: NextFetchEvent): Promise<Response> {

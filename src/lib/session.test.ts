@@ -3,13 +3,13 @@ import path from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { verifySession, requireUserId } from "@/lib/session";
+import { verifySession, requireSignedIn, requireUserId } from "@/lib/session";
 
-const { auth, findUser, signOut, queries } = vi.hoisted(() => ({
+const { auth, findUser, signOut, touchedModels } = vi.hoisted(() => ({
   auth: vi.fn(),
   findUser: vi.fn(),
   signOut: vi.fn(),
-  queries: [] as string[],
+  touchedModels: [] as string[],
 }));
 
 vi.mock("@/lib/auth", () => ({ auth, signOut, signIn: vi.fn(), handlers: {} }));
@@ -18,7 +18,7 @@ vi.mock("@/lib/db", () => ({
     {},
     {
       get: (_target, model) => {
-        queries.push(String(model));
+        touchedModels.push(String(model));
         return model === "user" ? { findUnique: findUser } : undefined;
       },
     },
@@ -32,12 +32,13 @@ beforeEach(() => {
   auth.mockReset().mockResolvedValue(session);
   findUser.mockReset().mockResolvedValue({ sessionVersion: 2, disabled: false });
   signOut.mockReset();
-  queries.length = 0;
+  touchedModels.length = 0;
 });
 
 describe("the session guard", () => {
   it("accepts a session whose sessionVersion is the account's current one", async () => {
     expect(await requireUserId()).toBe("owner-id");
+    await expect(requireSignedIn()).resolves.toBeUndefined();
   });
 
   it.each([
@@ -49,6 +50,7 @@ describe("the session guard", () => {
 
     expect(await verifySession()).toBeNull();
     await expect(requireUserId()).rejects.toMatchObject(toLogin);
+    await expect(requireSignedIn()).rejects.toMatchObject(toLogin);
   });
 
   it("denies the request when the database check fails", async () => {
@@ -72,7 +74,7 @@ describe("the session guard", () => {
     auth.mockResolvedValue({ message: "There was a problem with the server configuration." });
 
     expect(await verifySession()).toBeNull();
-    expect(queries).toEqual([]);
+    expect(touchedModels).toEqual([]);
   });
 });
 
@@ -82,8 +84,13 @@ const filesUnder = (dir: string, wanted: (name: string) => boolean) =>
     .filter((file) => wanted(path.basename(file)))
     .map((file) => path.join(dir, file).replaceAll("\\", "/"));
 
+const ROOT_LAYOUT = "app/layout.tsx";
+const LOGIN_ROUTE_GROUP = "app/(auth)/";
+const isGuardExempt = (file: string) => file === ROOT_LAYOUT || file.startsWith(LOGIN_ROUTE_GROUP);
+const SIGN_IN_ACTION = "login";
+
 const pages = filesUnder("app", (name) => name === "page.tsx" || name === "layout.tsx").filter(
-  (file) => file !== "app/layout.tsx" && !file.startsWith("app/(auth)/"),
+  (file) => !isGuardExempt(file),
 );
 
 const actionFiles = filesUnder("server-actions", (name) => name.endsWith(".ts"));
@@ -97,7 +104,7 @@ const actions = (
   )
 )
   .flat()
-  .filter(([name]) => name !== "login");
+  .filter(([name]) => name !== SIGN_IN_ACTION);
 
 describe("without a session", () => {
   beforeEach(() => auth.mockResolvedValue(null));
@@ -107,12 +114,12 @@ describe("without a session", () => {
     const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) };
 
     await expect(Page(props)).rejects.toMatchObject(toLogin);
-    expect(queries).toEqual([]);
+    expect(touchedModels).toEqual([]);
   });
 
   it.each(actions)("%s() is rejected without doing anything", async (_name, action) => {
     await expect(action()).rejects.toMatchObject(toLogin);
-    expect(queries).toEqual([]);
+    expect(touchedModels).toEqual([]);
     expect(signOut).not.toHaveBeenCalled();
   });
 

@@ -36,19 +36,27 @@ const defaultDeps: LoginDeps = {
   limiter: loginLimiter,
 };
 
+function verifyAgainstAccountOrDummy(
+  user: LoginRecord | null,
+  password: string,
+  verify: LoginDeps["verify"],
+): Promise<boolean> {
+  return verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, password);
+}
+
 export async function authenticate(
   username: string,
   password: string,
-  ip: string,
+  rateLimitKey: string,
   deps: LoginDeps = defaultDeps,
 ): Promise<LoginUser | null> {
-  if (!(await deps.limiter.admit(ip, username))) return null;
+  if (!(await deps.limiter.admitAndRecordFailure(rateLimitKey, username))) return null;
 
   const user = await deps.findUser(username);
-  const passwordMatches = await deps.verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, password);
+  const passwordMatches = await verifyAgainstAccountOrDummy(user, password, deps.verify);
   if (!user?.passwordHash || !passwordMatches || user.disabled) return null;
 
-  await deps.limiter.succeeded(ip, username);
+  await deps.limiter.forgiveFailures(rateLimitKey, username);
 
   return { id: user.id, name: user.name ?? username, sessionVersion: user.sessionVersion };
 }

@@ -3,12 +3,13 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-type Area = "student" | "fitness" | "shared";
+type Area = "student" | "fitness" | "shared" | "cli";
 
 const SUBAPPS = ["student", "fitness"] as const;
 const SUBAPP_ROOTS = ["components", "lib", "server-actions", "app"] as const;
+const CLI_FROM_SRC = "../cli";
 
-const ALLOWED: Record<string, { imports: string[]; reason: string }> = {
+const SHARED_FILES_NAMING_A_SUBAPP: Record<string, { imports: string[]; reason: string }> = {
   "lib/session.integration.test.ts": {
     imports: ["server-actions/student/link-actions", "app/student/assignments/page"],
     reason: "uses a real Student action and page as the sample requests when proving the guard",
@@ -16,6 +17,7 @@ const ALLOWED: Record<string, { imports: string[]; reason: string }> = {
 };
 
 export function areaOf(relPath: string): Area {
+  if (isInside(relPath, CLI_FROM_SRC)) return "cli";
   for (const subapp of SUBAPPS) {
     if (SUBAPP_ROOTS.some((root) => isInside(relPath, `${root}/${subapp}`))) return subapp;
   }
@@ -48,7 +50,7 @@ export function findViolations(files: Record<string, string>): string[] {
     for (const target of localImports(file, source)) {
       const to = areaOf(target);
       if (!forbidden(from, to)) continue;
-      if (ALLOWED[file] && ALLOWED[file].imports.includes(target)) continue;
+      if (SHARED_FILES_NAMING_A_SUBAPP[file]?.imports.includes(target)) continue;
       violations.push(`${file} (${from}) imports ${target} (${to})`);
     }
   }
@@ -110,6 +112,20 @@ describe("findViolations", () => {
     expect(areaOf("lib/studentish.ts")).toBe("shared");
   });
 
+  it("names any app code importing the account CLI, by relative or alias path", () => {
+    expect(
+      findViolations({
+        "lib/accounts/store.ts": `import { main } from "../../../cli/account";`,
+        "app/student/page.tsx": `import "@/../cli/account";`,
+        "lib/session.ts": `const cli = await import("../../cli/account");`,
+      }),
+    ).toEqual([
+      "lib/accounts/store.ts (shared) imports ../cli/account (cli)",
+      "app/student/page.tsx (student) imports ../cli/account (cli)",
+      "lib/session.ts (shared) imports ../cli/account (cli)",
+    ]);
+  });
+
   it("ignores packages", () => {
     expect(
       findViolations({ "lib/time/a.ts": `import React from "react";\nimport x from "@base-ui/react";` }),
@@ -118,10 +134,11 @@ describe("findViolations", () => {
 });
 
 const SRC = path.resolve(__dirname, "..");
+const FILE_QUOTING_FORBIDDEN_IMPORTS_AS_FIXTURES = "lib/folderBoundary.test.ts";
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
   .map((file) => file.replaceAll("\\", "/"))
   .filter((file) => /\.(ts|tsx)$/.test(file) && !file.startsWith("generated/"))
-  .filter((file) => file !== "lib/folderBoundary.test.ts");
+  .filter((file) => file !== FILE_QUOTING_FORBIDDEN_IMPORTS_AS_FIXTURES);
 
 describe("the source tree", () => {
   it("found the Student and shared code it is meant to sweep", () => {
@@ -133,7 +150,7 @@ describe("the source tree", () => {
     );
   });
 
-  it("keeps the Student, Fitness and shared areas apart", () => {
+  it("keeps the Student, Fitness and shared areas apart, and the account CLI out of all three", () => {
     const files = Object.fromEntries(
       sources.map((file) => [file, readFileSync(path.join(SRC, file), "utf8")]),
     );
@@ -142,7 +159,7 @@ describe("the source tree", () => {
   });
 
   it("only allows exceptions that are still in use", () => {
-    for (const [file, { imports }] of Object.entries(ALLOWED)) {
+    for (const [file, { imports }] of Object.entries(SHARED_FILES_NAMING_A_SUBAPP)) {
       const source = readFileSync(path.join(SRC, file), "utf8");
       for (const allowed of imports) expect(localImports(file, source)).toContain(allowed);
     }

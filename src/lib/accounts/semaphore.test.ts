@@ -34,6 +34,29 @@ describe("processSemaphore", () => {
     expect(await Promise.all(results)).toEqual([0, 1, 2, 3]);
   });
 
+  it("hands a freed slot to the next waiter, so a newcomer queues behind everyone waiting", async () => {
+    const run = processSemaphore("hand-off", 1);
+    const { started, finish, task } = manualTasks();
+    const queued = [0, 1, 2].map((id) => run(task(id)));
+    await settle();
+    finish(0);
+    await settle();
+    expect(started).toEqual([0, 1]);
+
+    const newcomer = run(task(3));
+    await settle();
+    expect(started).toEqual([0, 1]);
+
+    finish(1);
+    await settle();
+    expect(started).toEqual([0, 1, 2]);
+
+    finish(2);
+    await settle();
+    finish(3);
+    expect(await Promise.all([...queued, newcomer])).toEqual([0, 1, 2, 3]);
+  });
+
   it("frees the slot when a task fails", async () => {
     const run = processSemaphore("failure", 1);
 
