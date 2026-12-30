@@ -5,7 +5,7 @@ MyDayLab no longer has any Microsoft or Outlook mail feature. Migration `prisma/
 - every `Account` row (the Microsoft access, refresh and ID tokens)
 - every `NotificationItem` row (the synced emails)
 
-**It is irreversible.** The only way back is a database dump taken beforehand. The tables themselves, and the sync bookkeeping in `MailSyncState`, are left in place; dropping them is a separate, later change. Nothing else is touched.
+**It is irreversible.** The only way back is a database dump taken beforehand. This migration deletes rows only. The tables themselves and the sync bookkeeping in `MailSyncState` are dropped by a later migration, `20261210000000_drop_unused_leftovers` ([schema-cleanup.md](schema-cleanup.md)), which runs right after it on a database that has neither yet. Nothing else is touched.
 
 This page is only needed when upgrading an install that had the feature. On a new database the migration deletes nothing. Moving an old install onto the production stack is [cutover.md](cutover.md), which covers steps 1 and 2 here; steps 3 and 4 still apply.
 
@@ -31,10 +31,12 @@ Deploy the production stack on that data ([production.md](production.md); to imp
 docker compose logs migrate   # expect "All migrations have been successfully applied."
 ```
 
-Check that both tables are empty (both counts must be 0):
+Check that the tables are gone, so nothing of the mail data is left in them (the count must be 0):
 
 ```bash
-docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SELECT count(*) AS leftover_mail_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('Account', 'NotificationItem', 'MailSyncState');
+SQL
 ```
 
 Then:

@@ -37,7 +37,7 @@ describe("parseEntryInput", () => {
     date: "2026-10-14",
   };
 
-  it("accepts a valid entry, trimming the name and reading the date as UTC midnight", () => {
+  it("accepts a valid entry, trimming the name and keeping the date as a plain day", () => {
     expect(parseEntryInput(valid)).toEqual({
       ok: true,
       value: {
@@ -45,7 +45,7 @@ describe("parseEntryInput", () => {
         categoryId: "cat1",
         pointsEarned: 42.5,
         pointsPossible: 50,
-        date: new Date("2026-10-14T00:00:00.000Z"),
+        date: "2026-10-14",
       },
     });
   });

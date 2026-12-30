@@ -28,7 +28,7 @@ Details: [production.md](production.md).
 | 1.12 | **Revocation:** while signed in on a device, run `user:set-password` ([accounts.md](accounts.md)); the next page or action on that device goes to the login page, and the new password signs in. | Not yet run | | |
 | 1.13 | **Login limits** ([accounts.md](accounts.md)): in a private window, enter a wrong password 5 times quickly, then keep trying: attempts made within the wait are refused with the same message, and the right password works again after waiting. A device already signed in is unaffected. | Not yet run | | |
 | 1.13a | **Limits are per address through the tunnel:** while that address is waiting, the right password still signs in from a different network (phone on cellular). | Not yet run | | |
-| 1.14 | **Data purge** (upgrades only, [external-data-purge.md](external-data-purge.md)): a database dump was taken immediately before deploying, the count query shows 0 and 0, access has been revoked externally and older backups have been checked. | Not yet run | | |
+| 1.14 | **Data purge** (upgrades only, [external-data-purge.md](external-data-purge.md)): a database dump was taken immediately before deploying, the leftover-tables query shows 0, access has been revoked externally and older backups have been checked. | Not yet run | | |
 
 ## 2. Install the app
 

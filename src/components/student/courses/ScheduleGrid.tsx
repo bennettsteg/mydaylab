@@ -1,3 +1,4 @@
+import { WEEKDAYS, weekdayLabel, weekdayShortLabel } from "@/lib/student/courses/weekday";
 import {
   SCHEDULE_END_HOUR,
   SCHEDULE_START_HOUR,
@@ -10,21 +11,13 @@ import type { CourseScheduleDTO } from "./types";
 
 export type { CourseScheduleDTO } from "./types";
 
-const DAYS = [
-  { value: 1, label: "Monday", short: "Mon" },
-  { value: 2, label: "Tuesday", short: "Tue" },
-  { value: 3, label: "Wednesday", short: "Wed" },
-  { value: 4, label: "Thursday", short: "Thu" },
-  { value: 5, label: "Friday", short: "Fri" },
-];
-
 const HOURS = Array.from(
   { length: SCHEDULE_END_HOUR - SCHEDULE_START_HOUR + 1 },
   (_, i) => SCHEDULE_START_HOUR + i,
 );
 const HOUR_ROW_HEIGHT_PX = 56;
 const GRID_HEIGHT = (SCHEDULE_END_HOUR - SCHEDULE_START_HOUR) * HOUR_ROW_HEIGHT_PX;
-const COLUMNS = "56px repeat(5, minmax(0, 1fr))";
+const COLUMNS = `56px repeat(${WEEKDAYS.length}, minmax(0, 1fr))`;
 
 function courseTitle(course: CourseScheduleDTO): string {
   return course.code ? `${course.name} (${course.code})` : course.name;
@@ -34,13 +27,13 @@ export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 md:hidden">
-        {DAYS.map((day) => {
+        {WEEKDAYS.map((day) => {
           const dayCourses = courses
-            .filter((course) => course.daysOfWeek.includes(day.value))
+            .filter((course) => course.daysOfWeek.includes(day))
             .sort((a, b) => a.startTime.localeCompare(b.startTime));
           return (
-            <section key={day.value} className="rounded-xl border border-border bg-card p-3">
-              <h2 className="mb-2 text-sm font-semibold">{day.label}</h2>
+            <section key={day} className="rounded-xl border border-border bg-card p-3">
+              <h2 className="mb-2 text-sm font-semibold">{weekdayLabel(day)}</h2>
               {dayCourses.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No classes</p>
               ) : (
@@ -76,12 +69,12 @@ export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
             style={{ gridTemplateColumns: COLUMNS }}
           >
             <div />
-            {DAYS.map((day) => (
+            {WEEKDAYS.map((day) => (
               <div
-                key={day.value}
+                key={day}
                 className="border-l border-border py-2.5 text-center text-sm font-medium text-muted-foreground"
               >
-                {day.short}
+                {weekdayShortLabel(day)}
               </div>
             ))}
           </div>
@@ -97,12 +90,12 @@ export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
                 </div>
               ))}
             </div>
-            {DAYS.map((day) => {
-              const dayCourses = courses.filter((course) => course.daysOfWeek.includes(day.value));
+            {WEEKDAYS.map((day) => {
+              const dayCourses = courses.filter((course) => course.daysOfWeek.includes(day));
               const byId = new Map(dayCourses.map((course) => [course.id, course]));
               return (
                 <div
-                  key={day.value}
+                  key={day}
                   className="relative border-l border-border"
                   style={{ height: GRID_HEIGHT + 16 }}
                 >

@@ -95,10 +95,10 @@ export function createLoginLimiter(
   ) {
     const rows = await db.loginFailure.findMany({
       where: { ...where, failedAt: { gt: new Date(time - reach) } },
-      select: { failedAt: true, ipCount: true },
-      orderBy: [{ failedAt: "desc" }, { ipCount: "desc" }],
+      select: { failedAt: true, runPosition: true },
+      orderBy: [{ failedAt: "desc" }, { runPosition: "desc" }],
     });
-    return rows.map((row) => ({ at: row.failedAt.getTime(), runPosition: row.ipCount }));
+    return rows.map((row) => ({ at: row.failedAt.getTime(), runPosition: row.runPosition }));
   }
 
   async function admitAndRecordFailure(ip: string, username: string) {
@@ -117,7 +117,7 @@ export function createLoginLimiter(
         ip,
         usernameHash,
         failedAt: new Date(time),
-        ipCount: nextRunPosition(byIp, latest, time),
+        runPosition: nextRunPosition(byIp, latest, time),
       },
     });
     return true;

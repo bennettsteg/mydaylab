@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
 
@@ -19,7 +19,7 @@ const OTHER_USER_ID = `grades-other-${process.pid}-${Date.now()}`;
 
 function newCourse(userId: string, name: string) {
   return prisma.course.create({
-    data: { userId, name, daysOfWeek: [1], startTime: "09:00", endTime: "10:00" },
+    data: { userId, name, daysOfWeek: ["MONDAY"], startTime: "09:00", endTime: "10:00" },
   });
 }
 
@@ -115,7 +115,7 @@ describe("Grade Entries", () => {
       categoryId: labs!.id,
       pointsEarned: 7.5,
       pointsPossible: 8,
-      date: new Date("2026-10-14T00:00:00.000Z"),
+      date: "2026-10-14",
     });
 
     expect(moved).toBe(true);
@@ -129,6 +129,34 @@ describe("Grade Entries", () => {
     });
     expect(after.date?.toISOString()).toBe("2026-10-14T00:00:00.000Z");
   });
+
+  describe.each(["Pacific/Auckland", "America/Los_Angeles", "Pacific/Kiritimati"])(
+    "on a server in %s",
+    (zone) => {
+      const originalZone = process.env.TZ;
+      beforeEach(() => {
+        process.env.TZ = zone;
+      });
+      afterEach(() => {
+        if (originalZone === undefined) delete process.env.TZ;
+        else process.env.TZ = originalZone;
+      });
+
+      it.each(["2026-12-31", "2026-01-01", "2026-03-08"])(
+        "keeps the day an entry was dated: %s",
+        async (day) => {
+          const course = await newCourse(USER_ID, "Web Applications");
+          const exams = await addCategory(USER_ID, course.id, { name: "Exams", weight: 100 });
+          await addEntry(USER_ID, course.id, { ...entry(exams!.id, 1, 2), date: day });
+
+          const [{ stored }] = await prisma.$queryRaw<{ stored: string }[]>`SELECT "date"::text AS stored FROM "GradeEntry" WHERE "courseId" = ${course.id}`;
+          expect(stored).toBe(day);
+          const grades = await courseGrades(USER_ID, course.id);
+          expect(grades!.categories[0].entries[0].date).toBe(day);
+        },
+      );
+    },
+  );
 
   it("refuses an entry whose Category belongs to a different Course", async () => {
     const course = await newCourse(USER_ID, "Web Applications");

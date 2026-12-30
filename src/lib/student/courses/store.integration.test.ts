@@ -13,7 +13,7 @@ const input: CourseInput = {
   code: "CS 201",
   instructor: "Dr. Example",
   location: "Room 1",
-  daysOfWeek: [2, 4],
+  daysOfWeek: ["TUESDAY", "THURSDAY"],
   startTime: "09:30",
   endTime: "10:45",
 };
@@ -41,7 +41,7 @@ describe("createCourse", () => {
     expect(saved).toMatchObject({
       name: "Web Applications",
       code: "CS 201",
-      daysOfWeek: [2, 4],
+      daysOfWeek: ["TUESDAY", "THURSDAY"],
       startTime: "09:30",
       endTime: "10:45",
     });
