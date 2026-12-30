@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { ProgressView } from "@/components/fitness/progress/ProgressView";
 import { listExercises } from "@/lib/fitness/exercises/store";
+import { defaultProgressExerciseId } from "@/lib/fitness/progress/defaultExercise";
 import { getProgression } from "@/lib/fitness/progress/store";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
@@ -15,14 +16,8 @@ export default async function FitnessProgressPage({
   const { exercise: requested } = await searchParams;
   const exercises = await listExercises(userId);
 
-  let id: string | undefined;
-  if (requested !== undefined) {
-    if (!isId(requested)) notFound();
-    id = requested;
-  } else {
-    const all = [...exercises.active, ...exercises.archived];
-    id = (all.find((exercise) => exercise.hasSets) ?? all[0])?.id;
-  }
+  if (requested !== undefined && !isId(requested)) notFound();
+  const id = requested ?? defaultProgressExerciseId(exercises);
 
   const progression = id === undefined ? null : await getProgression(userId, id);
   if (id !== undefined && !progression) notFound();
