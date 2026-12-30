@@ -6,13 +6,13 @@ import {
   buildMorningReminderPayload,
   type PushPayload,
 } from "@/lib/push/payload";
-import { sendPushToUser, type PushSender, type SendResult } from "@/lib/push/send";
+import { createPushSender, type PushSender, type PushTransport, type SendResult } from "@/lib/push/send";
 
 import { claimReminder } from "./claim";
 import { reminderDue, reminderPending } from "./guard";
 
 export type PushDelivery =
-  | { sender: PushSender; env?: never }
+  | { sender: PushTransport; env?: never }
   | { env: Record<string, string | undefined>; sender?: never };
 
 export interface ReminderTickDeps {
@@ -75,6 +75,7 @@ export async function runReminderTick(
   const deps = options.deps ?? {};
   const now = (deps.now ?? (() => new Date()))();
 
+  const push = createPushSender({ transport: deps.push?.sender, env: deps.push?.env });
   const users = await usersWithRemindersOn();
 
   const result: ReminderTickResult = {
@@ -85,7 +86,7 @@ export async function runReminderTick(
   };
   for (const user of users) {
     try {
-      await remindUser(user, now, deps.push, result);
+      await remindUser(user, now, push, result);
     } catch (e) {
       result.failures++;
       console.error(
@@ -100,7 +101,7 @@ export async function runReminderTick(
 async function remindUser(
   user: ReminderUser,
   now: Date,
-  push: PushDelivery | undefined,
+  push: PushSender,
   result: ReminderTickResult,
 ): Promise<void> {
   const dueTodayCount = once(() => countDueToday(user.id, now, user.timezone));
@@ -129,7 +130,7 @@ async function remindUser(
 
     let sent: SendResult;
     try {
-      sent = await sendPushToUser(user.id, kind.buildPayload(count), push);
+      sent = await push.sendPushToUser(user.id, kind.buildPayload(count));
     } catch (e) {
       await claim.release(observed.failedAt);
       throw e;

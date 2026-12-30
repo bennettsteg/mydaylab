@@ -32,6 +32,7 @@ describe("the app_runtime role", () => {
     `SELECT * FROM "User"`,
     `UPDATE "User" SET "disabled" = "disabled"`,
     `DELETE FROM "User" WHERE "id" = 'app-role-test'`,
+    `SELECT pg_advisory_xact_lock(7105201)`,
   ])("can do ordinary data operations: %s", async (sql) => {
     expect(await attempt(sql)).toBe("allowed");
   });

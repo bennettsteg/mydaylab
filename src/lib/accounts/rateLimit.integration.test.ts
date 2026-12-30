@@ -215,6 +215,33 @@ describe("a simultaneous burst", () => {
   });
 });
 
+describe("a simultaneous burst across separate database connection pools", () => {
+  function newPool() {
+    return new PrismaClient({
+      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 4 }),
+    });
+  }
+
+  it("gets no more than 5 attempts out of one IP, as with several app processes", async () => {
+    const pools = [newPool(), newPool(), newPool()];
+    try {
+      const frozen = new Date();
+      const limiters = pools.map((pool) => createLoginLimiter(() => frozen, pool));
+      const ip = newIp();
+
+      const answers = await Promise.all(
+        Array.from({ length: 30 }, (_, i) =>
+          limiters[i % limiters.length].admitAndRecordFailure(ip, newUsername()),
+        ),
+      );
+
+      expect(answers.filter(Boolean)).toHaveLength(5);
+    } finally {
+      await Promise.all(pools.map((pool) => pool.$disconnect()));
+    }
+  });
+});
+
 describe("pruning", () => {
   const countFor = (ip: string) => prisma.loginFailure.count({ where: { ip } });
 

@@ -1,7 +1,20 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 
 import { describe, expect, it } from "vitest";
+
+const PINNED_OFFLINE_PAGE = {
+  cacheName: "mydaylab-offline-v3",
+  sha256: "e2ad7d14c2243c6dfecec48fa76a1e81e029999ec4bbff508b94d322983466ac",
+};
+
+const offlinePageHash = () => {
+  const page = readFileSync(path.resolve(__dirname, "../../../public/offline.html"), "utf8");
+  const withoutCarriageReturns = page.replaceAll(String.fromCharCode(13), "");
+  return createHash("sha256").update(withoutCarriageReturns).digest("hex");
+};
 
 const require = createRequire(import.meta.url);
 const sw = require(path.resolve(__dirname, "../../../public/sw.js")) as {
@@ -66,8 +79,15 @@ describe("cache housekeeping", () => {
     ]);
   });
 
-  it("uses a new cache name, so the changed offline page replaces the old one", () => {
-    expect(sw.OFFLINE_CACHE).toBe("mydaylab-offline-v3");
+  it("uses a new cache name whenever the offline page changes, so installed copies replace the old page", () => {
+    const current = { cacheName: sw.OFFLINE_CACHE, sha256: offlinePageHash() };
+
+    expect(
+      current,
+      "public/offline.html or OFFLINE_CACHE in public/sw.js changed. If the page changed, bump " +
+        "OFFLINE_CACHE (mydaylab-offline-vN) so installed devices drop the old page. Then set " +
+        "PINNED_OFFLINE_PAGE in this test to the cacheName and sha256 above.",
+    ).toEqual(PINNED_OFFLINE_PAGE);
   });
 
   it("points at a self-contained static offline page", () => {

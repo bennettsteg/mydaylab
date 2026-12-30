@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { isId } from "@/lib/ids";
 import { buildTestPayload } from "@/lib/push/payload";
-import { sendPushToUser } from "@/lib/push/send";
+import { sendPushToDevice } from "@/lib/push/send";
 import {
   registerSubscription,
   removeSubscription,
@@ -35,8 +34,7 @@ export async function disableDevicePush(endpoint: string): Promise<void> {
 
 export async function sendTestPush(endpoint: string): Promise<{ ok: boolean; text: string }> {
   const userId = await requireUserId();
-  if (!isId(endpoint)) return describeTestPushResult({ sent: 0, removed: 0, failed: 0 });
-  const result = await sendPushToUser(userId, buildTestPayload(), { endpoint });
+  const result = await sendPushToDevice(userId, endpoint, buildTestPayload());
   if (result.removed > 0) revalidateSettings();
   return describeTestPushResult(result);
 }

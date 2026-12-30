@@ -2,8 +2,6 @@ import { createHash } from "node:crypto";
 
 import { prisma } from "@/lib/db";
 
-import { processSemaphore } from "./semaphore";
-
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
@@ -16,6 +14,9 @@ const USERNAME_WINDOW = 60 * MINUTE;
 const USERNAME_FAILURE_LIMIT = 20;
 const USERNAME_DENY = 15 * MINUTE;
 const USERNAME_LOOKBACK = USERNAME_WINDOW + USERNAME_DENY;
+
+const ADMISSION_LOCK_KEY = 7_105_201;
+const ADMISSION_QUEUE_LIMIT = 10 * SECOND;
 
 const MAX_IP_LENGTH = 64;
 const IP_WHEN_HEADER_MISSING = "unknown";
@@ -74,8 +75,6 @@ function usernameBlockedUntil(failures: number[]): number {
 
 const hashOf = (username: string) => createHash("sha256").update(username).digest("hex");
 
-const oneAtATime = processSemaphore("login-admission", 1);
-
 export async function pruneLoginFailures(now: Date = new Date()): Promise<number> {
   const horizon = new Date(now.getTime() - USERNAME_LOOKBACK);
   const { count } = await prisma.loginFailure.deleteMany({
@@ -84,11 +83,14 @@ export async function pruneLoginFailures(now: Date = new Date()): Promise<number
   return count;
 }
 
+type LoginFailureStore = Pick<typeof prisma, "loginFailure">;
+
 export function createLoginLimiter(
   now: () => Date = () => new Date(),
-  db: Pick<typeof prisma, "loginFailure"> = prisma,
+  client: Pick<typeof prisma, "$transaction" | "loginFailure"> = prisma,
 ): LoginLimiter {
   async function failures(
+    db: LoginFailureStore,
     where: { ip: string } | { usernameHash: string },
     reach: number,
     time: number,
@@ -101,11 +103,11 @@ export function createLoginLimiter(
     return rows.map((row) => ({ at: row.failedAt.getTime(), runPosition: row.runPosition }));
   }
 
-  async function admitAndRecordFailure(ip: string, username: string) {
+  async function admitAndRecordFailure(db: LoginFailureStore, ip: string, username: string) {
     const time = now().getTime();
     const usernameHash = hashOf(username);
-    const byIp = await failures({ ip }, IP_WINDOW, time);
-    const byUsername = await failures({ usernameHash }, USERNAME_LOOKBACK, time);
+    const byIp = await failures(db, { ip }, IP_WINDOW, time);
+    const byUsername = await failures(db, { usernameHash }, USERNAME_LOOKBACK, time);
     const latest = byIp.at(0);
     const usernameFailures = byUsername.map((failure) => failure.at);
     if (time < ipBlockedUntil(latest) || time < usernameBlockedUntil(usernameFailures)) {
@@ -124,9 +126,16 @@ export function createLoginLimiter(
   }
 
   return {
-    admitAndRecordFailure: (ip, username) => oneAtATime(() => admitAndRecordFailure(ip, username)),
+    admitAndRecordFailure: (ip, username) =>
+      client.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ADMISSION_LOCK_KEY})`;
+          return admitAndRecordFailure(tx, ip, username);
+        },
+        { maxWait: ADMISSION_QUEUE_LIMIT, timeout: ADMISSION_QUEUE_LIMIT },
+      ),
     async forgiveFailures(ip, username) {
-      await db.loginFailure.deleteMany({ where: { ip, usernameHash: hashOf(username) } });
+      await client.loginFailure.deleteMany({ where: { ip, usernameHash: hashOf(username) } });
     },
   };
 }
