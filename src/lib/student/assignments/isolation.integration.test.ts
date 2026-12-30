@@ -218,8 +218,10 @@ describe("Reminders", () => {
     await runReminderTick({
       deps: {
         now: () => now,
-        sender: async ({ endpoint }, body) => {
-          if (endpoint.includes(RUN)) bodies[endpoint.split("/").pop()!] = JSON.parse(body).body;
+        push: {
+          sender: async ({ endpoint }, body) => {
+            if (endpoint.includes(RUN)) bodies[endpoint.split("/").pop()!] = JSON.parse(body).body;
+          },
         },
       },
     });

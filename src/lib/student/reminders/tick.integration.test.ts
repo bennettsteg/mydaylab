@@ -35,7 +35,7 @@ function fakeSender(failWith: Record<string, number> = {}) {
 
 async function tick(now: Date, failWith: Record<string, number> = {}) {
   const push = fakeSender(failWith);
-  const result = await runReminderTick({ deps: { now: () => now, sender: push.sender } });
+  const result = await runReminderTick({ deps: { now: () => now, push: { sender: push.sender } } });
   return { result, calls: push.calls.filter((c) => c.endpoint.includes(RUN)) };
 }
 
@@ -240,7 +240,7 @@ describe("runReminderTick", () => {
 
   it("does not record the day when pushes cannot be sent at all (not configured)", async () => {
     const result = await runReminderTick({
-      deps: { now: () => EIGHT_AM, env: {} },
+      deps: { now: () => EIGHT_AM, push: { env: {} } },
     });
 
     expect(result.failures).toBeGreaterThanOrEqual(1);
@@ -254,6 +254,92 @@ describe("runReminderTick", () => {
 
     expect(calls).toHaveLength(2);
     expect(await prisma.reminderState.findUnique({ where: { userId: OTHER } })).toBeNull();
+  });
+
+  describe("two workers ticking at once", () => {
+    const slowSender = (calls: string[], failWith: Record<string, number> = {}): PushTransport =>
+      async (subscription) => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const status = failWith[subscription.endpoint];
+        if (status) throw Object.assign(new Error("push service said no"), { statusCode: status });
+        calls.push(subscription.endpoint);
+      };
+
+    const bothTick = (now: Date, sender: PushTransport) =>
+      Promise.all([
+        runReminderTick({ deps: { now: () => now, push: { sender } } }),
+        runReminderTick({ deps: { now: () => now, push: { sender } } }),
+      ]);
+
+    async function failedAt() {
+      const state = await prisma.reminderState.findUnique({ where: { userId: USER } });
+      return state?.morningFailedAt ?? null;
+    }
+
+    it("sends each device the Morning Reminder once, not once per worker", async () => {
+      const calls: string[] = [];
+
+      await bothTick(EIGHT_AM, slowSender(calls));
+
+      expect(calls.filter((e) => e.includes(RUN)).sort()).toEqual([ENDPOINT_A, ENDPOINT_B]);
+      expect(await lastMorningSent()).toBe("2026-10-26");
+    });
+
+    it("sends the Morning and Last-chance Reminders of one day once each", async () => {
+      await prisma.user.update({ where: { id: USER }, data: { lastChanceReminderTime: "08:00" } });
+      const calls: string[] = [];
+
+      await bothTick(EIGHT_AM, slowSender(calls));
+
+      expect(calls.filter((e) => e.includes(RUN))).toHaveLength(4);
+      expect(await lastMorningSent()).toBe("2026-10-26");
+      expect(await lastChanceSent()).toBe("2026-10-26");
+    });
+
+    it("attempts a transiently failing send once, records the failure, and retries 15 minutes later", async () => {
+      const outage = { [ENDPOINT_A]: 500, [ENDPOINT_B]: 503 };
+      const attempts: string[] = [];
+      const failingSender: PushTransport = async (subscription) => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        attempts.push(subscription.endpoint);
+        throw Object.assign(new Error("down"), { statusCode: outage[subscription.endpoint as keyof typeof outage] });
+      };
+
+      await bothTick(EIGHT_AM, failingSender);
+
+      expect(attempts.filter((e) => e.includes(RUN))).toHaveLength(2);
+      expect(await lastMorningSent()).toBeNull();
+      expect(await failedAt()).not.toBeNull();
+
+      const retry = await tick(new Date(EIGHT_AM.getTime() + 15 * 60_000));
+      expect(retry.calls).toHaveLength(2);
+      expect(await lastMorningSent()).toBe("2026-10-26");
+    });
+
+    it("leaves nothing recorded when no device is registered, so a device added later still gets it", async () => {
+      await prisma.pushSubscription.deleteMany({ where: { userId: USER } });
+      const calls: string[] = [];
+
+      await bothTick(EIGHT_AM, slowSender(calls));
+
+      expect(calls.filter((e) => e.includes(RUN))).toHaveLength(0);
+      expect(await lastMorningSent()).toBeNull();
+      expect(await failedAt()).toBeNull();
+
+      await addDevice(ENDPOINT_A);
+      expect((await tick(NOON)).calls.map((c) => c.endpoint)).toEqual([ENDPOINT_A]);
+    });
+
+    it("leaves nothing recorded when pushes cannot be sent at all, so fixing the keys sends it the same day", async () => {
+      await Promise.all([
+        runReminderTick({ deps: { now: () => EIGHT_AM, push: { env: {} } } }),
+        runReminderTick({ deps: { now: () => EIGHT_AM, push: { env: {} } } }),
+      ]);
+
+      expect(await lastMorningSent()).toBeNull();
+      expect(await failedAt()).toBeNull();
+      expect((await tick(NOON)).calls).toHaveLength(2);
+    });
   });
 
   describe("the Last-chance Reminder", () => {

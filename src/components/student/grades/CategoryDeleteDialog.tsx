@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useLoadedFor } from "@/components/student/useKeyedState";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,26 +23,18 @@ interface CategoryDeleteDialogProps {
   refreshGrades: () => void;
 }
 
+async function loadEntryCount(categoryId: string): Promise<number> {
+  const impact = await getGradeCategoryDeleteImpact(categoryId);
+  return impact?.entries ?? 0;
+}
+
 export function CategoryDeleteDialog({
   category,
   onClose,
   refreshGrades,
 }: CategoryDeleteDialogProps) {
-  const [loaded, setLoaded] = useState<{ categoryId: string; entries: number | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const categoryId = category?.id ?? null;
-  const entries = loaded && loaded.categoryId === categoryId ? loaded.entries : null;
-
-  useEffect(() => {
-    if (!categoryId) return;
-    let cancelled = false;
-    getGradeCategoryDeleteImpact(categoryId).then((impact) => {
-      if (!cancelled) setLoaded({ categoryId, entries: impact?.entries ?? 0 });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [categoryId]);
+  const entries = useLoadedFor(category?.id ?? null, loadEntryCount);
 
   async function handleConfirm() {
     if (!category) return;

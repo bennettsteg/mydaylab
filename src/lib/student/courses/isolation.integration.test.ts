@@ -48,9 +48,7 @@ const actAs = (userId: string) => {
 
 const courseInput = (name = "Rewritten"): CourseInput => ({
   name,
-  daysOfWeek: ["MONDAY"],
-  startTime: "09:00",
-  endTime: "10:00",
+  schedule: { days: ["MONDAY"], start: "09:00", end: "10:00" },
 });
 
 const categoryInput = { name: "Rewritten", weight: 10 };

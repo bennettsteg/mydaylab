@@ -101,9 +101,9 @@ export function CourseFormDialog({ open, onOpenChange, course, onSaved }: Course
         code: values.code.trim() || null,
         instructor: values.instructor.trim() || null,
         location: values.location.trim() || null,
-        daysOfWeek: values.daysOfWeek,
-        startTime: scheduled ? values.startTime : "",
-        endTime: scheduled ? values.endTime : "",
+        schedule: scheduled
+          ? { days: values.daysOfWeek, start: values.startTime, end: values.endTime }
+          : null,
       };
       const result = course ? await updateCourse(course.id, input) : await createCourse(input);
       if (!result.ok) {

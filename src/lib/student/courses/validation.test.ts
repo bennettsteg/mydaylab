@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { meetingSummary, parseCourseInput, type CourseInput } from "./validation";
+import type { Weekday } from "./weekday";
+import { meetingSummary, parseCourseInput, type CourseInput, type CourseSchedule } from "./validation";
 
 const base: CourseInput = {
   name: "Web Applications",
-  daysOfWeek: ["TUESDAY", "THURSDAY"],
-  startTime: "09:30",
-  endTime: "10:45",
+  schedule: { days: ["TUESDAY", "THURSDAY"], start: "09:30", end: "10:45" },
 };
+
+const withSchedule = (schedule: Partial<CourseSchedule>): CourseInput => ({
+  ...base,
+  schedule: { ...base.schedule!, ...schedule },
+});
 
 function ok(input: CourseInput) {
   const parsed = parseCourseInput(input);
@@ -30,9 +34,7 @@ describe("parseCourseInput", () => {
       code: "CS 201",
       instructor: "Dr. X",
       location: null,
-      daysOfWeek: ["TUESDAY", "THURSDAY"],
-      startTime: "09:30",
-      endTime: "10:45",
+      schedule: { days: ["TUESDAY", "THURSDAY"], start: "09:30", end: "10:45" },
     });
   });
 
@@ -40,28 +42,27 @@ describe("parseCourseInput", () => {
     expect(error({ ...base, name: "   " })).toMatch(/name/i);
   });
 
-  it("allows an unscheduled Course: no days and no times", () => {
-    const value = ok({ ...base, daysOfWeek: [], startTime: "", endTime: "" });
-    expect(value).toMatchObject({ daysOfWeek: [], startTime: "", endTime: "" });
+  it("allows an unscheduled Course: no schedule at all", () => {
+    expect(ok({ ...base, schedule: null }).schedule).toBeNull();
   });
 
-  it("stores an unscheduled Course with empty times even if times were sent", () => {
-    expect(ok({ ...base, daysOfWeek: [] })).toMatchObject({ startTime: "", endTime: "" });
+  it("treats a schedule with no days as unscheduled even if times were sent", () => {
+    expect(ok(withSchedule({ days: [] })).schedule).toBeNull();
   });
 
   it("requires valid times when days are chosen", () => {
-    expect(error({ ...base, startTime: "", endTime: "" })).toMatch(/time/i);
-    expect(error({ ...base, startTime: "9:30" })).toMatch(/time/i);
-    expect(error({ ...base, endTime: "24:00" })).toMatch(/time/i);
+    expect(error(withSchedule({ start: "", end: "" }))).toMatch(/time/i);
+    expect(error(withSchedule({ start: "9:30" }))).toMatch(/time/i);
+    expect(error(withSchedule({ end: "24:00" }))).toMatch(/time/i);
   });
 
   it("requires the end time to be after the start time when days are chosen", () => {
-    expect(error({ ...base, startTime: "10:45", endTime: "10:45" })).toMatch(/after/i);
-    expect(error({ ...base, startTime: "11:00", endTime: "10:00" })).toMatch(/after/i);
+    expect(error(withSchedule({ start: "10:45", end: "10:45" }))).toMatch(/after/i);
+    expect(error(withSchedule({ start: "11:00", end: "10:00" }))).toMatch(/after/i);
   });
 
   it("only accepts Monday to Friday", () => {
-    const invalid = (days: unknown[]) => ({ ...base, daysOfWeek: days as CourseInput["daysOfWeek"] });
+    const invalid = (days: unknown[]) => withSchedule({ days: days as Weekday[] });
     expect(error(invalid(["SATURDAY"]))).toMatch(/day/i);
     expect(error(invalid(["SUNDAY"]))).toMatch(/day/i);
     expect(error(invalid(["Monday"]))).toMatch(/day/i);
@@ -71,7 +72,7 @@ describe("parseCourseInput", () => {
 
   it("sorts days from Monday and drops duplicates", () => {
     expect(
-      ok({ ...base, daysOfWeek: ["THURSDAY", "TUESDAY", "THURSDAY", "MONDAY"] }).daysOfWeek,
+      ok(withSchedule({ days: ["THURSDAY", "TUESDAY", "THURSDAY", "MONDAY"] })).schedule?.days,
     ).toEqual(["MONDAY", "TUESDAY", "THURSDAY"]);
   });
 });

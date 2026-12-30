@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useKeyedState, useLoadedFor } from "@/components/student/useKeyedState";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,25 +40,10 @@ function dropSentence(impact: CourseDropImpact): string {
 }
 
 export function CourseDropDialog({ course, onClose, refreshCourses }: CourseDropDialogProps) {
-  const [loaded, setLoaded] = useState<{ courseId: string; impact: CourseDropImpact | null } | null>(
-    null,
-  );
   const [submitting, setSubmitting] = useState(false);
-  const [failed, setFailed] = useState<{ courseId: string; error: string } | null>(null);
   const courseId = course?.id ?? null;
-  const impact = loaded && loaded.courseId === courseId ? loaded.impact : null;
-  const error = failed && failed.courseId === courseId ? failed.error : null;
-
-  useEffect(() => {
-    if (!courseId) return;
-    let cancelled = false;
-    getCourseDropImpact(courseId).then((result) => {
-      if (!cancelled) setLoaded({ courseId, impact: result });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [courseId]);
+  const impact = useLoadedFor(courseId, getCourseDropImpact);
+  const [error, setError] = useKeyedState<string>(courseId);
 
   async function handleConfirm() {
     if (!course) return;
@@ -66,7 +52,7 @@ export function CourseDropDialog({ course, onClose, refreshCourses }: CourseDrop
       const result = await deleteCourse(course.id);
       refreshCourses();
       if (!result.ok) {
-        setFailed({ courseId: course.id, error: result.error });
+        setError(course.id, result.error);
         return;
       }
       onClose();
