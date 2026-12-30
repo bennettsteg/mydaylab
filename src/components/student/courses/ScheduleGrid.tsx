@@ -22,8 +22,8 @@ const HOURS = Array.from(
   { length: SCHEDULE_END_HOUR - SCHEDULE_START_HOUR + 1 },
   (_, i) => SCHEDULE_START_HOUR + i,
 );
-const ROW_HEIGHT = 56;
-const GRID_HEIGHT = (SCHEDULE_END_HOUR - SCHEDULE_START_HOUR) * ROW_HEIGHT;
+const HOUR_ROW_HEIGHT_PX = 56;
+const GRID_HEIGHT = (SCHEDULE_END_HOUR - SCHEDULE_START_HOUR) * HOUR_ROW_HEIGHT_PX;
 const COLUMNS = "56px repeat(5, minmax(0, 1fr))";
 
 function courseTitle(course: CourseScheduleDTO): string {
@@ -91,7 +91,7 @@ export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
                 <div
                   key={hour}
                   className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground"
-                  style={{ top: (hour - SCHEDULE_START_HOUR) * ROW_HEIGHT + 8 }}
+                  style={{ top: (hour - SCHEDULE_START_HOUR) * HOUR_ROW_HEIGHT_PX + 8 }}
                 >
                   {formatHourLabel(hour)}
                 </div>
@@ -110,12 +110,12 @@ export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
                     <div
                       key={hour}
                       className="absolute inset-x-0 border-t border-border/60"
-                      style={{ top: (hour - SCHEDULE_START_HOUR) * ROW_HEIGHT + 8 }}
+                      style={{ top: (hour - SCHEDULE_START_HOUR) * HOUR_ROW_HEIGHT_PX + 8 }}
                     />
                   ))}
-                  {layoutDay(dayCourses, ROW_HEIGHT).map((block) => {
+                  {layoutDay(dayCourses, HOUR_ROW_HEIGHT_PX).map((block) => {
                     const course = byId.get(block.id)!;
-                    const width = 100 / block.columns;
+                    const width = 100 / block.overlapColumnCount;
                     return (
                       <div
                         key={block.id}
@@ -123,7 +123,7 @@ export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
                         style={{
                           top: block.top + 8,
                           height: block.height,
-                          left: `calc(${block.column * width}% + 2px)`,
+                          left: `calc(${block.overlapColumn * width}% + 2px)`,
                           width: `calc(${width}% - 4px)`,
                           backgroundColor: course.color ?? "var(--primary)",
                         }}

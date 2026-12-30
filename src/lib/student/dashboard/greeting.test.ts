@@ -15,7 +15,7 @@ describe("greeting", () => {
   });
 
   it("uses the hour in the student's timezone", () => {
-    expect(greeting(new Date("2026-10-26T15:00:00Z"), NY, "Sam")).toBe("Good morning, Sam");
+    expect(greeting(new Date("2026-10-26T11:00:00-04:00"), NY, "Sam")).toBe("Good morning, Sam");
   });
 
   it("treats midnight as morning", () => {
@@ -36,7 +36,7 @@ describe("formatHeaderDate", () => {
   });
 
   it("uses the local date, not the UTC one", () => {
-    expect(formatHeaderDate(new Date("2026-10-27T02:00:00Z"), NY, "Fall semester")).toBe(
+    expect(formatHeaderDate(new Date("2026-10-26T22:00:00-04:00"), NY, "Fall semester")).toBe(
       "Monday, October 26 · Fall semester",
     );
   });

@@ -17,7 +17,7 @@ import { deleteCourse, getCourseDropImpact } from "@/server-actions/student/cour
 interface CourseDropDialogProps {
   course: { id: string; name: string } | null;
   onClose: () => void;
-  onDropped: () => void;
+  refreshCourses: () => void;
 }
 
 function plural(count: number, noun: string): string {
@@ -38,7 +38,7 @@ function dropSentence(impact: CourseDropImpact): string {
   return `This permanently deletes ${list}. This cannot be undone.`;
 }
 
-export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialogProps) {
+export function CourseDropDialog({ course, onClose, refreshCourses }: CourseDropDialogProps) {
   const [loaded, setLoaded] = useState<{ courseId: string; impact: CourseDropImpact | null } | null>(
     null,
   );
@@ -64,7 +64,7 @@ export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialo
     setSubmitting(true);
     try {
       const result = await deleteCourse(course.id);
-      onDropped();
+      refreshCourses();
       if (!result.ok) {
         setFailed({ courseId: course.id, error: result.error });
         return;

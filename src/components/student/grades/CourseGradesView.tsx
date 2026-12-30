@@ -7,7 +7,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { categoryScore, currentGrade, weightTotal } from "@/lib/student/grades/currentGrade";
-import { formatNumber, formatPercent } from "@/lib/student/grades/format";
+import { formatUpToTwoDecimals, formatPercent } from "@/lib/student/grades/format";
 import { deleteGradeEntry } from "@/server-actions/student/grade-actions";
 
 import { CategoryDeleteDialog } from "./CategoryDeleteDialog";
@@ -38,6 +38,8 @@ export interface CourseGradesDTO {
   categories: GradeCategoryDTO[];
 }
 
+const FLOAT_ROUNDING_TOLERANCE = 1e-9;
+
 function formatEntryDate(date: string): string {
   return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -59,7 +61,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
   const { categories } = course;
   const grade = currentGrade(categories);
   const total = weightTotal(categories);
-  const weightsOff = categories.length > 0 && Math.abs(total - 100) > 1e-9;
+  const weightsOff = categories.length > 0 && Math.abs(total - 100) > FLOAT_ROUNDING_TOLERANCE;
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const entries = categories.flatMap((c) => c.entries);
   const refresh = () => router.refresh();
@@ -130,7 +132,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
           <div>
             <h2 className="text-lg">Grade scheme</h2>
             <p className="text-sm text-muted-foreground">
-              Total weight {formatNumber(total)}%
+              Total weight {formatUpToTwoDecimals(total)}%
             </p>
           </div>
           <Button type="button" onClick={openAddCategory}>
@@ -144,7 +146,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
             role="status"
             className="rounded-lg bg-due-soon px-3 py-2 text-sm text-due-soon-foreground"
           >
-            Weights total {formatNumber(total)}%, not 100%. You can still save; Current Grade
+            Weights total {formatUpToTwoDecimals(total)}%, not 100%. You can still save; Current Grade
             rescales the weights of the categories that have entries.
           </p>
         )}
@@ -167,7 +169,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
                       {score === null ? "" : ` · ${formatPercent(score, 1)}`}
                     </p>
                   </div>
-                  <span className="text-sm font-semibold">{formatNumber(category.weight)}%</span>
+                  <span className="text-sm font-semibold">{formatUpToTwoDecimals(category.weight)}%</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -238,7 +240,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
                         {categoryName.get(entry.categoryId)}
                       </td>
                       <td className="py-2 pr-3">
-                        {formatNumber(entry.pointsEarned)} / {formatNumber(entry.pointsPossible)}
+                        {formatUpToTwoDecimals(entry.pointsEarned)} / {formatUpToTwoDecimals(entry.pointsPossible)}
                         <span className="ml-2 text-muted-foreground">
                           {formatPercent((entry.pointsEarned / entry.pointsPossible) * 100, 1)}
                         </span>
@@ -287,7 +289,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
       <CategoryDeleteDialog
         category={deletingCategory}
         onClose={() => setDeletingCategory(null)}
-        onDeleted={refresh}
+        refreshGrades={refresh}
       />
       <EntryFormDialog
         open={entryFormOpen}

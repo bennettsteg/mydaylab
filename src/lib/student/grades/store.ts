@@ -111,7 +111,7 @@ export async function deleteCategory(userId: string, categoryId: string): Promis
   return count > 0;
 }
 
-async function categoryInCourse(userId: string, courseId: string, categoryId: string) {
+async function categoryInUsersCourse(userId: string, courseId: string, categoryId: string) {
   const category = await prisma.gradeCategory.findFirst({
     where: { id: categoryId, courseId, course: { userId } },
     select: { id: true },
@@ -124,7 +124,7 @@ export async function addEntry(
   courseId: string,
   input: ParsedEntry,
 ): Promise<boolean> {
-  if (!(await categoryInCourse(userId, courseId, input.categoryId))) return false;
+  if (!(await categoryInUsersCourse(userId, courseId, input.categoryId))) return false;
   await prisma.gradeEntry.create({ data: { courseId, ...input } });
   return true;
 }
@@ -139,7 +139,7 @@ export async function updateEntry(
     select: { courseId: true },
   });
   if (!existing) return false;
-  if (!(await categoryInCourse(userId, existing.courseId, input.categoryId))) return false;
+  if (!(await categoryInUsersCourse(userId, existing.courseId, input.categoryId))) return false;
   const { count } = await prisma.gradeEntry.updateMany({
     where: { id: entryId, course: { userId } },
     data: input,

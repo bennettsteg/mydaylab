@@ -27,7 +27,7 @@ describe("categoryScore", () => {
         { pointsEarned: 7.5, pointsPossible: 10 },
         { pointsEarned: 2.25, pointsPossible: 5 },
       ]),
-    ).toBeCloseTo(65, 10);
+    ).toBeCloseTo(((7.5 + 2.25) / (10 + 5)) * 100, 10);
   });
 });
 
@@ -39,7 +39,7 @@ describe("currentGrade", () => {
       category(20, [[10, 10]]),
       category(10, [[0, 5]]),
     ]);
-    expect(grade).toBeCloseTo(79, 10);
+    expect(grade).toBeCloseTo((40 * 80 + 30 * 90 + 20 * 100 + 10 * 0) / 100, 10);
   });
 
   it("is null when there are no Categories", () => {
@@ -56,16 +56,25 @@ describe("currentGrade", () => {
       category(30, [[80, 100]]),
       category(10, [[100, 100]]),
     ]);
-    expect(grade).toBeCloseTo(85, 10);
+    expect(grade).toBeCloseTo((30 * 80 + 10 * 100) / (30 + 10), 10);
   });
 
   it("is that Category's score when it is the only one with entries, whatever its weight", () => {
-    expect(currentGrade([category(25, [[18, 20]]), category(75, [])])).toBeCloseTo(90, 10);
+    expect(currentGrade([category(25, [[18, 20]]), category(75, [])])).toBeCloseTo(
+      (18 / 20) * 100,
+      10,
+    );
   });
 
   it("rescales weights that do not total 100", () => {
-    expect(currentGrade([category(30, [[10, 10]]), category(30, [[5, 10]])])).toBeCloseTo(75, 10);
-    expect(currentGrade([category(100, [[10, 10]]), category(50, [[4, 10]])])).toBeCloseTo(80, 10);
+    expect(currentGrade([category(30, [[10, 10]]), category(30, [[5, 10]])])).toBeCloseTo(
+      (30 * 100 + 30 * 50) / (30 + 30),
+      10,
+    );
+    expect(currentGrade([category(100, [[10, 10]]), category(50, [[4, 10]])])).toBeCloseTo(
+      (100 * 100 + 50 * 40) / (100 + 50),
+      10,
+    );
   });
 
   it("handles fractional points and fractional weights", () => {
@@ -76,7 +85,9 @@ describe("currentGrade", () => {
       ]),
       category(66.7, [[19.5, 20]]),
     ]);
-    expect(grade).toBeCloseTo(86.6775, 10);
+    const quizzes = ((7.5 + 2.25) / (10 + 5)) * 100;
+    const finalExam = (19.5 / 20) * 100;
+    expect(grade).toBeCloseTo((33.3 * quizzes + 66.7 * finalExam) / (33.3 + 66.7), 10);
   });
 
   it("can exceed 100 with extra credit", () => {

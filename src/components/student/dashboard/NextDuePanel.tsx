@@ -16,6 +16,15 @@ export interface NextDueItem {
   status: AssignmentStatus;
 }
 
+function DueMeta({ item }: { item: NextDueItem }) {
+  return (
+    <>
+      <span className="text-sm text-muted-foreground">{item.dueLabel}</span>
+      <StatusBadge status={item.status} />
+    </>
+  );
+}
+
 export function NextDuePanel({ items }: { items: NextDueItem[] }) {
   const [completing, setCompleting] = useState<NextDueItem | null>(null);
 
@@ -41,13 +50,11 @@ export function NextDuePanel({ items }: { items: NextDueItem[] }) {
                 <p className="truncate font-bold">{item.title}</p>
                 <p className="truncate text-sm text-muted-foreground">{item.courseName}</p>
                 <div className="mt-1 flex items-center gap-2 md:hidden">
-                  <span className="text-sm text-muted-foreground">{item.dueLabel}</span>
-                  <StatusBadge status={item.status} />
+                  <DueMeta item={item} />
                 </div>
               </div>
               <div className="hidden shrink-0 items-center gap-3 md:flex">
-                <span className="text-sm text-muted-foreground">{item.dueLabel}</span>
-                <StatusBadge status={item.status} />
+                <DueMeta item={item} />
               </div>
               <Button
                 type="button"

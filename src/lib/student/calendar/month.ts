@@ -6,7 +6,7 @@ export interface YearMonth {
 }
 
 export interface DayCell {
-  key: string;
+  date: string;
   day: number;
 }
 
@@ -18,7 +18,7 @@ export function monthGrid({ year, month }: YearMonth): (DayCell | null)[][] {
 
   const cells: (DayCell | null)[] = Array.from({ length: leading }, () => null);
   for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ key: `${year}-${pad(month)}-${pad(day)}`, day });
+    cells.push({ date: `${year}-${pad(month)}-${pad(day)}`, day });
   }
   while (cells.length % 7 !== 0) cells.push(null);
 

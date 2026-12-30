@@ -1,4 +1,21 @@
+import { localDate } from "@/lib/time";
+
 export const DEFAULT_DUE_TIME = "23:59";
+
+export function newAssignmentValues(
+  courses: { id: string }[],
+  preselectedCourseId: string | null,
+  now: Date,
+  timeZone: string,
+) {
+  return {
+    title: "",
+    courseId: preselectedCourseId ?? (courses.length === 1 ? courses[0].id : ""),
+    day: localDate(now, timeZone),
+    time: DEFAULT_DUE_TIME,
+    notes: "",
+  };
+}
 
 export function visibleAssignments<T extends { title: string; courseId: string; dueAt: string | Date }>(
   assignments: T[],

@@ -30,14 +30,14 @@ export function searchDashboard(
   if (!needle) return [];
 
   const courseById = new Map(courses.map((c) => [c.id, c]));
-  const candidates: { result: SearchResult; startsWith: boolean }[] = [];
+  const coursesThenAssignments: { result: SearchResult; isPrefixMatch: boolean }[] = [];
 
   for (const course of courses) {
     const name = course.name.toLowerCase();
     const code = course.code?.toLowerCase() ?? "";
     if (!name.includes(needle) && !code.includes(needle)) continue;
-    candidates.push({
-      startsWith: name.startsWith(needle) || code.startsWith(needle),
+    coursesThenAssignments.push({
+      isPrefixMatch: name.startsWith(needle) || code.startsWith(needle),
       result: {
         kind: "course",
         id: course.id,
@@ -52,8 +52,8 @@ export function searchDashboard(
     const title = assignment.title.toLowerCase();
     if (!title.includes(needle)) continue;
     const courseName = courseById.get(assignment.courseId)?.name;
-    candidates.push({
-      startsWith: title.startsWith(needle),
+    coursesThenAssignments.push({
+      isPrefixMatch: title.startsWith(needle),
       result: {
         kind: "assignment",
         id: assignment.id,
@@ -64,8 +64,7 @@ export function searchDashboard(
     });
   }
 
-  return candidates
-    .sort((a, b) => Number(b.startsWith) - Number(a.startsWith))
-    .slice(0, limit)
-    .map((c) => c.result);
+  const prefixMatches = coursesThenAssignments.filter((c) => c.isPrefixMatch);
+  const containsMatches = coursesThenAssignments.filter((c) => !c.isPrefixMatch);
+  return [...prefixMatches, ...containsMatches].slice(0, limit).map((c) => c.result);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_DUE_TIME, visibleAssignments } from "./list";
+import { DEFAULT_DUE_TIME, newAssignmentValues, visibleAssignments } from "./list";
 
 const row = (title: string, courseId: string, dueAt: string) => ({ title, courseId, dueAt });
 
@@ -39,5 +39,27 @@ describe("visibleAssignments", () => {
 describe("DEFAULT_DUE_TIME", () => {
   it("is 11:59 PM as an HH:mm value", () => {
     expect(DEFAULT_DUE_TIME).toBe("23:59");
+  });
+});
+
+describe("newAssignmentValues", () => {
+  const lateEveningInChicago = new Date("2026-10-26T23:30:00-05:00");
+
+  it("starts blank, due at the default time on today's local date", () => {
+    expect(newAssignmentValues([], null, lateEveningInChicago, "America/Chicago")).toEqual({
+      title: "",
+      courseId: "",
+      day: "2026-10-26",
+      time: DEFAULT_DUE_TIME,
+      notes: "",
+    });
+  });
+
+  it("chooses the only Course, unless a Course is preselected", () => {
+    const only = [{ id: "web" }];
+    expect(newAssignmentValues(only, null, lateEveningInChicago, "UTC").courseId).toBe("web");
+    expect(newAssignmentValues(only, "net", lateEveningInChicago, "UTC").courseId).toBe("net");
+    const two = [{ id: "web" }, { id: "net" }];
+    expect(newAssignmentValues(two, null, lateEveningInChicago, "UTC").courseId).toBe("");
   });
 });

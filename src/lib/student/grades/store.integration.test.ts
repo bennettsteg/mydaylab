@@ -188,7 +188,7 @@ describe("currentGradesByCourse", () => {
 
     const grades = await currentGradesByCourse(USER_ID);
 
-    expect(grades[graded.id]).toBeCloseTo(86, 10);
+    expect(grades[graded.id]).toBeCloseTo((40 * 80 + 60 * 90) / (40 + 60), 10);
     expect(grades[empty.id]).toBeNull();
     expect(grades).not.toHaveProperty(theirs.id);
   });

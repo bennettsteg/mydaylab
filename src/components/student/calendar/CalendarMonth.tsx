@@ -6,7 +6,14 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { assignmentStatus, type AssignmentStatus } from "@/lib/student/assignments/status";
 import { formatDueTime, localDate } from "@/lib/time";
-import { groupByDueDay, monthGrid, monthOf, shiftMonth, type YearMonth } from "@/lib/student/calendar/month";
+import {
+  groupByDueDay,
+  monthGrid,
+  monthOf,
+  shiftMonth,
+  type DayCell,
+  type YearMonth,
+} from "@/lib/student/calendar/month";
 import { cn } from "@/lib/utils";
 
 export interface CalendarAssignmentDTO {
@@ -15,6 +22,8 @@ export interface CalendarAssignmentDTO {
   dueAt: string;
   courseName: string;
 }
+
+type CalendarItem = Omit<CalendarAssignmentDTO, "dueAt"> & { dueAt: Date };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -64,6 +73,63 @@ function CalendarHeading({
   );
 }
 
+function PhoneMonthAgenda({
+  title,
+  weeks,
+  byDay,
+  mountedAt,
+  timeZone,
+}: {
+  title: string;
+  weeks: (DayCell | null)[][];
+  byDay: Map<string, CalendarItem[]>;
+  mountedAt: Date;
+  timeZone: string;
+}) {
+  const daysWithWork = weeks
+    .flat()
+    .filter((cell): cell is DayCell => cell !== null && byDay.has(cell.date))
+    .map((cell) => ({ cell, items: byDay.get(cell.date)! }));
+
+  return (
+    <section className="flex flex-col gap-2 md:hidden" aria-label={`Due in ${title}`}>
+      {daysWithWork.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing due in {title}.</p>
+      ) : (
+        daysWithWork.map(({ cell, items }) => (
+          <div key={cell.date} className="rounded-xl border border-border bg-card p-3">
+            <h2 className="mb-2 text-sm font-semibold">
+              {new Date(`${cell.date}T12:00:00Z`).toLocaleDateString("en-US", {
+                timeZone: "UTC",
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              })}
+            </h2>
+            <ul className="flex flex-col gap-1.5">
+              {items.map((item) => (
+                <li
+                  key={item.id}
+                  className={cn(
+                    "flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm",
+                    CHIP_STYLE[assignmentStatus(item.dueAt, mountedAt, timeZone)],
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{item.title}</span>
+                    <span className="block truncate text-xs opacity-80">{item.courseName}</span>
+                  </span>
+                  <span className="shrink-0 text-xs">{formatDueTime(item.dueAt, timeZone)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
 export function CalendarMonth({
   assignments,
   timeZone,
@@ -71,9 +137,9 @@ export function CalendarMonth({
   assignments: CalendarAssignmentDTO[];
   timeZone: string;
 }) {
-  const [now] = useState(() => new Date());
-  const todayKey = localDate(now, timeZone);
-  const [shown, setShown] = useState<YearMonth>(() => monthOf(now, timeZone));
+  const [mountedAt] = useState(() => new Date());
+  const today = localDate(mountedAt, timeZone);
+  const [shown, setShown] = useState<YearMonth>(() => monthOf(mountedAt, timeZone));
 
   const byDay = useMemo(
     () =>
@@ -84,13 +150,9 @@ export function CalendarMonth({
     [assignments, timeZone],
   );
   const weeks = monthGrid(shown);
-  const agenda = weeks
-    .flat()
-    .filter((cell) => cell !== null && byDay.has(cell.key))
-    .map((cell) => ({ cell: cell!, items: byDay.get(cell!.key)! }));
 
   const title = monthTitle(shown);
-  const isCurrentMonth = monthTitle(monthOf(now, timeZone)) === title;
+  const isCurrentMonth = monthTitle(monthOf(mountedAt, timeZone)) === title;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -109,7 +171,7 @@ export function CalendarMonth({
             <Button
               variant="secondary"
               disabled={isCurrentMonth}
-              onClick={() => setShown(monthOf(now, timeZone))}
+              onClick={() => setShown(monthOf(mountedAt, timeZone))}
             >
               Today
             </Button>
@@ -150,8 +212,8 @@ export function CalendarMonth({
                   />
                 );
               }
-              const items = byDay.get(cell.key) ?? [];
-              const isToday = cell.key === todayKey;
+              const items = byDay.get(cell.date) ?? [];
+              const isToday = cell.date === today;
               return (
                 <div
                   key={dayIndex}
@@ -173,7 +235,7 @@ export function CalendarMonth({
                         title={`${item.title} · ${item.courseName} · ${formatDueTime(item.dueAt, timeZone)}`}
                         className={cn(
                           "rounded-md px-2 py-1 text-xs leading-tight font-medium",
-                          CHIP_STYLE[assignmentStatus(item.dueAt, now, timeZone)],
+                          CHIP_STYLE[assignmentStatus(item.dueAt, mountedAt, timeZone)],
                         )}
                       >
                         {item.title}
@@ -187,7 +249,7 @@ export function CalendarMonth({
                           key={item.id}
                           className={cn(
                             "size-1.5 rounded-full",
-                            DOT_STYLE[assignmentStatus(item.dueAt, now, timeZone)],
+                            DOT_STYLE[assignmentStatus(item.dueAt, mountedAt, timeZone)],
                           )}
                         />
                       ))}
@@ -209,43 +271,13 @@ export function CalendarMonth({
         ))}
       </ul>
 
-      <section className="flex flex-col gap-2 md:hidden" aria-label={`Due in ${title}`}>
-        {agenda.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing due in {title}.</p>
-        ) : (
-          agenda.map(({ cell, items }) => (
-            <div key={cell.key} className="rounded-xl border border-border bg-card p-3">
-              <h2 className="mb-2 text-sm font-semibold">
-                {new Date(`${cell.key}T12:00:00Z`).toLocaleDateString("en-US", {
-                  timeZone: "UTC",
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                })}
-              </h2>
-              <ul className="flex flex-col gap-1.5">
-                {items.map((item) => (
-                  <li
-                    key={item.id}
-                    className={cn(
-                      "flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm",
-                      CHIP_STYLE[assignmentStatus(item.dueAt, now, timeZone)],
-                    )}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{item.title}</span>
-                      <span className="block truncate text-xs opacity-80">{item.courseName}</span>
-                    </span>
-                    <span className="shrink-0 text-xs">
-                      {formatDueTime(item.dueAt, timeZone)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        )}
-      </section>
+      <PhoneMonthAgenda
+        title={title}
+        weeks={weeks}
+        byDay={byDay}
+        mountedAt={mountedAt}
+        timeZone={timeZone}
+      />
     </div>
   );
 }

@@ -6,7 +6,7 @@ export interface DashboardCourse {
   id: string;
   name: string;
   instructor: string | null;
-  currentGrade: number | null;
+  currentGradePercent: number | null;
 }
 
 export function CoursesGrid({ courses }: { courses: DashboardCourse[] }) {
@@ -37,16 +37,16 @@ export function CoursesGrid({ courses }: { courses: DashboardCourse[] }) {
               <div className="mt-4 flex items-center justify-between text-sm">
                 <span>Current grade</span>
                 <span
-                  className={`font-semibold ${course.currentGrade === null ? "text-muted-foreground" : ""}`}
+                  className={`font-semibold ${course.currentGradePercent === null ? "text-muted-foreground" : ""}`}
                 >
-                  {formatPercent(course.currentGrade)}
+                  {formatPercent(course.currentGradePercent)}
                 </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-                {course.currentGrade !== null && (
+                {course.currentGradePercent !== null && (
                   <div
                     className="h-full rounded-full bg-highlight"
-                    style={{ width: `${Math.min(Math.max(course.currentGrade, 0), 100)}%` }}
+                    style={{ width: `${Math.min(Math.max(course.currentGradePercent, 0), 100)}%` }}
                   />
                 )}
               </div>
