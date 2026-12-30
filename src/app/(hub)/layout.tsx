@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Atom, LayoutGrid, SlidersHorizontal } from "lucide-react";
 
-import { requireUserId } from "@/lib/session";
+import { requireSignedIn } from "@/lib/session";
 
 const navLinkClass =
   "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground";
 
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
-  await requireUserId();
+  await requireSignedIn();
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
