@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
+import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate } from "@/lib/time";
 
@@ -34,7 +35,7 @@ export async function getFitnessDashboard(
 
   const [last, weekCount, exerciseCount, workoutCount] = await Promise.all([
     prisma.fitnessWorkoutLog.findFirst({
-      where: { userId, sets: { some: {} } },
+      where: { userId, ...HAS_TICKED_SETS },
       orderBy: [{ localDate: "desc" }, { createdAt: "desc" }],
       include: {
         exercises: { orderBy: [{ position: "asc" }], include: { exercise: true } },
@@ -44,7 +45,7 @@ export async function getFitnessDashboard(
     prisma.fitnessWorkoutLog.count({
       where: {
         userId,
-        sets: { some: {} },
+        ...HAS_TICKED_SETS,
         localDate: { gte: utcMidnightOf(week.start), lte: utcMidnightOf(week.end) },
       },
     }),

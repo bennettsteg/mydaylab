@@ -2,7 +2,7 @@ import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
 import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
-import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
+import { HAS_TICKED_SETS, NO_TICKED_SETS, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import { isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
 import { localDate, zonedTimeToInstant } from "@/lib/time";
@@ -62,7 +62,7 @@ export interface LogPageData {
 async function deleteStaleEmptyLogs(userId: string, timeZone: string, now: Date): Promise<void> {
   const startOfToday = zonedTimeToInstant(localDate(now, timeZone), "00:00", timeZone);
   await prisma.fitnessWorkoutLog.deleteMany({
-    where: { userId, createdAt: { lt: startOfToday }, sets: { none: {} } },
+    where: { userId, createdAt: { lt: startOfToday }, ...NO_TICKED_SETS },
   });
 }
 
@@ -279,12 +279,12 @@ export async function openLogPage(userId: string, now: Date = new Date()): Promi
   };
   const [inProgress, recent] = await Promise.all([
     prisma.fitnessWorkoutLog.findMany({
-      where: { userId, sets: { none: {} } },
+      where: { userId, ...NO_TICKED_SETS },
       orderBy: { createdAt: "asc" },
       include,
     }),
     prisma.fitnessWorkoutLog.findMany({
-      where: { userId, sets: { some: {} } },
+      where: { userId, ...HAS_TICKED_SETS },
       orderBy: [{ localDate: "desc" }, { createdAt: "desc" }],
       take: RECENT_LOG_LIMIT,
       include,
