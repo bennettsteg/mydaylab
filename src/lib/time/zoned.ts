@@ -26,6 +26,21 @@ function offsetAt(instant: number, timeZone: string): number {
   return wallAsUtc - Math.floor(instant / 1000) * 1000;
 }
 
+function candidateInstants(wallAsUtc: number, timeZone: string): number[] {
+  const offsetsWithinADay = new Set([
+    offsetAt(wallAsUtc - DAY_MS, timeZone),
+    offsetAt(wallAsUtc + DAY_MS, timeZone),
+  ]);
+  return [...offsetsWithinADay]
+    .map((offset) => wallAsUtc - offset)
+    .filter((candidate) => offsetAt(candidate, timeZone) === wallAsUtc - candidate)
+    .sort((a, b) => a - b);
+}
+
+function resolveSpringForwardGap(wallAsUtc: number, timeZone: string): number {
+  return wallAsUtc - offsetAt(wallAsUtc - DAY_MS, timeZone);
+}
+
 /**
  * The instant at which the clocks in `timeZone` read `day` (`YYYY-MM-DD`) and `time`
  * (`HH:mm`). Daylight saving is handled: a wall-clock time repeated by the autumn change
@@ -44,13 +59,7 @@ export function zonedTimeToInstant(day: string, time: string, timeZone: string):
   }
 
   const wallAsUtc = Date.UTC(year, month - 1, date, hours, minutes);
-  const before = offsetAt(wallAsUtc - DAY_MS, timeZone);
-  const after = offsetAt(wallAsUtc + DAY_MS, timeZone);
-
-  const valid = [...new Set([before, after])]
-    .map((offset) => wallAsUtc - offset)
-    .filter((candidate) => offsetAt(candidate, timeZone) === wallAsUtc - candidate)
-    .sort((a, b) => a - b);
-
-  return new Date(valid.length > 0 ? valid[0] : wallAsUtc - before);
+  return new Date(
+    candidateInstants(wallAsUtc, timeZone).at(0) ?? resolveSpringForwardGap(wallAsUtc, timeZone),
+  );
 }

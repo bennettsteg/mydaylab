@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 
 import { getProfile, updateProfile } from "./profile";
-import type { ProfileInput } from "./validation";
+import { DEFAULT_TIMEZONE, type ProfileInput } from "./validation";
 
 const USER_ID = `profile-test-${process.pid}-${Date.now()}`;
 const EMAIL = `${USER_ID}@example.edu`;
@@ -38,6 +38,16 @@ describe("profile", () => {
       lastChanceReminderTime: "23:30",
       remindersEnabled: false,
     });
+  });
+
+  it("gives a new account DEFAULT_TIMEZONE, the zone the database's column default sets", async () => {
+    const freshUserId = `${USER_ID}-fresh`;
+    await prisma.user.create({ data: { id: freshUserId } });
+    try {
+      expect((await getProfile(freshUserId)).timezone).toBe(DEFAULT_TIMEZONE);
+    } finally {
+      await prisma.user.delete({ where: { id: freshUserId } });
+    }
   });
 
   it("saves the profile and reminder preferences so a later read returns them", async () => {

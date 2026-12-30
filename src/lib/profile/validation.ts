@@ -14,9 +14,11 @@ export const DEFAULT_TIMEZONE = "America/Chicago";
 
 const MAX_TEXT_LENGTH = 100;
 
+const isUtcOffset = (name: string) => /^[+-]/.test(name);
+
 export function isValidTimeZone(value: string): boolean {
   const name = value.trim();
-  if (name === "" || /^[+-]/.test(name)) return false;
+  if (name === "" || isUtcOffset(name)) return false;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: name });
     return true;
