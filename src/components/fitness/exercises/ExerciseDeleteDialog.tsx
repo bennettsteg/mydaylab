@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EXERCISE_HAS_SETS_MESSAGE } from "@/lib/fitness/exercises/validation";
+import type { DeleteExerciseResult } from "@/lib/fitness/exercises/store";
 import { archiveExercise, deleteExercise } from "@/server-actions/fitness/exercise-actions";
 
 interface ExerciseDeleteDialogProps {
@@ -21,20 +22,20 @@ interface ExerciseDeleteDialogProps {
 }
 
 export function ExerciseDeleteDialog({ exercise, onClose, refreshList }: ExerciseDeleteDialogProps) {
-  const [failed, setFailed] = useState<{ id: string; error: string } | null>(null);
+  const [failed, setFailed] = useState<{ id: string; result: DeleteExerciseResult } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const error = failed && failed.id === exercise?.id ? failed.error : null;
-  const refused = exercise?.hasSets === true || error === EXERCISE_HAS_SETS_MESSAGE;
-  const otherError = error !== null && error !== EXERCISE_HAS_SETS_MESSAGE ? error : null;
+  const failure = failed && failed.id === exercise?.id && !failed.result.ok ? failed.result : null;
+  const refused = exercise?.hasSets === true || failure?.reason === "has-sets";
+  const otherError = failure && failure.reason !== "has-sets" ? failure.error : null;
 
-  async function run(action: (id: string) => ReturnType<typeof deleteExercise>) {
+  async function run(action: (id: string) => Promise<DeleteExerciseResult>) {
     if (!exercise) return;
     setSubmitting(true);
     try {
       const result = await action(exercise.id);
       refreshList();
       if (!result.ok) {
-        setFailed({ id: exercise.id, error: result.error });
+        setFailed({ id: exercise.id, result });
         return;
       }
       onClose();

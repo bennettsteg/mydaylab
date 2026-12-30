@@ -14,7 +14,6 @@ import type { LogDetail, LogExerciseDetail } from "@/lib/fitness/logs/store";
 import {
   addExerciseToLog,
   deleteLog,
-  getPreviousSets,
   removeExerciseFromLog,
 } from "@/server-actions/fitness/log-actions";
 
@@ -50,11 +49,7 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
         setPickerError(result.error);
         return;
       }
-      const last = await getPreviousSets(log.id, exercise.id);
-      setPrevious((current) => ({
-        ...current,
-        [exercise.id]: last.ok ? last.previous : [],
-      }));
+      setPrevious((current) => ({ ...current, [exercise.id]: result.previous }));
       setInLog((current) => [
         ...current,
         {

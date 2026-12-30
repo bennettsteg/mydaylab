@@ -7,13 +7,12 @@ import { prisma } from "@/lib/db";
 import { getFitnessDashboard } from "@/lib/fitness/dashboard/store";
 import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
-import { getLog, openLogPage } from "@/lib/fitness/logs/store";
+import { getLog, getPreviousSets, openLogPage } from "@/lib/fitness/logs/store";
 import { NON_ID_VALUES, serialisedPage } from "@/lib/fitness/testing";
 import {
   addExerciseToLog,
   deleteLog,
   deleteSet,
-  getPreviousSets,
   removeExerciseFromLog,
   saveSet,
   startLog,
@@ -57,7 +56,7 @@ async function build(userId: string, name: string) {
     },
   });
   const set = await prisma.fitnessSet.create({
-    data: { logId: log.id, exerciseId: exercise.id, position: 0, weight: 50, reps: 10 },
+    data: { userId, logId: log.id, exerciseId: exercise.id, position: 0, weight: 50, reps: 10 },
   });
   return { exercise: exercise.id, log: log.id, set: set.id };
 }
@@ -249,29 +248,13 @@ describe("starting from a Workout, and prefill", () => {
     expect(await prisma.fitnessWorkoutLog.count({ where: { userId: A } })).toBe(logsBefore);
   });
 
-  it("copies only the caller's own Exercises, even from a Workout row that names another's", async () => {
-    const mixed = await workoutOf(B, "Mixed", [bExercise, aExercise]);
-
-    const result = await startLog({ workoutId: mixed });
-    if (!result.ok) throw new Error(result.error);
-
-    const exercises = await prisma.fitnessLogExercise.findMany({ where: { logId: result.logId } });
-    expect(exercises.map((e) => e.exerciseId)).toEqual([bExercise]);
-  });
-
   it("never lets another account's history, or its Exercise or Log ids, reach Previous", async () => {
     const before = await everything(A);
-    expect(await getPreviousSets(bLog, bExercise)).toEqual({
-      ok: true,
-      previous: [],
-    });
-    expect(await getPreviousSets(aLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
-    expect(await getPreviousSets(aLog, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
-    expect(await getPreviousSets(bLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
-    for (const crafted of NON_ID_VALUES) {
-      expect(await getPreviousSets(crafted, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
-      expect(await getPreviousSets(bLog, crafted)).toEqual(LOG_OR_EXERCISE_GONE);
-    }
+    expect(await addExerciseToLog(bLog, bExercise)).toEqual({ ok: true, previous: [] });
+    expect(await getPreviousSets(B, bLog, [bExercise])).toEqual({ [bExercise]: [] });
+    expect(await getPreviousSets(B, aLog, [bExercise])).toBeNull();
+    expect(await getPreviousSets(B, bLog, [aExercise])).toBeNull();
+    expect(await getPreviousSets(B, bLog, [bExercise, aExercise])).toBeNull();
     expect(await everything(A)).toEqual(before);
   });
 
@@ -279,8 +262,7 @@ describe("starting from a Workout, and prefill", () => {
     actAs(A);
     const result = await startLog({ date: "2026-12-29" });
     if (!result.ok) throw new Error(result.error);
-    await addExerciseToLog(result.logId, aExercise);
-    expect(await getPreviousSets(result.logId, aExercise)).toEqual({
+    expect(await addExerciseToLog(result.logId, aExercise)).toEqual({
       ok: true,
       previous: [{ weight: 50, reps: 10 }],
     });
@@ -359,7 +341,7 @@ describe("the Log calendar", () => {
       data: { userId: A, localDate: new Date("2026-12-22T00:00:00Z") },
     });
     await prisma.fitnessSet.create({
-      data: { logId: aSecond.id, exerciseId: aExercise, position: 0, weight: 80, reps: 3 },
+      data: { userId: A, logId: aSecond.id, exerciseId: aExercise, position: 0, weight: 80, reps: 3 },
     });
 
     expect((await getLogMonth(B, { year: 2026, month: 12 })).days).toEqual([

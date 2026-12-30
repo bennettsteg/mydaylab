@@ -132,6 +132,7 @@ describe("deleting an Exercise", () => {
     expect(await deleteExercise(USER_ID, exerciseId)).toEqual({
       ok: false,
       error: EXERCISE_HAS_SETS_MESSAGE,
+      reason: "has-sets",
     });
     expect(EXERCISE_HAS_SETS_MESSAGE).toMatch(/archive/i);
     expect(await prisma.fitnessExercise.count({ where: { id: exerciseId } })).toBe(1);
@@ -180,6 +181,6 @@ describe("archiving an Exercise that has history", () => {
     expect(await addExerciseToLog(USER_ID, log.logId, exerciseId)).toMatchObject({ ok: false });
 
     await unarchiveExercise(USER_ID, exerciseId);
-    expect(await addExerciseToLog(USER_ID, log.logId, exerciseId)).toEqual({ ok: true });
+    expect(await addExerciseToLog(USER_ID, log.logId, exerciseId)).toMatchObject({ ok: true });
   });
 });

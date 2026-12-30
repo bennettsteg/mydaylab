@@ -58,8 +58,8 @@ async function areOwnUnarchivedExercises(userId: string, exerciseIds: string[]):
   return count === exerciseIds.length;
 }
 
-const entries = (workoutId: string, exerciseIds: string[]) =>
-  exerciseIds.map((exerciseId, position) => ({ workoutId, exerciseId, position }));
+const entries = (userId: string, workoutId: string, exerciseIds: string[]) =>
+  exerciseIds.map((exerciseId, position) => ({ userId, workoutId, exerciseId, position }));
 
 export async function createWorkout(userId: string, input: WorkoutInput): Promise<ActionResult> {
   const parsed = parseWorkoutInput(input);
@@ -68,7 +68,9 @@ export async function createWorkout(userId: string, input: WorkoutInput): Promis
 
   await prisma.$transaction(async (tx) => {
     const { id } = await tx.fitnessWorkout.create({ data: { userId, name: parsed.value.name } });
-    await tx.fitnessWorkoutExercise.createMany({ data: entries(id, parsed.value.exerciseIds) });
+    await tx.fitnessWorkoutExercise.createMany({
+      data: entries(userId, id, parsed.value.exerciseIds),
+    });
   });
   return { ok: true };
 }
@@ -91,7 +93,9 @@ export async function updateWorkout(
     });
     if (count === 0) return WORKOUT_NOT_FOUND;
     await tx.fitnessWorkoutExercise.deleteMany({ where: { workoutId: id } });
-    await tx.fitnessWorkoutExercise.createMany({ data: entries(id, parsed.value.exerciseIds) });
+    await tx.fitnessWorkoutExercise.createMany({
+      data: entries(userId, id, parsed.value.exerciseIds),
+    });
     return { ok: true };
   });
 }
