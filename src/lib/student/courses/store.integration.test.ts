@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId } from "@/lib/ids";
 
 import { createCourse, updateCourse } from "./store";
 import type { CourseInput } from "./validation";
@@ -79,7 +80,7 @@ describe("updateCourse", () => {
       data: { userId: USER_ID, name: "Unassigned (migrated)", daysOfWeek: [], startTime: "", endTime: "" },
     });
 
-    const result = await updateCourse(USER_ID, migrated.id, {
+    const result = await updateCourse(USER_ID, asId(migrated.id), {
       name: "Databases",
       schedule: null,
     });
@@ -93,7 +94,7 @@ describe("updateCourse", () => {
     await createCourse(USER_ID, input);
     const course = await prisma.course.findFirstOrThrow({ where: { userId: USER_ID } });
 
-    const result = await updateCourse(USER_ID, course.id, {
+    const result = await updateCourse(USER_ID, asId(course.id), {
       ...input,
       schedule: { days: ["TUESDAY"], start: "11:00", end: "10:00" },
     });
@@ -109,7 +110,7 @@ describe("updateCourse", () => {
     await createCourse(OTHER_USER_ID, input);
     const theirs = await prisma.course.findFirstOrThrow({ where: { userId: OTHER_USER_ID } });
 
-    const result = await updateCourse(USER_ID, theirs.id, { ...input, name: "Hijacked" });
+    const result = await updateCourse(USER_ID, asId(theirs.id), { ...input, name: "Hijacked" });
 
     expect(result.ok).toBe(false);
     expect((await prisma.course.findUniqueOrThrow({ where: { id: theirs.id } })).name).toBe(

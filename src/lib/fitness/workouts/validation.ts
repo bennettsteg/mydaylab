@@ -1,5 +1,5 @@
 import { EXERCISE_NOT_FOUND_MESSAGE } from "@/lib/fitness/exercises/validation";
-import { isId } from "@/lib/ids";
+import { type Id, isId } from "@/lib/ids";
 
 export const WORKOUT_NAME_MAX = 80;
 export const WORKOUT_EXERCISES_MAX = 40;
@@ -13,7 +13,7 @@ export interface WorkoutInput {
 
 export interface ParsedWorkout {
   name: string;
-  exerciseIds: string[];
+  exerciseIds: Id[];
 }
 
 export type ParseWorkoutResult = { ok: true; value: ParsedWorkout } | { ok: false; error: string };

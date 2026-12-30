@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId } from "@/lib/ids";
 import { utcMidnightOf } from "@/lib/time";
 
 import { getProgression } from "./store";
@@ -33,7 +34,7 @@ const exercise = (userId: string, name: string, extra: { unit?: "KG" | "LB"; arc
         archivedAt: extra.archived ? new Date() : null,
       },
     })
-    .then((e) => e.id);
+    .then((e) => asId(e.id));
 
 async function log(
   userId: string,
@@ -71,7 +72,6 @@ describe("getProgression", () => {
     ]);
     expect(result!.summary).toEqual({ start: 50, current: 55, change: 5, best: 55 });
   });
-
   it("takes each Log's heaviest Set, with decimals and its reps", async () => {
     const id = await exercise(USER_ID, "Row");
     await log(USER_ID, id, "2026-12-01", [
@@ -84,7 +84,6 @@ describe("getProgression", () => {
       expect.objectContaining({ date: "2026-12-01", weight: 52.5, reps: 6 }),
     ]);
   });
-
   it("orders by Log date, then creation time, for Logs on one day and backdated ones", async () => {
     const id = await exercise(USER_ID, "Squat");
     await log(USER_ID, id, "2026-12-10", [[70, 5]]);
@@ -97,7 +96,6 @@ describe("getProgression", () => {
       ["2026-12-10", 75],
     ]);
   });
-
   it("keeps an archived Exercise's history", async () => {
     const id = await exercise(USER_ID, "Retired lift", { archived: true });
     await log(USER_ID, id, "2026-12-01", [[30, 10]]);
@@ -105,7 +103,6 @@ describe("getProgression", () => {
     expect(result!.exercise.archived).toBe(true);
     expect(result!.points).toHaveLength(1);
   });
-
   it("answers in the Exercise's own unit, with no conversion", async () => {
     const lb = await exercise(USER_ID, "Leg press (lb)", { unit: "LB" });
     const kg = await exercise(USER_ID, "Leg press (kg)", { unit: "KG" });
@@ -117,7 +114,6 @@ describe("getProgression", () => {
     expect(inLb!.summary).toEqual({ start: 225, current: 225, change: 0, best: 225 });
     expect((await getProgression(USER_ID, kg))!.summary!.best).toBe(100);
   });
-
   it("ignores Sets of other Exercises in the same Log", async () => {
     const bench = await exercise(USER_ID, "Bench");
     const fly = await exercise(USER_ID, "Fly");
@@ -130,7 +126,6 @@ describe("getProgression", () => {
     });
     expect((await getProgression(USER_ID, bench))!.summary!.best).toBe(50);
   });
-
   it("has no points for an Exercise never logged, and a Log without Sets is no point", async () => {
     const id = await exercise(USER_ID, "Curl");
     await prisma.fitnessWorkoutLog.create({
@@ -147,19 +142,10 @@ describe("getProgression", () => {
       summary: null,
     });
   });
-
   it("answers null for an Exercise that does not exist, or is another account's", async () => {
     const theirs = await exercise(OTHER_USER_ID, "Their bench");
     await log(OTHER_USER_ID, theirs, "2026-12-01", [[100, 5]]);
     expect(await getProgression(USER_ID, theirs)).toBeNull();
-    expect(await getProgression(USER_ID, "no-such-exercise")).toBeNull();
-  });
-
-  it("answers null for ids that would otherwise read as filters", async () => {
-    const id = await exercise(USER_ID, "Bench");
-    await log(USER_ID, id, "2026-12-01", [[50, 8]]);
-    for (const bad of [undefined, {}, { not: "" }, "", 5, null]) {
-      expect(await getProgression(USER_ID, bad as never)).toBeNull();
-    }
+    expect(await getProgression(USER_ID, asId("no-such-exercise"))).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId, type Id } from "@/lib/ids";
 
 import {
   addCategory,
@@ -17,13 +18,14 @@ import {
 const USER_ID = `grades-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `grades-other-${process.pid}-${Date.now()}`;
 
-function newCourse(userId: string, name: string) {
-  return prisma.course.create({
+async function newCourse(userId: string, name: string) {
+  const course = await prisma.course.create({
     data: { userId, name, daysOfWeek: ["MONDAY"], startTime: "09:00", endTime: "10:00" },
   });
+  return { ...course, id: asId(course.id) };
 }
 
-function entry(categoryId: string, pointsEarned: number, pointsPossible: number, name = "Entry") {
+function entry(categoryId: Id, pointsEarned: number, pointsPossible: number, name = "Entry") {
   return { name, categoryId, pointsEarned, pointsPossible, date: null };
 }
 
@@ -46,7 +48,7 @@ describe("Grade Categories", () => {
     const course = await newCourse(USER_ID, "Web Applications");
     const exams = await addCategory(USER_ID, course.id, { name: "Exams", weight: 40 });
     await addCategory(USER_ID, course.id, { name: "Projects", weight: 60 });
-    expect(await addEntry(USER_ID, course.id, entry(exams!.id, 80, 100, "Midterm"))).toBe(true);
+    expect(await addEntry(USER_ID, course.id, entry(asId(exams!.id), 80, 100, "Midterm"))).toBe(true);
 
     const grades = await courseGrades(USER_ID, course.id);
 
@@ -65,7 +67,7 @@ describe("Grade Categories", () => {
     const course = await newCourse(USER_ID, "Web Applications");
     const exams = await addCategory(USER_ID, course.id, { name: "Exams", weight: 40 });
 
-    expect(await updateCategory(USER_ID, exams!.id, { name: "Tests", weight: 35.5 })).toBe(true);
+    expect(await updateCategory(USER_ID, asId(exams!.id), { name: "Tests", weight: 35.5 })).toBe(true);
 
     const grades = await courseGrades(USER_ID, course.id);
     expect(grades?.categories[0]).toMatchObject({ name: "Tests", weight: 35.5 });
@@ -76,9 +78,9 @@ describe("Grade Categories", () => {
     const theirCategory = await addCategory(OTHER_USER_ID, theirs.id, { name: "Exams", weight: 100 });
 
     expect(await addCategory(USER_ID, theirs.id, { name: "Sneaky", weight: 10 })).toBeNull();
-    expect(await updateCategory(USER_ID, theirCategory!.id, { name: "Mine", weight: 1 })).toBe(false);
-    expect(await deleteCategory(USER_ID, theirCategory!.id)).toBe(false);
-    expect(await categoryDeleteImpact(USER_ID, theirCategory!.id)).toBeNull();
+    expect(await updateCategory(USER_ID, asId(theirCategory!.id), { name: "Mine", weight: 1 })).toBe(false);
+    expect(await deleteCategory(USER_ID, asId(theirCategory!.id))).toBe(false);
+    expect(await categoryDeleteImpact(USER_ID, asId(theirCategory!.id))).toBeNull();
     expect(await courseGrades(USER_ID, theirs.id)).toBeNull();
 
     const remaining = await prisma.gradeCategory.findMany({ where: { courseId: theirs.id } });
@@ -89,16 +91,16 @@ describe("Grade Categories", () => {
     const course = await newCourse(USER_ID, "Web Applications");
     const exams = await addCategory(USER_ID, course.id, { name: "Exams", weight: 40 });
     const labs = await addCategory(USER_ID, course.id, { name: "Labs", weight: 60 });
-    await addEntry(USER_ID, course.id, entry(exams!.id, 1, 2));
-    await addEntry(USER_ID, course.id, entry(exams!.id, 2, 2));
-    await addEntry(USER_ID, course.id, entry(labs!.id, 3, 4));
+    await addEntry(USER_ID, course.id, entry(asId(exams!.id), 1, 2));
+    await addEntry(USER_ID, course.id, entry(asId(exams!.id), 2, 2));
+    await addEntry(USER_ID, course.id, entry(asId(labs!.id), 3, 4));
 
-    expect(await categoryDeleteImpact(USER_ID, exams!.id)).toEqual({ entries: 2 });
-    expect(await deleteCategory(USER_ID, exams!.id)).toBe(true);
+    expect(await categoryDeleteImpact(USER_ID, asId(exams!.id))).toEqual({ entries: 2 });
+    expect(await deleteCategory(USER_ID, asId(exams!.id))).toBe(true);
 
-    expect(await prisma.gradeCategory.findUnique({ where: { id: exams!.id } })).toBeNull();
-    expect(await prisma.gradeEntry.count({ where: { categoryId: exams!.id } })).toBe(0);
-    expect(await prisma.gradeEntry.count({ where: { categoryId: labs!.id } })).toBe(1);
+    expect(await prisma.gradeCategory.findUnique({ where: { id: asId(exams!.id) } })).toBeNull();
+    expect(await prisma.gradeEntry.count({ where: { categoryId: asId(exams!.id) } })).toBe(0);
+    expect(await prisma.gradeEntry.count({ where: { categoryId: asId(labs!.id) } })).toBe(1);
   });
 });
 
@@ -107,12 +109,12 @@ describe("Grade Entries", () => {
     const course = await newCourse(USER_ID, "Web Applications");
     const exams = await addCategory(USER_ID, course.id, { name: "Exams", weight: 50 });
     const labs = await addCategory(USER_ID, course.id, { name: "Labs", weight: 50 });
-    await addEntry(USER_ID, course.id, entry(exams!.id, 5, 10, "Quiz"));
+    await addEntry(USER_ID, course.id, entry(asId(exams!.id), 5, 10, "Quiz"));
     const created = await prisma.gradeEntry.findFirstOrThrow({ where: { courseId: course.id } });
 
-    const moved = await updateEntry(USER_ID, created.id, {
+    const moved = await updateEntry(USER_ID, asId(created.id), {
       name: "Lab 1",
-      categoryId: labs!.id,
+      categoryId: asId(labs!.id),
       pointsEarned: 7.5,
       pointsPossible: 8,
       date: "2026-10-14",
@@ -122,7 +124,7 @@ describe("Grade Entries", () => {
     const after = await prisma.gradeEntry.findUniqueOrThrow({ where: { id: created.id } });
     expect(after).toMatchObject({
       name: "Lab 1",
-      categoryId: labs!.id,
+      categoryId: asId(labs!.id),
       courseId: course.id,
       pointsEarned: 7.5,
       pointsPossible: 8,
@@ -147,7 +149,7 @@ describe("Grade Entries", () => {
         async (day) => {
           const course = await newCourse(USER_ID, "Web Applications");
           const exams = await addCategory(USER_ID, course.id, { name: "Exams", weight: 100 });
-          await addEntry(USER_ID, course.id, { ...entry(exams!.id, 1, 2), date: day });
+          await addEntry(USER_ID, course.id, { ...entry(asId(exams!.id), 1, 2), date: day });
 
           const [{ stored }] = await prisma.$queryRaw<{ stored: string }[]>`SELECT "date"::text AS stored FROM "GradeEntry" WHERE "courseId" = ${course.id}`;
           expect(stored).toBe(day);
@@ -164,23 +166,23 @@ describe("Grade Entries", () => {
     const mine = await addCategory(USER_ID, course.id, { name: "Exams", weight: 100 });
     const elsewhere = await addCategory(USER_ID, otherCourse.id, { name: "Exams", weight: 100 });
 
-    expect(await addEntry(USER_ID, course.id, entry(elsewhere!.id, 1, 2))).toBe(false);
+    expect(await addEntry(USER_ID, course.id, entry(asId(elsewhere!.id), 1, 2))).toBe(false);
 
-    await addEntry(USER_ID, course.id, entry(mine!.id, 1, 2));
+    await addEntry(USER_ID, course.id, entry(asId(mine!.id), 1, 2));
     const created = await prisma.gradeEntry.findFirstOrThrow({ where: { courseId: course.id } });
-    expect(await updateEntry(USER_ID, created.id, entry(elsewhere!.id, 1, 2))).toBe(false);
+    expect(await updateEntry(USER_ID, asId(created.id), entry(asId(elsewhere!.id), 1, 2))).toBe(false);
     expect(await prisma.gradeEntry.count({ where: { courseId: otherCourse.id } })).toBe(0);
   });
 
   it("refuses to add, edit or delete entries of another user's Course", async () => {
     const theirs = await newCourse(OTHER_USER_ID, "Not mine");
     const theirCategory = await addCategory(OTHER_USER_ID, theirs.id, { name: "Exams", weight: 100 });
-    await addEntry(OTHER_USER_ID, theirs.id, entry(theirCategory!.id, 9, 10));
+    await addEntry(OTHER_USER_ID, theirs.id, entry(asId(theirCategory!.id), 9, 10));
     const theirEntry = await prisma.gradeEntry.findFirstOrThrow({ where: { courseId: theirs.id } });
 
-    expect(await addEntry(USER_ID, theirs.id, entry(theirCategory!.id, 1, 1))).toBe(false);
-    expect(await updateEntry(USER_ID, theirEntry.id, entry(theirCategory!.id, 0, 10))).toBe(false);
-    expect(await deleteEntry(USER_ID, theirEntry.id)).toBe(false);
+    expect(await addEntry(USER_ID, theirs.id, entry(asId(theirCategory!.id), 1, 1))).toBe(false);
+    expect(await updateEntry(USER_ID, asId(theirEntry.id), entry(asId(theirCategory!.id), 0, 10))).toBe(false);
+    expect(await deleteEntry(USER_ID, asId(theirEntry.id))).toBe(false);
 
     const after = await prisma.gradeEntry.findMany({ where: { courseId: theirs.id } });
     expect(after).toHaveLength(1);
@@ -190,11 +192,11 @@ describe("Grade Entries", () => {
   it("deletes one entry", async () => {
     const course = await newCourse(USER_ID, "Web Applications");
     const exams = await addCategory(USER_ID, course.id, { name: "Exams", weight: 100 });
-    await addEntry(USER_ID, course.id, entry(exams!.id, 1, 2, "A"));
-    await addEntry(USER_ID, course.id, entry(exams!.id, 2, 2, "B"));
+    await addEntry(USER_ID, course.id, entry(asId(exams!.id), 1, 2, "A"));
+    await addEntry(USER_ID, course.id, entry(asId(exams!.id), 2, 2, "B"));
     const a = await prisma.gradeEntry.findFirstOrThrow({ where: { name: "A", courseId: course.id } });
 
-    expect(await deleteEntry(USER_ID, a.id)).toBe(true);
+    expect(await deleteEntry(USER_ID, asId(a.id))).toBe(true);
 
     const left = await prisma.gradeEntry.findMany({ where: { courseId: course.id } });
     expect(left.map((e) => e.name)).toEqual(["B"]);
@@ -210,9 +212,9 @@ describe("currentGradesByCourse", () => {
     const labs = await addCategory(USER_ID, graded.id, { name: "Labs", weight: 60 });
     await addCategory(USER_ID, empty.id, { name: "Exams", weight: 100 });
     const theirExams = await addCategory(OTHER_USER_ID, theirs.id, { name: "Exams", weight: 100 });
-    await addEntry(USER_ID, graded.id, entry(exams!.id, 80, 100));
-    await addEntry(USER_ID, graded.id, entry(labs!.id, 9, 10));
-    await addEntry(OTHER_USER_ID, theirs.id, entry(theirExams!.id, 1, 10));
+    await addEntry(USER_ID, graded.id, entry(asId(exams!.id), 80, 100));
+    await addEntry(USER_ID, graded.id, entry(asId(labs!.id), 9, 10));
+    await addEntry(OTHER_USER_ID, theirs.id, entry(asId(theirExams!.id), 1, 10));
 
     const grades = await currentGradesByCourse(USER_ID);
 

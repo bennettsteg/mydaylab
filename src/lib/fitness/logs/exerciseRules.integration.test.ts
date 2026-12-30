@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId } from "@/lib/ids";
 import { exerciseIdsWithSets } from "@/lib/fitness/exercises/usage";
 import {
   archiveExercise,
@@ -21,7 +22,7 @@ const USER_ID = `fitness-rules-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-rules-other-${process.pid}-${Date.now()}`;
 
 const idOf = async (userId: string, name: string) =>
-  (await prisma.fitnessExercise.findFirstOrThrow({ where: { userId, name } })).id;
+  asId((await prisma.fitnessExercise.findFirstOrThrow({ where: { userId, name } })).id);
 
 async function exerciseWithASet(name: string, userId = USER_ID) {
   await createExercise(userId, { name, unit: "KG" });
@@ -112,7 +113,7 @@ describe("the unit lock", () => {
     expect(await updateExercise(USER_ID, exerciseId, { name: "Back Squat", unit: "KG" })).toEqual({
       ok: true,
     });
-    expect((await getLog(USER_ID, (await prisma.fitnessWorkoutLog.findFirstOrThrow({ where: { userId: USER_ID } })).id))?.exercises[0].name).toBe("Back Squat");
+    expect((await getLog(USER_ID, asId((await prisma.fitnessWorkoutLog.findFirstOrThrow({ where: { userId: USER_ID } })).id)))?.exercises[0].name).toBe("Back Squat");
   });
 
   it("opens again when the last Set is unticked", async () => {

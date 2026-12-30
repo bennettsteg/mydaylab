@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId } from "@/lib/ids";
 
 import { courseDropImpact, dropCourse } from "./drop";
 
@@ -65,7 +66,7 @@ describe("dropCourse", () => {
     const dropped = await createCourse(USER_ID, "Web Applications", ["Essay", "Lab 1"]);
     const kept = await createCourse(USER_ID, "Networking", ["Quiz", "Project", "Lab 2"]);
 
-    const result = await dropCourse(USER_ID, dropped.id);
+    const result = await dropCourse(USER_ID, asId(dropped.id));
 
     expect(result).toBe(true);
     expect(await prisma.course.findUnique({ where: { id: dropped.id } })).toBeNull();
@@ -85,7 +86,7 @@ describe("dropCourse", () => {
     await addGrades(dropped.id, [2, 1]);
     await addGrades(kept.id, [3]);
 
-    await dropCourse(USER_ID, dropped.id);
+    await dropCourse(USER_ID, asId(dropped.id));
 
     expect(await prisma.gradeCategory.count({ where: { courseId: dropped.id } })).toBe(0);
     expect(await prisma.gradeEntry.count({ where: { courseId: dropped.id } })).toBe(0);
@@ -96,7 +97,7 @@ describe("dropCourse", () => {
   it("does nothing for a Course that belongs to another user", async () => {
     const theirs = await createCourse(OTHER_USER_ID, "Not mine", ["Their essay"]);
 
-    const result = await dropCourse(USER_ID, theirs.id);
+    const result = await dropCourse(USER_ID, asId(theirs.id));
 
     expect(result).toBe(false);
     expect(await prisma.course.findUnique({ where: { id: theirs.id } })).not.toBeNull();
@@ -111,7 +112,7 @@ describe("courseDropImpact", () => {
     const other = await createCourse(USER_ID, "Other", ["X"]);
     await addGrades(other.id, [4]);
 
-    const impact = await courseDropImpact(USER_ID, course.id);
+    const impact = await courseDropImpact(USER_ID, asId(course.id));
 
     expect(impact).toEqual({ assignments: 3, gradeCategories: 2, gradeEntries: 5 });
   });
@@ -119,6 +120,6 @@ describe("courseDropImpact", () => {
   it("reports nothing for a Course the user does not own", async () => {
     const theirs = await createCourse(OTHER_USER_ID, "Not mine", ["Their essay"]);
 
-    expect(await courseDropImpact(USER_ID, theirs.id)).toBeNull();
+    expect(await courseDropImpact(USER_ID, asId(theirs.id))).toBeNull();
   });
 });

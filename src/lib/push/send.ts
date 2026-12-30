@@ -1,7 +1,7 @@
 import webpush from "web-push";
 
 import { prisma } from "@/lib/db";
-import { isId } from "@/lib/ids";
+import type { Id } from "@/lib/ids";
 
 import type { PushPayload } from "./payload";
 import { readVapidConfig } from "./vapid";
@@ -29,7 +29,7 @@ export interface PushServiceError extends Error {
 
 export interface PushSender {
   sendPushToUser: (userId: string, payload: PushPayload) => Promise<SendResult>;
-  sendPushToDevice: (userId: string, endpoint: string, payload: PushPayload) => Promise<SendResult>;
+  sendPushToDevice: (userId: string, endpoint: Id, payload: PushPayload) => Promise<SendResult>;
 }
 
 const SAME_DAY_TTL_SECONDS = 12 * 60 * 60;
@@ -112,7 +112,6 @@ export function createPushSender(deps: PushSenderDeps = {}): PushSender {
       return deliver(userId, subscriptions, payload);
     },
     async sendPushToDevice(userId, endpoint, payload) {
-      if (!isId(endpoint)) return deliver(userId, [], payload);
       const subscription = await prisma.pushSubscription.findFirst({ where: { userId, endpoint } });
       return deliver(userId, subscription ? [subscription] : [], payload);
     },

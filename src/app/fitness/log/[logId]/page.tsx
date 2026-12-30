@@ -21,7 +21,7 @@ export default async function FitnessLogDetailPage({
   const previous =
     (await getPreviousSets(
       userId,
-      log.id,
+      logId,
       log.exercises.map((e) => e.exerciseId),
     )) ?? {};
 

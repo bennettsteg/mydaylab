@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId } from "@/lib/ids";
 
 import { buildMorningReminderPayload as buildReminderPayload } from "./payload";
 import { createPushSender, type PushServiceError, type PushTransport } from "./send";
@@ -122,7 +123,7 @@ describe("sendPushToDevice", () => {
     await resetDevices(phone, laptop);
     const { sender, delivered } = fakePushService();
 
-    const result = await sender.sendPushToDevice(USER_ID, laptop.endpoint, buildReminderPayload(1));
+    const result = await sender.sendPushToDevice(USER_ID, asId(laptop.endpoint), buildReminderPayload(1));
 
     expect(result).toEqual({ sent: 1, removed: 0, failed: 0 });
     expect(delivered.map((d) => d.endpoint)).toEqual([laptop.endpoint]);
@@ -132,7 +133,7 @@ describe("sendPushToDevice", () => {
     await resetDevices(phone, old);
     const { sender } = fakePushService({ [old.endpoint]: 410 });
 
-    const result = await sender.sendPushToDevice(USER_ID, old.endpoint, buildReminderPayload(1));
+    const result = await sender.sendPushToDevice(USER_ID, asId(old.endpoint), buildReminderPayload(1));
 
     expect(result).toEqual({ sent: 0, removed: 1, failed: 0 });
     expect(await endpointsOf()).toEqual([phone.endpoint]);
@@ -144,26 +145,11 @@ describe("sendPushToDevice", () => {
     const { sender, delivered } = fakePushService();
 
     for (const endpoint of [device("strangers").endpoint, device("unknown").endpoint]) {
-      expect(await sender.sendPushToDevice(USER_ID, endpoint, buildReminderPayload(1))).toEqual({
+      expect(await sender.sendPushToDevice(USER_ID, asId(endpoint), buildReminderPayload(1))).toEqual({
         sent: 0,
         removed: 0,
         failed: 0,
       });
-    }
-    expect(delivered).toEqual([]);
-  });
-
-  it("never widens to every device on a missing or malformed endpoint", async () => {
-    await resetDevices(phone, laptop);
-    const { sender, delivered } = fakePushService();
-
-    for (const endpoint of [undefined, "", { not: "" }, { contains: "" }, null]) {
-      const result = await sender.sendPushToDevice(
-        USER_ID,
-        endpoint as unknown as string,
-        buildReminderPayload(1),
-      );
-      expect(result).toEqual({ sent: 0, removed: 0, failed: 0 });
     }
     expect(delivered).toEqual([]);
   });

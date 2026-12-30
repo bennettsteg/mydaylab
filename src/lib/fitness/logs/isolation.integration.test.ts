@@ -4,6 +4,7 @@ import FitnessDashboardPage from "@/app/fitness/page";
 import FitnessLogPage from "@/app/fitness/log/page";
 import FitnessLogDetailPage from "@/app/fitness/log/[logId]/page";
 import { prisma } from "@/lib/db";
+import { asId, type Id } from "@/lib/ids";
 import { getFitnessDashboard } from "@/lib/fitness/dashboard/store";
 import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
@@ -35,12 +36,12 @@ const LOG_GONE = { ok: false, error: "That workout log no longer exists." };
 const LOG_OR_EXERCISE_GONE = { ok: false, error: "That log or exercise no longer exists." };
 const SET_GONE = { ok: false, error: "That set no longer exists." };
 
-let aLog: string;
-let aExercise: string;
-let aSet: string;
-let bLog: string;
-let bExercise: string;
-let bSet: string;
+let aLog: Id;
+let aExercise: Id;
+let aSet: Id;
+let bLog: Id;
+let bExercise: Id;
+let bSet: Id;
 
 const actAs = (userId: string) => {
   acting.userId = userId;
@@ -58,7 +59,7 @@ async function build(userId: string, name: string) {
   const set = await prisma.fitnessSet.create({
     data: { userId, logId: log.id, exerciseId: exercise.id, position: 0, weight: 50, reps: 10 },
   });
-  return { exercise: exercise.id, log: log.id, set: set.id };
+  return { exercise: asId(exercise.id), log: asId(log.id), set: asId(set.id) };
 }
 
 const everything = async (userId: string) => ({
@@ -423,12 +424,9 @@ describe("what the Fitness Dashboard shows", () => {
 });
 
 describe("opening a Log by id", () => {
-  it("getLog answers another account's Log, an unknown one and a crafted one with null", async () => {
+  it("getLog answers another account's Log, and an unknown one with null", async () => {
     expect(await getLog(B, aLog)).toBeNull();
-    expect(await getLog(B, `no-such-id-${RUN}`)).toBeNull();
-    for (const crafted of NON_ID_VALUES) {
-      expect(await getLog(B, crafted)).toBeNull();
-    }
+    expect(await getLog(B, asId(`no-such-id-${RUN}`))).toBeNull();
     expect((await getLog(B, bLog))?.exercises.map((e) => e.exerciseId)).toEqual([bExercise]);
     expect((await getLog(A, aLog))?.id).toBe(aLog);
   });

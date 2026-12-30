@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId, type Id } from "@/lib/ids";
 
 import {
   archiveExercise,
@@ -22,7 +23,7 @@ const USER_ID = `fitness-exercise-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-exercise-other-${process.pid}-${Date.now()}`;
 
 const idOf = async (userId: string, name: string) =>
-  (await prisma.fitnessExercise.findFirstOrThrow({ where: { userId, name } })).id;
+  asId((await prisma.fitnessExercise.findFirstOrThrow({ where: { userId, name } })).id);
 
 beforeAll(async () => {
   await prisma.user.createMany({ data: [{ id: USER_ID }, { id: OTHER_USER_ID }] });
@@ -145,7 +146,7 @@ describe("updateExercise", () => {
   });
 
   describe("once the Exercise has Sets", () => {
-    let id: string;
+    let id: Id;
     beforeEach(async () => {
       await createExercise(USER_ID, { name: "Chest Press", note: "Chest" });
       id = await idOf(USER_ID, "Chest Press");
@@ -194,7 +195,7 @@ describe("updateExercise", () => {
   });
 
   it("answers an unknown id as a missing Exercise", async () => {
-    expect(await updateExercise(USER_ID, "no-such-id", { name: "x" })).toEqual(EXERCISE_NOT_FOUND);
+    expect(await updateExercise(USER_ID, asId("no-such-id"), { name: "x" })).toEqual(EXERCISE_NOT_FOUND);
   });
 });
 
@@ -230,8 +231,8 @@ describe("archiveExercise and unarchiveExercise", () => {
   });
 
   it("answers an unknown id as a missing Exercise", async () => {
-    expect(await archiveExercise(USER_ID, "no-such-id")).toEqual(EXERCISE_NOT_FOUND);
-    expect(await unarchiveExercise(USER_ID, "no-such-id")).toEqual(EXERCISE_NOT_FOUND);
+    expect(await archiveExercise(USER_ID, asId("no-such-id"))).toEqual(EXERCISE_NOT_FOUND);
+    expect(await unarchiveExercise(USER_ID, asId("no-such-id"))).toEqual(EXERCISE_NOT_FOUND);
   });
 });
 
@@ -259,6 +260,6 @@ describe("deleteExercise", () => {
   });
 
   it("answers an unknown id as a missing Exercise", async () => {
-    expect(await deleteExercise(USER_ID, "no-such-id")).toEqual(EXERCISE_NOT_FOUND);
+    expect(await deleteExercise(USER_ID, asId("no-such-id"))).toEqual(EXERCISE_NOT_FOUND);
   });
 });

@@ -1,5 +1,6 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
+import type { Id } from "@/lib/ids";
 
 import { parseCourseInput, type CourseInput, type ParsedCourse } from "./validation";
 
@@ -29,7 +30,7 @@ export async function createCourse(userId: string, input: CourseInput): Promise<
 
 export async function updateCourse(
   userId: string,
-  courseId: string,
+  courseId: Id,
   input: CourseInput,
 ): Promise<ActionResult> {
   const parsed = parseCourseInput(input);

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { isId } from "@/lib/ids";
+import { asId, type Id, isId } from "@/lib/ids";
 
 export interface AssignmentInput {
   title: string;
@@ -25,15 +25,15 @@ async function resolveAssignmentInput(userId: string, input: AssignmentInput) {
   return { title: input.title.trim(), notes: input.notes?.trim() || null, courseId: course.id, dueAt };
 }
 
-export async function createAssignment(userId: string, input: AssignmentInput): Promise<string> {
+export async function createAssignment(userId: string, input: AssignmentInput): Promise<Id> {
   const data = await resolveAssignmentInput(userId, input);
   const created = await prisma.assignment.create({ data: { ...data, userId } });
-  return created.id;
+  return asId(created.id);
 }
 
 export async function updateAssignment(
   userId: string,
-  id: string,
+  id: Id,
   input: AssignmentInput,
 ): Promise<boolean> {
   const data = await resolveAssignmentInput(userId, input);
@@ -41,7 +41,7 @@ export async function updateAssignment(
   return count > 0;
 }
 
-export async function completeAssignment(userId: string, id: string): Promise<boolean> {
+export async function completeAssignment(userId: string, id: Id): Promise<boolean> {
   const { count } = await prisma.assignment.deleteMany({ where: { id, userId } });
   return count > 0;
 }

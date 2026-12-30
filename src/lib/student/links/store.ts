@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { Id } from "@/lib/ids";
 
 export interface LinkInput {
   name: string;
@@ -16,7 +17,7 @@ export async function createLink(userId: string, input: LinkInput): Promise<void
   });
 }
 
-export async function deleteLink(userId: string, id: string): Promise<boolean> {
+export async function deleteLink(userId: string, id: Id): Promise<boolean> {
   const { count } = await prisma.link.deleteMany({ where: { id, userId } });
   return count > 0;
 }

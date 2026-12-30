@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { Id } from "@/lib/ids";
 
 export interface CourseDropImpact {
   assignments: number;
@@ -8,7 +9,7 @@ export interface CourseDropImpact {
 
 export async function courseDropImpact(
   userId: string,
-  courseId: string,
+  courseId: Id,
 ): Promise<CourseDropImpact | null> {
   const course = await prisma.course.findFirst({
     where: { id: courseId, userId },
@@ -24,7 +25,7 @@ export async function courseDropImpact(
   };
 }
 
-export async function dropCourse(userId: string, courseId: string): Promise<boolean> {
+export async function dropCourse(userId: string, courseId: Id): Promise<boolean> {
   const { count } = await prisma.course.deleteMany({ where: { id: courseId, userId } });
   return count > 0;
 }
