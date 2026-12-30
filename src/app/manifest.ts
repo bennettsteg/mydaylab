@@ -1,9 +1,7 @@
 import type { MetadataRoute } from "next";
 
-/**
- * Colours mirror --background in globals.css; the manifest can't read CSS variables, so keep
- * them in sync by hand.
- */
+import { THEME_BACKGROUND } from "@/lib/pwa/theme";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
@@ -13,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#292727",
-    theme_color: "#292727",
+    background_color: THEME_BACKGROUND,
+    theme_color: THEME_BACKGROUND,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

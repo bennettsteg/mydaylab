@@ -12,7 +12,7 @@ import { enableThisDevice } from "@/lib/push/enableThisDevice";
 import { disableDevicePush, enableDevicePush, sendTestPush } from "@/server-actions/push-actions";
 
 interface EnableRemindersControlProps {
-  publicKey: string | null;
+  vapidPublicKey: string | null;
   registeredEndpoints: string[];
 }
 
@@ -27,14 +27,18 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+const SERVICE_WORKER_READY_TIMEOUT_MS = 5000;
+
 async function activeRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator)) return null;
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000));
+  const timeout = new Promise<null>((resolve) =>
+    setTimeout(() => resolve(null), SERVICE_WORKER_READY_TIMEOUT_MS),
+  );
   return Promise.race([navigator.serviceWorker.ready, timeout]);
 }
 
 async function readFacts(
-  publicKey: string | null,
+  vapidPublicKey: string | null,
   registeredEndpoints: string[],
 ): Promise<DeviceFacts> {
   const hasServiceWorker = "serviceWorker" in navigator;
@@ -56,7 +60,7 @@ async function readFacts(
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   return {
-    serverConfigured: publicKey !== null,
+    serverConfigured: vapidPublicKey !== null,
     isSecureContext: window.isSecureContext,
     hasServiceWorker,
     hasPushManager,
@@ -69,7 +73,7 @@ async function readFacts(
 }
 
 export function EnableRemindersControl({
-  publicKey,
+  vapidPublicKey,
   registeredEndpoints,
 }: EnableRemindersControlProps) {
   const [facts, setFacts] = useState<DeviceFacts | null>(null);
@@ -77,21 +81,21 @@ export function EnableRemindersControl({
   const [message, setMessage] = useState<Message | null>(null);
 
   async function refresh() {
-    setFacts(await readFacts(publicKey, registeredEndpoints));
+    setFacts(await readFacts(vapidPublicKey, registeredEndpoints));
   }
 
   useEffect(() => {
     let cancelled = false;
-    readFacts(publicKey, registeredEndpoints).then((next) => {
+    readFacts(vapidPublicKey, registeredEndpoints).then((next) => {
       if (!cancelled) setFacts(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [publicKey, registeredEndpoints]);
+  }, [vapidPublicKey, registeredEndpoints]);
 
   async function handleEnable() {
-    if (!publicKey) return;
+    if (!vapidPublicKey) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -119,7 +123,7 @@ export function EnableRemindersControl({
 
       const options = {
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
       };
       const result = await enableThisDevice(registration.pushManager, options, enableDevicePush);
       setMessage(

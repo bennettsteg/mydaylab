@@ -1,6 +1,8 @@
 const OFFLINE_CACHE = "mydaylab-offline-v3";
-const OFFLINE_CACHE_PREFIXES = ["mydaylab-offline-", "studydesk-offline-"];
+const PRE_RENAME_OFFLINE_CACHE_PREFIX = "studydesk-offline-";
+const OFFLINE_CACHE_PREFIXES = ["mydaylab-offline-", PRE_RENAME_OFFLINE_CACHE_PREFIX];
 const OFFLINE_URL = "/offline.html";
+const TUNNEL_UNREACHABLE_STATUSES = [502, 503, 504];
 
 function shouldHandleFetch(request) {
   return request.method === "GET" && request.mode === "navigate";
@@ -8,7 +10,7 @@ function shouldHandleFetch(request) {
 
 function shouldServeOfflineFallback(outcome) {
   if (outcome.networkError) return true;
-  return outcome.status === 502 || outcome.status === 503 || outcome.status === 504;
+  return TUNNEL_UNREACHABLE_STATUSES.includes(outcome.status);
 }
 
 function staleCacheNames(keys, current) {
@@ -21,7 +23,7 @@ const DEFAULT_URL = "/student/assignments";
 const NOTIFICATION_ICON = "/icons/icon-192.png";
 const NOTIFICATION_TAG = "mydaylab-reminder";
 
-function safePath(value) {
+function sameOriginPathOrDefault(value) {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
     ? value
     : DEFAULT_URL;
@@ -47,7 +49,7 @@ function parsePushPayload(text) {
   return {
     title: typeof data.title === "string" && data.title ? data.title : fallback.title,
     body: typeof data.body === "string" && data.body ? data.body : fallback.body,
-    url: safePath(data.url),
+    url: sameOriginPathOrDefault(data.url),
   };
 }
 
@@ -142,7 +144,9 @@ if (typeof ServiceWorkerGlobalScope !== "undefined" && self instanceof ServiceWo
 
   self.addEventListener("notificationclick", (event) => {
     event.notification.close();
-    const targetPath = safePath(event.notification.data && event.notification.data.url);
+    const targetPath = sameOriginPathOrDefault(
+      event.notification.data && event.notification.data.url,
+    );
 
     event.waitUntil(
       (async () => {

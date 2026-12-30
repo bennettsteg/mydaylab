@@ -17,7 +17,10 @@ beforeAll(async () => {
 
 const IP = "203.0.113.7";
 
-const admitAll: LoginDeps["limiter"] = { admit: async () => true, succeeded: async () => {} };
+const admitAll: LoginDeps["limiter"] = {
+  admitAndRecordFailure: async () => true,
+  forgiveFailures: async () => {},
+};
 
 async function attempt(
   record: LoginRecord | null,
@@ -78,7 +81,7 @@ describe("authenticate", () => {
     const asked: string[][] = [];
     const { result, verifiedHashes, lookups } = await attempt(owner, "owner", "correct horse", {
       ...admitAll,
-      admit: async (ip, username) => {
+      admitAndRecordFailure: async (ip, username) => {
         asked.push([ip, username]);
         return false;
       },
@@ -90,21 +93,21 @@ describe("authenticate", () => {
     expect(verifiedHashes).toEqual([]);
   });
 
-  it("reports a successful login to the limiter, and a failed one not", async () => {
-    const successes: string[][] = [];
+  it("has the limiter forgive a successful login's failures, and a failed one's not", async () => {
+    const forgiven: string[][] = [];
     const limiter = {
       ...admitAll,
-      succeeded: async (ip: string, username: string) => {
-        successes.push([ip, username]);
+      forgiveFailures: async (ip: string, username: string) => {
+        forgiven.push([ip, username]);
       },
     };
 
     await attempt(owner, "owner", "wrong horse", limiter);
     await attempt({ ...owner, disabled: true }, "owner", "correct horse", limiter);
-    expect(successes).toEqual([]);
+    expect(forgiven).toEqual([]);
 
     await attempt(owner, "owner", "correct horse", limiter);
-    expect(successes).toEqual([[IP, "owner"]]);
+    expect(forgiven).toEqual([[IP, "owner"]]);
   });
 
   it("denies the login, without hashing, when the limiter's storage is unavailable", async () => {
@@ -117,7 +120,7 @@ describe("authenticate", () => {
         verifiedHashes.push(hashed);
         return true;
       },
-      limiter: { admit: unavailable, succeeded: unavailable },
+      limiter: { admitAndRecordFailure: unavailable, forgiveFailures: unavailable },
     });
 
     await expect(login).rejects.toThrow("database unreachable");

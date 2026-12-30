@@ -23,11 +23,18 @@ export interface SendOptions {
   env?: Record<string, string | undefined>;
 }
 
-const TTL_SECONDS = 12 * 60 * 60;
+const SAME_DAY_TTL_SECONDS = 12 * 60 * 60;
 
-function isGone(error: unknown): boolean {
-  const status = (error as { statusCode?: unknown } | null)?.statusCode;
-  return status === 404 || status === 410;
+interface PushServiceError {
+  statusCode?: unknown;
+}
+
+const pushServiceStatus = (error: unknown) => (error as PushServiceError | null)?.statusCode;
+
+const subscriptionIsGone = (status: unknown) => status === 404 || status === 410;
+
+async function removeGoneSubscription(userId: string, subscriptionId: string): Promise<void> {
+  await prisma.pushSubscription.deleteMany({ where: { id: subscriptionId, userId } });
 }
 
 function createWebPushSender(env: SendOptions["env"]): PushSender | { error: string } {
@@ -39,7 +46,10 @@ function createWebPushSender(env: SendOptions["env"]): PushSender | { error: str
     privateKey: vapid.privateKey,
   };
   return async (subscription, body) => {
-    await webpush.sendNotification(subscription, body, { vapidDetails, TTL: TTL_SECONDS });
+    await webpush.sendNotification(subscription, body, {
+      vapidDetails,
+      TTL: SAME_DAY_TTL_SECONDS,
+    });
   };
 }
 
@@ -69,13 +79,13 @@ export async function sendPushToUser(
       );
       result.sent += 1;
     } catch (error) {
-      if (isGone(error)) {
-        await prisma.pushSubscription.deleteMany({ where: { id: subscription.id, userId } });
+      const status = pushServiceStatus(error);
+      if (subscriptionIsGone(status)) {
+        await removeGoneSubscription(userId, subscription.id);
         result.removed += 1;
       } else {
         result.failed += 1;
         // Log the status only: the error text can echo the subscription endpoint.
-        const status = (error as { statusCode?: unknown } | null)?.statusCode;
         console.error(`[push] delivery failed for subscription ${subscription.id} (status ${status ?? "none"})`);
       }
     }

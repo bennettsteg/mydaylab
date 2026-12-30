@@ -43,11 +43,20 @@ const TILES = {
   fitness: { glyph: dumbbell, paint: "#1c2733" },
 };
 
-function logoSvg({ tile = "atom", size, glyphSize, radius, strokeWidth = 2 }) {
+const GLYPH_VIEWBOX = 24;
+const GLYPH_DRAWN_EXTENT = 20;
+
+function logoSvg({
+  tile = "atom",
+  size,
+  glyphWidthFraction,
+  cornerRadiusFraction,
+  strokeWidth = 2,
+}) {
   const { glyph, fill = "", paint } = TILES[tile];
-  const scale = (size * glyphSize) / 20;
-  const offset = (size - 24 * scale) / 2;
-  const rx = size * radius;
+  const scale = (size * glyphWidthFraction) / GLYPH_DRAWN_EXTENT;
+  const offset = (size - GLYPH_VIEWBOX * scale) / 2;
+  const rx = size * cornerRadiusFraction;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
 ${fill ? `<defs>${fill}</defs>
 ` : ""}<rect width="${size}" height="${size}" rx="${rx}" fill="${paint}"/>
@@ -55,21 +64,31 @@ ${fill ? `<defs>${fill}</defs>
 </svg>`;
 }
 
+const RASTER_DENSITY_DPI = 384;
+
 const png = (svg, size) =>
-  sharp(Buffer.from(svg), { density: 384 }).resize(size, size).png().toBuffer();
+  sharp(Buffer.from(svg), { density: RASTER_DENSITY_DPI }).resize(size, size).png().toBuffer();
+
+const ICO_HEADER_BYTES = 6;
+const ICO_ENTRY_BYTES = 16;
+const ICO_RESERVED = 0;
+const ICO_TYPE_ICON = 1;
+const ICO_COLOR_PLANES = 1;
+const ICO_BITS_PER_PIXEL = 32;
+const icoDimension = (size) => (size === 256 ? 0 : size);
 
 function ico(entries) {
-  const header = Buffer.alloc(6);
-  header.writeUInt16LE(0, 0);
-  header.writeUInt16LE(1, 2);
+  const header = Buffer.alloc(ICO_HEADER_BYTES);
+  header.writeUInt16LE(ICO_RESERVED, 0);
+  header.writeUInt16LE(ICO_TYPE_ICON, 2);
   header.writeUInt16LE(entries.length, 4);
-  let offset = 6 + 16 * entries.length;
+  let offset = ICO_HEADER_BYTES + ICO_ENTRY_BYTES * entries.length;
   const dirs = entries.map(({ size, data }) => {
-    const dir = Buffer.alloc(16);
-    dir.writeUInt8(size === 256 ? 0 : size, 0);
-    dir.writeUInt8(size === 256 ? 0 : size, 1);
-    dir.writeUInt16LE(1, 4);
-    dir.writeUInt16LE(32, 6);
+    const dir = Buffer.alloc(ICO_ENTRY_BYTES);
+    dir.writeUInt8(icoDimension(size), 0);
+    dir.writeUInt8(icoDimension(size), 1);
+    dir.writeUInt16LE(ICO_COLOR_PLANES, 4);
+    dir.writeUInt16LE(ICO_BITS_PER_PIXEL, 6);
     dir.writeUInt32LE(data.length, 8);
     dir.writeUInt32LE(offset, 12);
     offset += data.length;
@@ -80,8 +99,8 @@ function ico(entries) {
 
 await mkdir(iconsDir, { recursive: true });
 
-const any = (size) => logoSvg({ size, glyphSize: 0.56, radius: 0.22 });
-const maskable = (size) => logoSvg({ size, glyphSize: 0.46, radius: 0 });
+const any = (size) => logoSvg({ size, glyphWidthFraction: 0.56, cornerRadiusFraction: 0.22 });
+const maskable = (size) => logoSvg({ size, glyphWidthFraction: 0.46, cornerRadiusFraction: 0 });
 
 for (const size of [192, 512]) {
   await writeFile(path.join(iconsDir, `icon-${size}.png`), await png(any(size), size));
@@ -90,14 +109,14 @@ for (const size of [192, 512]) {
 
 await writeFile(
   path.join(iconsDir, "apple-touch-icon.png"),
-  await png(logoSvg({ size: 180, glyphSize: 0.56, radius: 0 }), 180),
+  await png(logoSvg({ size: 180, glyphWidthFraction: 0.56, cornerRadiusFraction: 0 }), 180),
 );
 
 await writeFile(path.join(iconsDir, "icon.svg"), any(512) + "\n");
 for (const tile of ["student", "fitness"]) {
   await writeFile(
     path.join(iconsDir, `subapp-${tile}.svg`),
-    logoSvg({ tile, size: 512, glyphSize: 0.56, radius: 0.22 }) + "\n",
+    logoSvg({ tile, size: 512, glyphWidthFraction: 0.56, cornerRadiusFraction: 0.22 }) + "\n",
   );
 }
 
@@ -105,7 +124,10 @@ const favicons = [];
 for (const size of [16, 32, 48]) {
   favicons.push({
     size,
-    data: await png(logoSvg({ size, glyphSize: 0.62, radius: 0.22, strokeWidth: 2.4 }), size),
+    data: await png(
+      logoSvg({ size, glyphWidthFraction: 0.62, cornerRadiusFraction: 0.22, strokeWidth: 2.4 }),
+      size,
+    ),
   });
 }
 await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(favicons));

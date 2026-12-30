@@ -4,7 +4,7 @@ import { runReminderTick } from "@/lib/student/reminders/tick";
 const REMINDER_TICK_MS = 5 * 60 * 1000;
 const PRUNE_TICK_MS = 60 * 60 * 1000;
 
-function guardedTick(name: string, run: () => Promise<string>) {
+function nonOverlappingLoggedTick(name: string, run: () => Promise<string>) {
   let ticking = false;
   return async () => {
     if (ticking) return;
@@ -19,12 +19,12 @@ function guardedTick(name: string, run: () => Promise<string>) {
   };
 }
 
-const reminderTick = guardedTick("reminder", async () => {
+const reminderTick = nonOverlappingLoggedTick("reminder", async () => {
   const r = await runReminderTick();
   return `${r.checked} user(s) checked, ${r.due} due, ${r.delivered} delivered, ${r.errors} error(s)`;
 });
 
-const pruneTick = guardedTick("login-failure prune", async () => {
+const pruneTick = nonOverlappingLoggedTick("login-failure prune", async () => {
   return `${await pruneLoginFailures()} old row(s) deleted`;
 });
 

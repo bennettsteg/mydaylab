@@ -15,6 +15,10 @@ const IP_MAX_BACKOFF = 5 * MINUTE;
 const USERNAME_WINDOW = 60 * MINUTE;
 const USERNAME_FAILURE_LIMIT = 20;
 const USERNAME_DENY = 15 * MINUTE;
+const USERNAME_LOOKBACK = USERNAME_WINDOW + USERNAME_DENY;
+
+const MAX_IP_LENGTH = 64;
+const IP_WHEN_HEADER_MISSING = "unknown";
 
 /**
  * The address Cloudflare says the request came from (CF-Connecting-IP), never the connecting
@@ -23,37 +27,49 @@ const USERNAME_DENY = 15 * MINUTE;
  * like in it.
  */
 export function clientIp(headers: Headers): string {
-  return headers.get("cf-connecting-ip")?.trim().slice(0, 64) || "unknown";
+  return (
+    headers.get("cf-connecting-ip")?.trim().slice(0, MAX_IP_LENGTH) || IP_WHEN_HEADER_MISSING
+  );
 }
 
 export interface LoginLimiter {
-  admit: (ip: string, username: string) => Promise<boolean>;
-  succeeded: (ip: string, username: string) => Promise<void>;
+  admitAndRecordFailure: (ip: string, username: string) => Promise<boolean>;
+  forgiveFailures: (ip: string, username: string) => Promise<void>;
 }
 
 interface IpFailure {
   at: number;
-  count: number;
+  runPosition: number;
 }
 
 function ipBlockedUntil(latest: IpFailure | undefined): number {
-  if (!latest || latest.count < IP_FREE_FAILURES) return 0;
-  const wait = IP_FIRST_BACKOFF * 2 ** (latest.count - IP_FREE_FAILURES);
+  if (!latest || latest.runPosition < IP_FREE_FAILURES) return 0;
+  const wait = IP_FIRST_BACKOFF * 2 ** (latest.runPosition - IP_FREE_FAILURES);
   return latest.at + Math.min(wait, IP_MAX_BACKOFF);
 }
 
-function nextIpCount(recent: IpFailure[], latest: IpFailure | undefined, time: number): number {
-  if (latest && latest.count >= IP_FREE_FAILURES && latest.at > time - IP_WINDOW) {
-    return latest.count + 1;
-  }
-  return recent.filter((failure) => failure.at > time - IP_WINDOW).length + 1;
+const failuresInWindow = (times: number[], windowEnd: number, window: number) =>
+  times.filter((at) => at > windowEnd - window).length;
+
+function continuesBackoffRun(latest: IpFailure | undefined, time: number): latest is IpFailure {
+  return (
+    latest !== undefined &&
+    latest.runPosition >= IP_FREE_FAILURES &&
+    latest.at > time - IP_WINDOW
+  );
+}
+
+function nextRunPosition(recent: IpFailure[], latest: IpFailure | undefined, time: number): number {
+  if (continuesBackoffRun(latest, time)) return latest.runPosition + 1;
+  return failuresInWindow(recent.map((failure) => failure.at), time, IP_WINDOW) + 1;
 }
 
 function usernameBlockedUntil(failures: number[]): number {
   if (failures.length === 0) return 0;
   const latest = Math.max(...failures);
-  const count = failures.filter((at) => at > latest - USERNAME_WINDOW).length;
-  return count < USERNAME_FAILURE_LIMIT ? 0 : latest + USERNAME_DENY;
+  return failuresInWindow(failures, latest, USERNAME_WINDOW) < USERNAME_FAILURE_LIMIT
+    ? 0
+    : latest + USERNAME_DENY;
 }
 
 const hashOf = (username: string) => createHash("sha256").update(username).digest("hex");
@@ -61,7 +77,7 @@ const hashOf = (username: string) => createHash("sha256").update(username).diges
 const oneAtATime = processSemaphore("login-admission", 1);
 
 export async function pruneLoginFailures(now: Date = new Date()): Promise<number> {
-  const horizon = new Date(now.getTime() - (USERNAME_WINDOW + USERNAME_DENY));
+  const horizon = new Date(now.getTime() - USERNAME_LOOKBACK);
   const { count } = await prisma.loginFailure.deleteMany({
     where: { failedAt: { lte: horizon } },
   });
@@ -82,30 +98,34 @@ export function createLoginLimiter(
       select: { failedAt: true, ipCount: true },
       orderBy: [{ failedAt: "desc" }, { ipCount: "desc" }],
     });
-    return rows.map((row) => ({ at: row.failedAt.getTime(), count: row.ipCount }));
+    return rows.map((row) => ({ at: row.failedAt.getTime(), runPosition: row.ipCount }));
   }
 
-  async function admit(ip: string, username: string) {
+  async function admitAndRecordFailure(ip: string, username: string) {
     const time = now().getTime();
     const usernameHash = hashOf(username);
     const byIp = await failures({ ip }, IP_WINDOW, time);
-    const byUsername = await failures({ usernameHash }, USERNAME_WINDOW + USERNAME_DENY, time);
+    const byUsername = await failures({ usernameHash }, USERNAME_LOOKBACK, time);
     const latest = byIp.at(0);
     const usernameFailures = byUsername.map((failure) => failure.at);
     if (time < ipBlockedUntil(latest) || time < usernameBlockedUntil(usernameFailures)) {
       return false;
     }
 
-    const ipCount = nextIpCount(byIp, latest, time);
     await db.loginFailure.create({
-      data: { ip, usernameHash, failedAt: new Date(time), ipCount },
+      data: {
+        ip,
+        usernameHash,
+        failedAt: new Date(time),
+        ipCount: nextRunPosition(byIp, latest, time),
+      },
     });
     return true;
   }
 
   return {
-    admit: (ip, username) => oneAtATime(() => admit(ip, username)),
-    async succeeded(ip, username) {
+    admitAndRecordFailure: (ip, username) => oneAtATime(() => admitAndRecordFailure(ip, username)),
+    async forgiveFailures(ip, username) {
       await db.loginFailure.deleteMany({ where: { ip, usernameHash: hashOf(username) } });
     },
   };

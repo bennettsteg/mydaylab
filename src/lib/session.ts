@@ -28,3 +28,7 @@ export async function requireUserId(): Promise<string> {
   if (!userId) redirect("/login");
   return userId;
 }
+
+export async function requireSignedIn(): Promise<void> {
+  await requireUserId();
+}

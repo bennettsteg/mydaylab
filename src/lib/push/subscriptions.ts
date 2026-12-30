@@ -26,6 +26,22 @@ function isHttpsUrl(value: string): boolean {
   }
 }
 
+async function claimEndpointForUser(
+  userId: string,
+  endpoint: string,
+  keys: PushSubscriptionInput["keys"],
+): Promise<boolean> {
+  await prisma.pushSubscription.createMany({
+    data: [{ userId, endpoint, ...keys }],
+    skipDuplicates: true,
+  });
+  const { count } = await prisma.pushSubscription.updateMany({
+    where: { userId, endpoint },
+    data: keys,
+  });
+  return count > 0;
+}
+
 export async function registerSubscription(
   userId: string,
   input: PushSubscriptionInput,
@@ -42,15 +58,7 @@ export async function registerSubscription(
     return { ok: false, error: INVALID };
   }
 
-  await prisma.pushSubscription.createMany({
-    data: [{ userId, endpoint, p256dh, auth }],
-    skipDuplicates: true,
-  });
-  const { count } = await prisma.pushSubscription.updateMany({
-    where: { userId, endpoint },
-    data: { p256dh, auth },
-  });
-  return count > 0
+  return (await claimEndpointForUser(userId, endpoint, { p256dh, auth }))
     ? { ok: true }
     : { ok: false, error: HELD_BY_ANOTHER, heldByAnotherAccount: true };
 }
