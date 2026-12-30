@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
 
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { THEME_BACKGROUND } from "@/lib/pwa/theme";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Extend under the notch / home indicator; the layout pads with env(safe-area-inset-*).
   viewportFit: "cover",
-  themeColor: "#292727",
+  themeColor: THEME_BACKGROUND,
   colorScheme: "dark",
 };
 

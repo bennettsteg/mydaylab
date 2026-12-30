@@ -15,6 +15,9 @@ interface ProfileFormProps {
   timeZones: string[];
 }
 
+const timeZoneOptionsIncluding = (current: string, timeZones: string[]) =>
+  timeZones.includes(current) ? timeZones : [current, ...timeZones];
+
 const toForm = (p: ProfileInput) => ({
   name: p.name ?? "",
   program: p.program ?? "",
@@ -31,9 +34,7 @@ export function ProfileForm({ initial, timeZones }: ProfileFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ text: string; isError: boolean } | null>(null);
 
-  const zoneOptions = timeZones.includes(values.timezone)
-    ? timeZones
-    : [values.timezone, ...timeZones];
+  const zoneOptions = timeZoneOptionsIncluding(values.timezone, timeZones);
 
   function toInput(): ProfileInput {
     return { ...values };

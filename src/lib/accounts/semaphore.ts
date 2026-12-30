@@ -4,6 +4,12 @@ function createSemaphore(limit: number): Semaphore {
   let running = 0;
   const waiting: (() => void)[] = [];
 
+  function handOffOrReleaseSlot() {
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+
   return async (task) => {
     if (running < limit) running++;
     else await new Promise<void>((start) => waiting.push(start));
@@ -11,9 +17,7 @@ function createSemaphore(limit: number): Semaphore {
     try {
       return await task();
     } finally {
-      const next = waiting.shift();
-      if (next) next();
-      else running--;
+      handOffOrReleaseSlot();
     }
   };
 }

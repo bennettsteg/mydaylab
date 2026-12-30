@@ -6,12 +6,12 @@ import { prisma } from "@/lib/db";
 import { verifySession } from "@/lib/session";
 import { login } from "@/server-actions/auth-actions";
 
-const ACTION_SECRET = vi.hoisted(() => "action-test-secret-action-test-secret");
-const request = vi.hoisted(() => {
+const { ACTION_SECRET, request } = vi.hoisted(() => {
+  const ACTION_SECRET = "action-test-secret-action-test-secret";
   // Auth.js reads these as it is imported, so they are set before the imports above run.
-  process.env.AUTH_SECRET = "action-test-secret-action-test-secret";
+  process.env.AUTH_SECRET = ACTION_SECRET;
   process.env.AUTH_URL = "http://localhost:3000";
-  return { headers: new Headers() };
+  return { ACTION_SECRET, request: { headers: new Headers() } };
 });
 vi.mock("next/headers", () => ({
   headers: async () => request.headers,

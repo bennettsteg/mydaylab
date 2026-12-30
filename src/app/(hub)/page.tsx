@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { HUB_SUBAPPS } from "@/components/hub/subapps";
-import { requireUserId } from "@/lib/session";
+import { requireSignedIn } from "@/lib/session";
 
 export default async function HubPage() {
-  await requireUserId();
+  await requireSignedIn();
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 py-6">
