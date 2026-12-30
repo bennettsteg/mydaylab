@@ -1,3 +1,5 @@
+import { parseTimeOfDay, type TimeOfDay } from "@/lib/time";
+
 export interface ProfileInput {
   name: string | null;
   program: string | null;
@@ -8,7 +10,17 @@ export interface ProfileInput {
   remindersEnabled: boolean;
 }
 
-export type ProfileParseResult = { ok: true; value: ProfileInput } | { ok: false; error: string };
+export interface Profile {
+  name: string | null;
+  program: string | null;
+  termLabel: string | null;
+  timezone: string;
+  morningReminderTime: TimeOfDay;
+  lastChanceReminderTime: TimeOfDay;
+  remindersEnabled: boolean;
+}
+
+export type ProfileParseResult = { ok: true; value: Profile } | { ok: false; error: string };
 
 export const DEFAULT_TIMEZONE = "America/Chicago";
 
@@ -25,10 +37,6 @@ export function isValidTimeZone(value: string): boolean {
   } catch {
     return false;
   }
-}
-
-export function isValidTimeOfDay(value: string): boolean {
-  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 function cleanText(value: string | null | undefined): string | null {
@@ -59,10 +67,12 @@ export function parseProfileInput(input: ProfileInput): ProfileParseResult {
   if (!isValidTimeZone(timezone)) {
     return { ok: false, error: "Choose a valid timezone." };
   }
-  if (!isValidTimeOfDay(input.morningReminderTime)) {
+  const morningReminderTime = parseTimeOfDay(input.morningReminderTime);
+  if (!morningReminderTime) {
     return { ok: false, error: "Enter the morning reminder time as HH:mm (00:00-23:59)." };
   }
-  if (!isValidTimeOfDay(input.lastChanceReminderTime)) {
+  const lastChanceReminderTime = parseTimeOfDay(input.lastChanceReminderTime);
+  if (!lastChanceReminderTime) {
     return { ok: false, error: "Enter the last-chance reminder time as HH:mm (00:00-23:59)." };
   }
 
@@ -71,8 +81,8 @@ export function parseProfileInput(input: ProfileInput): ProfileParseResult {
     value: {
       ...cleaned,
       timezone,
-      morningReminderTime: input.morningReminderTime,
-      lastChanceReminderTime: input.lastChanceReminderTime,
+      morningReminderTime,
+      lastChanceReminderTime,
       remindersEnabled: input.remindersEnabled,
     },
   };

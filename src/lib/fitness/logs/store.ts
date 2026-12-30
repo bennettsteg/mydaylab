@@ -1,7 +1,14 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { dayOfUtcMidnight, localDate, utcMidnightOf, zonedTimeToInstant } from "@/lib/time";
+import {
+  dayOfUtcMidnight,
+  type LocalDate,
+  localDate,
+  MIDNIGHT,
+  utcMidnightOf,
+  zonedTimeToInstant,
+} from "@/lib/time";
 import { HAS_TICKED_SETS, NO_TICKED_SETS, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import { asId, type Id, isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
@@ -45,28 +52,28 @@ export interface LogExerciseDetail {
 
 export interface LogDetail {
   id: string;
-  date: string;
+  date: LocalDate;
   workoutName: string | null;
   exercises: LogExerciseDetail[];
 }
 
 export interface LogSummary {
   id: string;
-  date: string;
+  date: LocalDate;
   workoutName: string | null;
   exerciseNames: string[];
   setCount: number;
 }
 
 export interface LogPageData {
-  today: string;
+  today: LocalDate;
   timeZone: string;
   inProgress: LogSummary[];
   recent: LogSummary[];
 }
 
 async function deleteStaleEmptyLogs(userId: string, timeZone: string, now: Date): Promise<void> {
-  const startOfToday = zonedTimeToInstant(localDate(now, timeZone), "00:00", timeZone);
+  const startOfToday = zonedTimeToInstant(localDate(now, timeZone), MIDNIGHT, timeZone);
   await prisma.fitnessWorkoutLog.deleteMany({
     where: { userId, createdAt: { lt: startOfToday }, ...NO_TICKED_SETS },
   });

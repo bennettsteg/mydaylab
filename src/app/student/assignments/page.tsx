@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { getProfile } from "@/lib/profile/profile";
 import { DEFAULT_TIMEZONE } from "@/lib/profile/validation";
 import { requireUserId } from "@/lib/session";
+import { formatIsoInstant } from "@/lib/time";
 
 import { AssignmentsView } from "./AssignmentsView";
 
@@ -31,7 +32,7 @@ export default async function AssignmentsPage({
         title: a.title,
         notes: a.notes,
         courseId: a.courseId,
-        dueAt: a.dueAt.toISOString(),
+        dueAt: formatIsoInstant(a.dueAt),
       }))}
     />
   );

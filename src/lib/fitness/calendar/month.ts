@@ -1,5 +1,5 @@
 import { MIN_LOG_YEAR } from "@/lib/fitness/logs/validation";
-import { isCalendarDay, type YearMonth } from "@/lib/time";
+import { type LocalDate, monthOfDay, parseLocalDate, type YearMonth } from "@/lib/time";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -26,17 +26,15 @@ export function parseMonthParam(value: unknown): YearMonth | null {
   return parseYearMonth({ year: Number(match[1]), month: Number(match[2]) });
 }
 
-export function parseDayParam(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-  const year = Number(match[1]);
-  if (year < MIN_LOG_YEAR || year > MAX_YEAR) return null;
-  return isCalendarDay(value) ? value : null;
+export function parseDayParam(value: unknown): LocalDate | null {
+  const day = parseLocalDate(value);
+  if (!day) return null;
+  const { year } = monthOfDay(day);
+  return year < MIN_LOG_YEAR || year > MAX_YEAR ? null : day;
 }
 
-export function groupLogsByDay<T extends { date: string }>(logs: T[]): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
+export function groupLogsByDay<T extends { date: LocalDate }>(logs: T[]): Map<LocalDate, T[]> {
+  const groups = new Map<LocalDate, T[]>();
   for (const log of logs) {
     const group = groups.get(log.date);
     if (group) group.push(log);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { groupLogsByDay, monthParam, parseDayParam, parseMonthParam, parseYearMonth } from "./month";
+import { asLocalDate } from "@/lib/time";
 
 describe("parsing what a link carries", () => {
   it("reads a month as YYYY-MM and round-trips it", () => {
@@ -52,7 +53,7 @@ describe("parsing what a link carries", () => {
 });
 
 describe("groupLogsByDay", () => {
-  const log = (id: string, date: string) => ({ id, date });
+  const log = (id: string, date: string) => ({ id, date: asLocalDate(date) });
 
   it("groups Logs under the stored day they carry, two Logs on one day included", () => {
     const grouped = groupLogsByDay([
@@ -60,8 +61,8 @@ describe("groupLogsByDay", () => {
       log("b", "2026-12-22"),
       log("c", "2026-12-20"),
     ]);
-    expect(grouped.get("2026-12-20")?.map((l) => l.id)).toEqual(["a", "c"]);
-    expect(grouped.get("2026-12-22")?.map((l) => l.id)).toEqual(["b"]);
+    expect(grouped.get(asLocalDate("2026-12-20"))?.map((l) => l.id)).toEqual(["a", "c"]);
+    expect(grouped.get(asLocalDate("2026-12-22"))?.map((l) => l.id)).toEqual(["b"]);
     expect(grouped.size).toBe(2);
   });
 

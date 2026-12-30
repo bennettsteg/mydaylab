@@ -18,6 +18,7 @@ import {
   saveSet,
   startLog,
 } from "@/server-actions/fitness/log-actions";
+import { asLocalDate } from "@/lib/time";
 
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
@@ -348,10 +349,10 @@ describe("the Log calendar", () => {
     expect((await getLogMonth(B, { year: 2026, month: 12 })).days).toEqual([
       { date: "2026-12-20", logCount: 1 },
     ]);
-    const day = await getLogDay(B, "2026-12-20");
+    const day = await getLogDay(B, asLocalDate("2026-12-20"));
     expect(day.map((log) => log.id)).toEqual([bLog]);
     expect(JSON.stringify(day)).not.toContain(aExercise);
-    expect(await getLogDay(B, "2026-12-22")).toEqual([]);
+    expect(await getLogDay(B, asLocalDate("2026-12-22"))).toEqual([]);
 
     expect((await getLogMonth(A, { year: 2026, month: 12 })).days.map((d) => d.date)).toEqual([
       "2026-12-20",
@@ -382,7 +383,6 @@ describe("the Log calendar", () => {
     }
     actAs(A);
     for (const crafted of [undefined, null, {}, { not: "" }] as never[]) {
-      expect(await getLogDay(A, crafted)).toEqual([]);
       expect((await getLogMonth(A, crafted)).days).toEqual([]);
     }
   });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { asLocalDate } from "@/lib/time";
+
 import {
   MAX_REPS,
   MAX_SET_POSITION,
@@ -100,7 +102,7 @@ describe("parseSetInput", () => {
 });
 
 describe("parseLogDate", () => {
-  const today = "2026-12-29";
+  const today = asLocalDate("2026-12-29");
 
   it("defaults to today when no date is given", () => {
     expect(parseLogDate(undefined, today)).toEqual({ ok: true, value: today });

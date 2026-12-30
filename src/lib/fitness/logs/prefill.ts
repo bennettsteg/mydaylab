@@ -1,7 +1,9 @@
+import { compareLocalDates, type LocalDate } from "@/lib/time";
+
 export interface PrefillCandidate {
   exerciseId: string;
   logId: string;
-  localDate: string;
+  localDate: LocalDate;
   createdAt: Date;
 }
 
@@ -11,7 +13,8 @@ export interface PreviousSet {
 }
 
 function isMoreRecent(a: PrefillCandidate, b: PrefillCandidate): boolean {
-  if (a.localDate !== b.localDate) return a.localDate > b.localDate;
+  const byDay = compareLocalDates(a.localDate, b.localDate);
+  if (byDay !== 0) return byDay > 0;
   const byCreation = a.createdAt.getTime() - b.createdAt.getTime();
   if (byCreation !== 0) return byCreation > 0;
   return a.logId > b.logId;

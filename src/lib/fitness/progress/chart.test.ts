@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildChart, niceTicks, type ChartLayout } from "./chart";
+import { asLocalDate } from "@/lib/time";
 
 const layout: ChartLayout = {
   width: 400,
@@ -41,8 +42,8 @@ describe("buildChart", () => {
   it("positions two points on a date scale, lowest weight lowest on screen", () => {
     const chart = buildChart(
       [
-        { date: "2026-12-01", weight: 50 },
-        { date: "2026-12-08", weight: 55 },
+        { date: asLocalDate("2026-12-01"), weight: 50 },
+        { date: asLocalDate("2026-12-08"), weight: 55 },
       ],
       layout,
     );
@@ -61,9 +62,9 @@ describe("buildChart", () => {
   it("spaces points by date, not by session count", () => {
     const chart = buildChart(
       [
-        { date: "2026-12-01", weight: 50 },
-        { date: "2026-12-02", weight: 52 },
-        { date: "2026-12-31", weight: 60 },
+        { date: asLocalDate("2026-12-01"), weight: 50 },
+        { date: asLocalDate("2026-12-02"), weight: 52 },
+        { date: asLocalDate("2026-12-31"), weight: 60 },
       ],
       layout,
     );
@@ -76,8 +77,8 @@ describe("buildChart", () => {
   it("labels the date axis from first to last day", () => {
     const chart = buildChart(
       [
-        { date: "2026-12-01", weight: 50 },
-        { date: "2026-12-08", weight: 55 },
+        { date: asLocalDate("2026-12-01"), weight: 50 },
+        { date: asLocalDate("2026-12-08"), weight: 55 },
       ],
       layout,
     );
@@ -92,7 +93,7 @@ describe("buildChart", () => {
   });
 
   it("one point sits in the middle of the plot with a padded value axis and no line", () => {
-    const chart = buildChart([{ date: "2026-12-01", weight: 50 }], layout);
+    const chart = buildChart([{ date: asLocalDate("2026-12-01"), weight: 50 }], layout);
     expect(chart.points).toEqual([{ x: middleX, y: middleY }]);
     expect(chart.yTicks.map((t) => t.value)).toEqual([45, 50, 55]);
     expect(chart.xTicks).toEqual([{ day: "2026-12-01", x: middleX }]);
@@ -102,8 +103,8 @@ describe("buildChart", () => {
   it("points on one day share an x and still get a line", () => {
     const chart = buildChart(
       [
-        { date: "2026-12-01", weight: 50 },
-        { date: "2026-12-01", weight: 55 },
+        { date: asLocalDate("2026-12-01"), weight: 50 },
+        { date: asLocalDate("2026-12-01"), weight: 55 },
       ],
       layout,
     );
@@ -115,8 +116,8 @@ describe("buildChart", () => {
   it("equal weights draw a flat line inside the plot", () => {
     const chart = buildChart(
       [
-        { date: "2026-12-01", weight: 50 },
-        { date: "2026-12-08", weight: 50 },
+        { date: asLocalDate("2026-12-01"), weight: 50 },
+        { date: asLocalDate("2026-12-08"), weight: 50 },
       ],
       layout,
     );
@@ -126,7 +127,7 @@ describe("buildChart", () => {
   });
 
   it("never draws the value axis below zero", () => {
-    const chart = buildChart([{ date: "2026-12-01", weight: 0.5 }], layout);
+    const chart = buildChart([{ date: asLocalDate("2026-12-01"), weight: 0.5 }], layout);
     expect(Math.min(...chart.yTicks.map((t) => t.value))).toBeGreaterThanOrEqual(0);
   });
 

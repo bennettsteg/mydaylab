@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { asId } from "@/lib/ids";
-import { utcMidnightOf } from "@/lib/time";
+import { asLocalDate, type LocalDate, utcMidnightOf } from "@/lib/time";
 
 import { getProgression } from "./store";
 
@@ -39,7 +39,7 @@ const exercise = (userId: string, name: string, extra: { unit?: "KG" | "LB"; arc
 async function log(
   userId: string,
   exerciseId: string,
-  date: string,
+  date: LocalDate,
   sets: [number, number][],
   createdAt = new Date(`${date}T12:00:00Z`),
 ) {
@@ -60,8 +60,8 @@ async function log(
 describe("getProgression", () => {
   it("charts an Exercise logged at 50 then 55: start, current, change and best", async () => {
     const id = await exercise(USER_ID, "Bench Press");
-    await log(USER_ID, id, "2026-12-01", [[50, 8]]);
-    await log(USER_ID, id, "2026-12-08", [[55, 5]]);
+    await log(USER_ID, id, asLocalDate("2026-12-01"), [[50, 8]]);
+    await log(USER_ID, id, asLocalDate("2026-12-08"), [[55, 5]]);
 
     const result = await getProgression(USER_ID, id);
     expect(result).not.toBeNull();
@@ -74,7 +74,7 @@ describe("getProgression", () => {
   });
   it("takes each Log's heaviest Set, with decimals and its reps", async () => {
     const id = await exercise(USER_ID, "Row");
-    await log(USER_ID, id, "2026-12-01", [
+    await log(USER_ID, id, asLocalDate("2026-12-01"), [
       [40, 12],
       [52.5, 6],
       [45, 10],
@@ -86,9 +86,9 @@ describe("getProgression", () => {
   });
   it("orders by Log date, then creation time, for Logs on one day and backdated ones", async () => {
     const id = await exercise(USER_ID, "Squat");
-    await log(USER_ID, id, "2026-12-10", [[70, 5]]);
-    await log(USER_ID, id, "2026-12-02", [[60, 5]], new Date("2026-12-12T10:00:00Z"));
-    await log(USER_ID, id, "2026-12-10", [[75, 3]], new Date("2026-12-10T20:00:00Z"));
+    await log(USER_ID, id, asLocalDate("2026-12-10"), [[70, 5]]);
+    await log(USER_ID, id, asLocalDate("2026-12-02"), [[60, 5]], new Date("2026-12-12T10:00:00Z"));
+    await log(USER_ID, id, asLocalDate("2026-12-10"), [[75, 3]], new Date("2026-12-10T20:00:00Z"));
     const result = await getProgression(USER_ID, id);
     expect(result!.points.map((p) => [p.date, p.weight])).toEqual([
       ["2026-12-02", 60],
@@ -98,7 +98,7 @@ describe("getProgression", () => {
   });
   it("keeps an archived Exercise's history", async () => {
     const id = await exercise(USER_ID, "Retired lift", { archived: true });
-    await log(USER_ID, id, "2026-12-01", [[30, 10]]);
+    await log(USER_ID, id, asLocalDate("2026-12-01"), [[30, 10]]);
     const result = await getProgression(USER_ID, id);
     expect(result!.exercise.archived).toBe(true);
     expect(result!.points).toHaveLength(1);
@@ -106,8 +106,8 @@ describe("getProgression", () => {
   it("answers in the Exercise's own unit, with no conversion", async () => {
     const lb = await exercise(USER_ID, "Leg press (lb)", { unit: "LB" });
     const kg = await exercise(USER_ID, "Leg press (kg)", { unit: "KG" });
-    await log(USER_ID, lb, "2026-12-01", [[225, 5]]);
-    await log(USER_ID, kg, "2026-12-01", [[100, 5]]);
+    await log(USER_ID, lb, asLocalDate("2026-12-01"), [[225, 5]]);
+    await log(USER_ID, kg, asLocalDate("2026-12-01"), [[100, 5]]);
 
     const inLb = await getProgression(USER_ID, lb);
     expect(inLb!.exercise.unit).toBe("LB");
@@ -117,7 +117,7 @@ describe("getProgression", () => {
   it("ignores Sets of other Exercises in the same Log", async () => {
     const bench = await exercise(USER_ID, "Bench");
     const fly = await exercise(USER_ID, "Fly");
-    const logId = await log(USER_ID, bench, "2026-12-01", [[50, 8]]);
+    const logId = await log(USER_ID, bench, asLocalDate("2026-12-01"), [[50, 8]]);
     await prisma.fitnessLogExercise.create({
       data: { userId: USER_ID, logId, exerciseId: fly, position: 1 },
     });
@@ -144,7 +144,7 @@ describe("getProgression", () => {
   });
   it("answers null for an Exercise that does not exist, or is another account's", async () => {
     const theirs = await exercise(OTHER_USER_ID, "Their bench");
-    await log(OTHER_USER_ID, theirs, "2026-12-01", [[100, 5]]);
+    await log(OTHER_USER_ID, theirs, asLocalDate("2026-12-01"), [[100, 5]]);
     expect(await getProgression(USER_ID, theirs)).toBeNull();
     expect(await getProgression(USER_ID, asId("no-such-exercise"))).toBeNull();
   });

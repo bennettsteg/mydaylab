@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatUpToTwoDecimals } from "@/lib/student/grades/format";
+import type { LocalDate } from "@/lib/time";
 import { addGradeEntry, updateGradeEntry } from "@/server-actions/student/grade-actions";
 
 export interface EditableEntry {
@@ -29,7 +30,7 @@ export interface EditableEntry {
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  date: string | null;
+  date: LocalDate | null;
 }
 
 interface EntryFormDialogProps {

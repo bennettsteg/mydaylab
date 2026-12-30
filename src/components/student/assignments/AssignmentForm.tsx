@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeInput } from "@/components/ui/time-input";
-import { zonedTimeToInstant } from "@/lib/time";
+import { formatIsoInstant, parseLocalDate, parseTimeOfDay, zonedTimeToInstant } from "@/lib/time";
 import { createAssignment, updateAssignment } from "@/server-actions/student/assignment-actions";
 
 export interface CourseOption {
@@ -79,12 +79,18 @@ export function AssignmentForm({
     setSubmitting(true);
     setError(null);
     try {
-      const due = zonedTimeToInstant(values.day, values.time, timeZone);
+      const day = parseLocalDate(values.day);
+      const time = parseTimeOfDay(values.time);
+      if (!day || !time) {
+        setError("Choose a due date and time.");
+        return;
+      }
+      const due = zonedTimeToInstant(day, time, timeZone);
       const input = {
         title: values.title,
         notes: values.notes.trim() || null,
         courseId: values.courseId,
-        dueAtIso: due.toISOString(),
+        dueAtIso: formatIsoInstant(due),
       };
       if (isEdit && initialValues.id) {
         const result = await updateAssignment(initialValues.id, input);

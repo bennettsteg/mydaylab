@@ -1,4 +1,4 @@
-import { dayFromNumber, dayNumber } from "@/lib/time";
+import { dayFromNumber, dayNumber, type LocalDate } from "@/lib/time";
 
 import { round2 } from "./rounding";
 
@@ -30,14 +30,14 @@ export interface ChartLayout {
 }
 
 export interface ChartInputPoint {
-  date: string;
+  date: LocalDate;
   weight: number;
 }
 
 export interface Chart {
   points: { x: number; y: number }[];
   yTicks: { value: number; y: number }[];
-  xTicks: { day: string; x: number }[];
+  xTicks: { day: LocalDate; x: number }[];
   linePath: string;
 }
 

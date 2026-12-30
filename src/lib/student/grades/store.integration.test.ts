@@ -14,6 +14,7 @@ import {
   updateCategory,
   updateEntry,
 } from "./store";
+import { asLocalDate } from "@/lib/time";
 
 const USER_ID = `grades-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `grades-other-${process.pid}-${Date.now()}`;
@@ -117,7 +118,7 @@ describe("Grade Entries", () => {
       categoryId: asId(labs!.id),
       pointsEarned: 7.5,
       pointsPossible: 8,
-      date: "2026-10-14",
+      date: asLocalDate("2026-10-14"),
     });
 
     expect(moved).toBe(true);
@@ -144,7 +145,7 @@ describe("Grade Entries", () => {
         else process.env.TZ = originalZone;
       });
 
-      it.each(["2026-12-31", "2026-01-01", "2026-03-08"])(
+      it.each(["2026-12-31", "2026-01-01", "2026-03-08"].map(asLocalDate))(
         "keeps the day an entry was dated: %s",
         async (day) => {
           const course = await newCourse(USER_ID, "Web Applications");

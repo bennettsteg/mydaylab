@@ -1,3 +1,5 @@
+import { compareLocalDates, type LocalDate, monthOfDay, parseLocalDate } from "@/lib/time";
+
 export const MAX_WEIGHT = 2000;
 export const WEIGHT_DECIMALS = 2;
 export const MAX_REPS = 999;
@@ -71,25 +73,15 @@ export function parseSetInput(input: SetInput): Parsed<ParsedSet> {
   return { ok: true, value: { weight: weight.value, reps: reps.value, position } };
 }
 
-export function parseLogDate(raw: unknown, today: string): Parsed<string> {
+export function parseLogDate(raw: unknown, today: LocalDate): Parsed<LocalDate> {
   if (isBlank(raw)) return { ok: true, value: today };
-  const invalid = { ok: false, error: "Choose a valid date." } as const;
-  if (typeof raw !== "string") return invalid;
-
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  if (!match) return invalid;
-  const [year, month, day] = match.slice(1).map(Number);
-  const real = new Date(Date.UTC(year, month - 1, day));
-  if (
-    real.getUTCFullYear() !== year ||
-    real.getUTCMonth() !== month - 1 ||
-    real.getUTCDate() !== day
-  ) {
-    return invalid;
-  }
-  if (year < MIN_LOG_YEAR) {
+  const day = parseLocalDate(raw);
+  if (!day) return { ok: false, error: "Choose a valid date." };
+  if (monthOfDay(day).year < MIN_LOG_YEAR) {
     return { ok: false, error: `Choose a date from the year ${MIN_LOG_YEAR} on.` };
   }
-  if (raw > today) return { ok: false, error: "Choose today or an earlier day." };
-  return { ok: true, value: raw };
+  if (compareLocalDates(day, today) > 0) {
+    return { ok: false, error: "Choose today or an earlier day." };
+  }
+  return { ok: true, value: day };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatAxisDay, formatChange, formatWeight } from "./format";
+import { asLocalDate } from "@/lib/time";
 
 describe("formatWeight", () => {
   it("shows the number as entered with the Exercise's unit", () => {
@@ -20,8 +21,8 @@ describe("formatChange", () => {
 
 describe("formatAxisDay", () => {
   it("is a short month and day, with a two-digit year only when asked", () => {
-    expect(formatAxisDay("2026-12-29", false)).toBe("Dec 29");
-    expect(formatAxisDay("2026-12-29", true)).toBe("Dec 29 ’26");
-    expect(formatAxisDay("2027-01-01", false)).toBe("Jan 1");
+    expect(formatAxisDay(asLocalDate("2026-12-29"), false)).toBe("Dec 29");
+    expect(formatAxisDay(asLocalDate("2026-12-29"), true)).toBe("Dec 29 ’26");
+    expect(formatAxisDay(asLocalDate("2027-01-01"), false)).toBe("Jan 1");
   });
 });

@@ -1,4 +1,6 @@
 import { cachedZonedFormatter } from "./formatters";
+import type { LocalDate } from "./plainDay";
+import type { TimeOfDay } from "./timeOfDay";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -48,7 +50,7 @@ function resolveSpringForwardGap(wallAsUtc: number, timeZone: string): number {
  * by the length of the gap (02:30 becomes 03:30). Throws `RangeError` on a malformed day
  * or time.
  */
-export function zonedTimeToInstant(day: string, time: string, timeZone: string): Date {
+export function zonedTimeToInstant(day: LocalDate, time: TimeOfDay, timeZone: string): Date {
   const dayMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(time);
   if (!dayMatch || !timeMatch) throw new RangeError(`Invalid local date/time: "${day}" "${time}"`);

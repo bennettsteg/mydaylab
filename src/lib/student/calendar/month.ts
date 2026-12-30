@@ -1,4 +1,4 @@
-import { localDate, monthOfDay, type YearMonth } from "@/lib/time";
+import { type LocalDate, localDate, monthOfDay, type YearMonth } from "@/lib/time";
 
 export function monthOf(instant: Date, timeZone: string): YearMonth {
   return monthOfDay(localDate(instant, timeZone));
@@ -7,8 +7,8 @@ export function monthOf(instant: Date, timeZone: string): YearMonth {
 export function groupByDueDay<T extends { dueAt: Date }>(
   assignments: T[],
   timeZone: string,
-): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
+): Map<LocalDate, T[]> {
+  const groups = new Map<LocalDate, T[]>();
   const sorted = [...assignments].sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
   for (const assignment of sorted) {
     const key = localDate(assignment.dueAt, timeZone);

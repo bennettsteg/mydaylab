@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { Id } from "@/lib/ids";
-import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/time";
+import { dayOfUtcMidnight, type LocalDate, utcMidnightOf } from "@/lib/time";
 
 import { currentGrade } from "./currentGrade";
 import type { CategoryInput, ParsedEntry } from "./validation";
@@ -11,7 +11,7 @@ export interface GradeEntryRow {
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  date: string | null;
+  date: LocalDate | null;
 }
 
 export interface GradeCategoryRow {

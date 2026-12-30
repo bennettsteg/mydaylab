@@ -15,14 +15,21 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { newAssignmentValues, visibleAssignments } from "@/lib/student/assignments/list";
 import { assignmentStatus } from "@/lib/student/assignments/status";
-import { formatDueDay, formatDueTime, localDate, localTimeOfDay } from "@/lib/time";
+import {
+  formatDueDay,
+  formatDueTime,
+  instantOf,
+  type IsoInstant,
+  localDate,
+  localTimeOfDay,
+} from "@/lib/time";
 
 export interface AssignmentDTO {
   id: string;
   title: string;
   notes: string | null;
   courseId: string;
-  dueAt: string;
+  dueAt: IsoInstant;
 }
 
 const ALL_COURSES = "all";
@@ -60,7 +67,7 @@ export function AssignmentsView({
   }
 
   function editValues(assignment: AssignmentDTO): AssignmentFormValues {
-    const due = new Date(assignment.dueAt);
+    const due = instantOf(assignment.dueAt);
     return {
       id: assignment.id,
       title: assignment.title,
@@ -160,7 +167,7 @@ export function AssignmentsView({
               </div>
               <ul className="divide-y divide-border">
                 {rows.map((assignment) => {
-                  const due = new Date(assignment.dueAt);
+                  const due = instantOf(assignment.dueAt);
                   const status = assignmentStatus(due, now, timeZone);
                   const course = courseById.get(assignment.courseId);
                   return (

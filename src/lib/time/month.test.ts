@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { monthBounds, monthGrid, monthOfDay, monthTitle, shiftMonth } from "./month";
+import { asLocalDate } from "./plainDay";
 
 describe("monthGrid", () => {
   it("lays October 2026 out as five Sunday-first weeks, padded with blanks", () => {
@@ -53,8 +54,8 @@ describe("shiftMonth", () => {
 
 describe("monthOfDay", () => {
   it("reads the month a plain day belongs to, with no timezone in it", () => {
-    expect(monthOfDay("2026-12-31")).toEqual({ year: 2026, month: 12 });
-    expect(monthOfDay("2027-01-01")).toEqual({ year: 2027, month: 1 });
+    expect(monthOfDay(asLocalDate("2026-12-31"))).toEqual({ year: 2026, month: 12 });
+    expect(monthOfDay(asLocalDate("2027-01-01"))).toEqual({ year: 2027, month: 1 });
   });
 });
 

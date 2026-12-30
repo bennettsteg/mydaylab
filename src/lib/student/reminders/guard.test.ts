@@ -6,13 +6,14 @@ import {
   type ReminderGuardInput,
   type ReminderPendingInput,
 } from "./guard";
+import { asLocalDate, asTimeOfDay } from "@/lib/time";
 
 const NY = "America/New_York";
 const NY_SPRING_FORWARD_2027 = "2027-03-14";
 
 const pending: ReminderPendingInput = {
   remindersEnabled: true,
-  reminderTime: "08:00",
+  reminderTime: asTimeOfDay("08:00"),
   timeZone: NY,
   lastSentLocalDate: null,
   now: new Date("2026-10-26T08:00:00-04:00"),
@@ -36,11 +37,11 @@ describe("reminderDue", () => {
   });
 
   it("is not due when a Reminder was already sent today (local date)", () => {
-    expect(due({ lastSentLocalDate: "2026-10-26" })).toBe(false);
+    expect(due({ lastSentLocalDate: asLocalDate("2026-10-26") })).toBe(false);
   });
 
   it("is due again on the next local day", () => {
-    expect(due({ lastSentLocalDate: "2026-10-25" })).toBe(true);
+    expect(due({ lastSentLocalDate: asLocalDate("2026-10-25") })).toBe(true);
   });
 
   it("waits 15 minutes after a failed attempt, then is due again", () => {
@@ -65,12 +66,12 @@ describe("reminderDue", () => {
 
   it("uses the local date, not the UTC date, for 'already sent today'", () => {
     const now = new Date("2026-10-26T23:30:00-04:00");
-    expect(due({ now, lastSentLocalDate: "2026-10-26" })).toBe(false);
-    expect(due({ now, lastSentLocalDate: "2026-10-27" })).toBe(true);
+    expect(due({ now, lastSentLocalDate: asLocalDate("2026-10-26") })).toBe(false);
+    expect(due({ now, lastSentLocalDate: asLocalDate("2026-10-27") })).toBe(true);
   });
 
   it("fires on a spring-forward day when the reminder time is skipped", () => {
-    const input = { reminderTime: "02:30", timeZone: NY } as const;
+    const input = { reminderTime: asTimeOfDay("02:30"), timeZone: NY };
     const lastMinuteBeforeTheJump = new Date(`${NY_SPRING_FORWARD_2027}T01:59:00-05:00`);
     const firstMinuteAfterTheJump = new Date(`${NY_SPRING_FORWARD_2027}T03:00:00-04:00`);
     expect(due({ ...input, now: lastMinuteBeforeTheJump })).toBe(false);
@@ -81,6 +82,6 @@ describe("reminderDue", () => {
 describe("reminderPending", () => {
   it("is every check but the count, so the tick can ask it before counting Assignments", () => {
     expect(reminderPending(pending)).toBe(true);
-    expect(reminderPending({ ...pending, lastSentLocalDate: "2026-10-26" })).toBe(false);
+    expect(reminderPending({ ...pending, lastSentLocalDate: asLocalDate("2026-10-26") })).toBe(false);
   });
 });

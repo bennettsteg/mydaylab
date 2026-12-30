@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { daysOfWeek, isInWeek, weekContaining, weekOf } from "./week";
+import { asLocalDate } from "./plainDay";
 
 const TUESDAY_10AM_CHICAGO = new Date("2026-12-29T16:00:00Z");
 const SUNDAY_EVENING_CHICAGO_MONDAY_NOON_TOKYO = new Date("2026-12-28T03:00:00Z");
@@ -9,23 +10,23 @@ const MONDAY_AFTER_CLOCKS_WENT_FORWARD = new Date("2026-03-09T12:00:00Z");
 
 describe("weekContaining", () => {
   it("is the Monday to Sunday week around a plain day", () => {
-    expect(weekContaining("2026-12-29")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(weekContaining(asLocalDate("2026-12-29"))).toEqual({ start: "2026-12-28", end: "2027-01-03" });
   });
 
   it("starts on the day itself for a Monday and ends on it for a Sunday", () => {
-    expect(weekContaining("2026-12-28")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
-    expect(weekContaining("2027-01-03")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(weekContaining(asLocalDate("2026-12-28"))).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(weekContaining(asLocalDate("2027-01-03"))).toEqual({ start: "2026-12-28", end: "2027-01-03" });
   });
 
   it("crosses month and year ends", () => {
-    expect(weekContaining("2027-01-01")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
-    expect(weekContaining("2026-10-31")).toEqual({ start: "2026-10-26", end: "2026-11-01" });
+    expect(weekContaining(asLocalDate("2027-01-01"))).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(weekContaining(asLocalDate("2026-10-31"))).toEqual({ start: "2026-10-26", end: "2026-11-01" });
   });
 });
 
 describe("daysOfWeek", () => {
   it("lists the seven days Monday first", () => {
-    expect(daysOfWeek({ start: "2026-12-28", end: "2027-01-03" })).toEqual([
+    expect(daysOfWeek({ start: asLocalDate("2026-12-28"), end: asLocalDate("2027-01-03") })).toEqual([
       "2026-12-28",
       "2026-12-29",
       "2026-12-30",
@@ -38,13 +39,13 @@ describe("daysOfWeek", () => {
 });
 
 describe("isInWeek", () => {
-  const week = { start: "2026-12-28", end: "2027-01-03" };
+  const week = { start: asLocalDate("2026-12-28"), end: asLocalDate("2027-01-03") };
 
   it("includes both ends and excludes the days around", () => {
-    expect(isInWeek("2026-12-28", week)).toBe(true);
-    expect(isInWeek("2027-01-03", week)).toBe(true);
-    expect(isInWeek("2026-12-27", week)).toBe(false);
-    expect(isInWeek("2027-01-04", week)).toBe(false);
+    expect(isInWeek(asLocalDate("2026-12-28"), week)).toBe(true);
+    expect(isInWeek(asLocalDate("2027-01-03"), week)).toBe(true);
+    expect(isInWeek(asLocalDate("2026-12-27"), week)).toBe(false);
+    expect(isInWeek(asLocalDate("2027-01-04"), week)).toBe(false);
   });
 });
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Weekday } from "./weekday";
 import { meetingSummary, parseCourseInput, type CourseInput, type CourseSchedule } from "./validation";
+import { asTimeOfDay } from "@/lib/time";
 
 const base: CourseInput = {
   name: "Web Applications",
@@ -51,14 +52,14 @@ describe("parseCourseInput", () => {
   });
 
   it("requires valid times when days are chosen", () => {
-    expect(error(withSchedule({ start: "", end: "" }))).toMatch(/time/i);
-    expect(error(withSchedule({ start: "9:30" }))).toMatch(/time/i);
-    expect(error(withSchedule({ end: "24:00" }))).toMatch(/time/i);
+    expect(error(withSchedule({ start: asTimeOfDay(""), end: asTimeOfDay("") }))).toMatch(/time/i);
+    expect(error(withSchedule({ start: asTimeOfDay("9:30") }))).toMatch(/time/i);
+    expect(error(withSchedule({ end: asTimeOfDay("24:00") }))).toMatch(/time/i);
   });
 
   it("requires the end time to be after the start time when days are chosen", () => {
-    expect(error(withSchedule({ start: "10:45", end: "10:45" }))).toMatch(/after/i);
-    expect(error(withSchedule({ start: "11:00", end: "10:00" }))).toMatch(/after/i);
+    expect(error(withSchedule({ start: asTimeOfDay("10:45"), end: asTimeOfDay("10:45") }))).toMatch(/after/i);
+    expect(error(withSchedule({ start: asTimeOfDay("11:00"), end: asTimeOfDay("10:00") }))).toMatch(/after/i);
   });
 
   it("only accepts Monday to Friday", () => {
@@ -79,10 +80,10 @@ describe("parseCourseInput", () => {
 
 describe("meetingSummary", () => {
   it("lists the days and start time of a scheduled Course", () => {
-    expect(meetingSummary(["TUESDAY", "THURSDAY"], "09:30")).toBe("Tue / Thu, 9:30 AM");
+    expect(meetingSummary(["TUESDAY", "THURSDAY"], asTimeOfDay("09:30"))).toBe("Tue / Thu, 9:30 AM");
   });
 
   it("is null for an unscheduled Course", () => {
-    expect(meetingSummary([], "")).toBeNull();
+    expect(meetingSummary([], asTimeOfDay(""))).toBeNull();
   });
 });

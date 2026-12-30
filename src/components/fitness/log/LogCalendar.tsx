@@ -4,13 +4,20 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { monthParam } from "@/lib/fitness/calendar/month";
 import type { LogMonthDay } from "@/lib/fitness/calendar/store";
-import { monthGrid, monthOfDay, monthTitle, shiftMonth, type YearMonth } from "@/lib/time";
+import {
+  type LocalDate,
+  monthGrid,
+  monthOfDay,
+  monthTitle,
+  shiftMonth,
+  type YearMonth,
+} from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const monthHref = (value: YearMonth) => `/fitness/log?month=${monthParam(value)}`;
-const dayHref = (shown: YearMonth, day: string) =>
+const dayHref = (shown: YearMonth, day: LocalDate) =>
   `/fitness/log?month=${monthParam(shown)}&day=${day}#day-logs`;
 
 export function LogCalendar({
@@ -21,8 +28,8 @@ export function LogCalendar({
 }: {
   shown: YearMonth;
   days: LogMonthDay[];
-  today: string;
-  selected: string | null;
+  today: LocalDate;
+  selected: LocalDate | null;
 }) {
   const logged = new Map(days.map((entry) => [entry.date, entry.logCount]));
   const title = monthTitle(shown);

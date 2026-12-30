@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { LocalDate } from "@/lib/time";
 
 export interface ReminderFields {
   sentDateField: "morningSentLocalDate" | "lastChanceSentLocalDate";
@@ -6,7 +7,7 @@ export interface ReminderFields {
 }
 
 export interface ObservedReminderState {
-  sentLocalDate: string | null;
+  sentLocalDate: LocalDate | null;
   failedAt: Date | null;
 }
 
@@ -19,7 +20,7 @@ export async function claimReminder(
   userId: string,
   fields: ReminderFields,
   observed: ObservedReminderState,
-  today: string,
+  today: LocalDate,
 ): Promise<ReminderClaim | null> {
   if (!(await claimedForToday(userId, fields, observed, today))) return null;
   return {
@@ -42,7 +43,7 @@ async function claimedForToday(
   userId: string,
   fields: ReminderFields,
   observed: ObservedReminderState,
-  today: string,
+  today: LocalDate,
 ): Promise<boolean> {
   const neverRecorded = observed.sentLocalDate === null && observed.failedAt === null;
   if (neverRecorded) {

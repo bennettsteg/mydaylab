@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
+import { parseTimeOfDay } from "@/lib/time";
 import { ScheduleGrid, type CourseScheduleDTO } from "@/components/student/courses/ScheduleGrid";
 
 export default async function SchedulePage() {
@@ -10,16 +11,23 @@ export default async function SchedulePage() {
     orderBy: { startTime: "asc" },
   });
 
-  const courseDTOs: CourseScheduleDTO[] = courses.map((course) => ({
-    id: course.id,
-    name: course.name,
-    code: course.code,
-    location: course.location,
-    daysOfWeek: course.daysOfWeek,
-    startTime: course.startTime,
-    endTime: course.endTime,
-    color: course.color,
-  }));
+  const courseDTOs = courses.flatMap((course): CourseScheduleDTO[] => {
+    const startTime = parseTimeOfDay(course.startTime);
+    const endTime = parseTimeOfDay(course.endTime);
+    if (!startTime || !endTime) return [];
+    return [
+      {
+        id: course.id,
+        name: course.name,
+        code: course.code,
+        location: course.location,
+        daysOfWeek: course.daysOfWeek,
+        startTime,
+        endTime,
+        color: course.color,
+      },
+    ];
+  });
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4">

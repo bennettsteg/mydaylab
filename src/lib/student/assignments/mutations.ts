@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { asId, type Id, isId } from "@/lib/ids";
+import { instantOf, parseIsoInstant } from "@/lib/time";
 
 export interface AssignmentInput {
   title: string;
@@ -18,10 +19,11 @@ async function resolveAssignmentInput(userId: string, input: AssignmentInput) {
   if (!course) {
     throw new Error("Choose a course for this assignment.");
   }
-  const dueAt = new Date(input.dueAtIso);
-  if (Number.isNaN(dueAt.getTime())) {
+  const dueAtIso = parseIsoInstant(input.dueAtIso);
+  if (!dueAtIso) {
     throw new Error("Choose a due date and time.");
   }
+  const dueAt = instantOf(dueAtIso);
   return { title: input.title.trim(), notes: input.notes?.trim() || null, courseId: course.id, dueAt };
 }
 
