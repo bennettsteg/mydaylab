@@ -253,6 +253,7 @@ describe("deleteExercise", () => {
       ok: false,
       error:
         "This exercise has logged sets, so it can't be deleted. Archive it instead to keep your history.",
+      reason: "has-sets",
     });
     expect(await prisma.fitnessExercise.count({ where: { userId: USER_ID } })).toBe(1);
   });

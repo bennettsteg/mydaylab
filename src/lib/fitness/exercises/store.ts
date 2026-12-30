@@ -18,7 +18,15 @@ export const EXERCISE_NOT_FOUND: ActionResult = {
 };
 
 const UNIT_LOCKED: ActionResult = { ok: false, error: EXERCISE_UNIT_LOCKED_MESSAGE };
-const HAS_SETS: ActionResult = { ok: false, error: EXERCISE_HAS_SETS_MESSAGE };
+export type DeleteExerciseResult =
+  | { ok: true }
+  | { ok: false; error: string; reason?: "has-sets" };
+
+const HAS_SETS: DeleteExerciseResult = {
+  ok: false,
+  error: EXERCISE_HAS_SETS_MESSAGE,
+  reason: "has-sets",
+};
 
 export interface ExerciseRow {
   id: string;
@@ -120,7 +128,7 @@ export async function unarchiveExercise(userId: string, id: string): Promise<Act
   return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
-export async function deleteExercise(userId: string, id: string): Promise<ActionResult> {
+export async function deleteExercise(userId: string, id: string): Promise<DeleteExerciseResult> {
   if (!(await ownsExercise(userId, id))) return EXERCISE_NOT_FOUND;
   if ((await exerciseIdsWithSets(userId, [id])).has(id)) return HAS_SETS;
 

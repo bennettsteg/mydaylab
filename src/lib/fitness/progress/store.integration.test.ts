@@ -122,9 +122,11 @@ describe("getProgression", () => {
     const bench = await exercise(USER_ID, "Bench");
     const fly = await exercise(USER_ID, "Fly");
     const logId = await log(USER_ID, bench, "2026-12-01", [[50, 8]]);
-    await prisma.fitnessLogExercise.create({ data: { logId, exerciseId: fly, position: 1 } });
+    await prisma.fitnessLogExercise.create({
+      data: { userId: USER_ID, logId, exerciseId: fly, position: 1 },
+    });
     await prisma.fitnessSet.create({
-      data: { logId, exerciseId: fly, position: 0, weight: 200, reps: 1 },
+      data: { userId: USER_ID, logId, exerciseId: fly, position: 0, weight: 200, reps: 1 },
     });
     expect((await getProgression(USER_ID, bench))!.summary!.best).toBe(50);
   });

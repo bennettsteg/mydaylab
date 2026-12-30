@@ -141,17 +141,14 @@ describe("the Exercise reads themselves", () => {
     expect(JSON.stringify(lists)).not.toContain(a);
   });
 
-  it("exerciseIdsWithSets never reports another account's Exercise, or a Set in another account's Log", async () => {
+  it("exerciseIdsWithSets never reports another account's Exercise or Sets", async () => {
     const log = await prisma.fitnessWorkoutLog.create({
       data: { userId: A, localDate: new Date("2026-12-20T00:00:00Z") },
     });
-    await prisma.fitnessSet.createMany({
-      data: [
-        { logId: log.id, exerciseId: a, position: 0, weight: 50, reps: 5 },
-        { logId: log.id, exerciseId: b, position: 1, weight: 50, reps: 5 },
-      ],
+    await prisma.fitnessSet.create({
+      data: { userId: A, logId: log.id, exerciseId: a, position: 0, weight: 50, reps: 5 },
     });
     expect([...(await exerciseIdsWithSets(B, [a, b]))]).toEqual([]);
-    expect([...(await exerciseIdsWithSets(A, [a, b]))].sort()).toEqual([a, b].sort());
+    expect([...(await exerciseIdsWithSets(A, [a, b]))]).toEqual([a]);
   });
 });

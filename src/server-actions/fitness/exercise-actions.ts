@@ -6,6 +6,7 @@ import {
   archiveExercise as archiveExerciseRow,
   createExercise as createExerciseRow,
   deleteExercise as deleteExerciseRow,
+  type DeleteExerciseResult,
   EXERCISE_NOT_FOUND,
   unarchiveExercise as unarchiveExerciseRow,
   updateExercise as updateExerciseRow,
@@ -44,7 +45,7 @@ export async function unarchiveExercise(id: string): Promise<ActionResult> {
   return result;
 }
 
-export async function deleteExercise(id: string): Promise<ActionResult> {
+export async function deleteExercise(id: string): Promise<DeleteExerciseResult> {
   const userId = await requireUserId();
   if (!isId(id)) return EXERCISE_NOT_FOUND;
   const result = await deleteExerciseRow(userId, id);
