@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useResetOnOpen } from "@/components/student/useResetOnOpen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,16 +41,11 @@ export function CategoryFormDialog({
   const [weight, setWeight] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [prevOpen, setPrevOpen] = useState(open);
-
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setName(category?.name ?? "");
-      setWeight(category ? formatUpToTwoDecimals(category.weight) : "");
-      setError(null);
-    }
-  }
+  useResetOnOpen(open, () => {
+    setName(category?.name ?? "");
+    setWeight(category ? formatUpToTwoDecimals(category.weight) : "");
+    setError(null);
+  });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

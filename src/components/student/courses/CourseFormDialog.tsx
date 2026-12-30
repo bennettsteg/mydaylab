@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useResetOnOpen } from "@/components/student/useResetOnOpen";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -26,8 +27,8 @@ const DAYS = [
   { value: 5, label: "Fri" },
 ];
 
-const DEFAULT_START = "09:00";
-const DEFAULT_END = "10:00";
+const PREFILL_START_TIME = "09:00";
+const PREFILL_END_TIME = "10:00";
 
 interface CourseFormValues {
   name: string;
@@ -45,8 +46,8 @@ const emptyValues: CourseFormValues = {
   instructor: "",
   location: "",
   daysOfWeek: [],
-  startTime: DEFAULT_START,
-  endTime: DEFAULT_END,
+  startTime: PREFILL_START_TIME,
+  endTime: PREFILL_END_TIME,
 };
 
 function toValues(course: CourseCardDTO | null): CourseFormValues {
@@ -57,8 +58,8 @@ function toValues(course: CourseCardDTO | null): CourseFormValues {
     instructor: course.instructor ?? "",
     location: course.location ?? "",
     daysOfWeek: course.daysOfWeek,
-    startTime: course.startTime || DEFAULT_START,
-    endTime: course.endTime || DEFAULT_END,
+    startTime: course.startTime || PREFILL_START_TIME,
+    endTime: course.endTime || PREFILL_END_TIME,
   };
 }
 
@@ -73,15 +74,10 @@ export function CourseFormDialog({ open, onOpenChange, course, onSaved }: Course
   const [values, setValues] = useState<CourseFormValues>(emptyValues);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [prevOpen, setPrevOpen] = useState(open);
-
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setValues(toValues(course));
-      setError(null);
-    }
-  }
+  useResetOnOpen(open, () => {
+    setValues(toValues(course));
+    setError(null);
+  });
 
   const scheduled = values.daysOfWeek.length > 0;
 

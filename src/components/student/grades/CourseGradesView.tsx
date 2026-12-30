@@ -289,7 +289,7 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
       <CategoryDeleteDialog
         category={deletingCategory}
         onClose={() => setDeletingCategory(null)}
-        onDeleted={refresh}
+        refreshGrades={refresh}
       />
       <EntryFormDialog
         open={entryFormOpen}

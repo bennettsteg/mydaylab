@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useResetOnOpen } from "@/components/student/useResetOnOpen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -69,31 +70,26 @@ export function EntryFormDialog({
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [prevOpen, setPrevOpen] = useState(open);
-
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setValues(
-        entry
-          ? {
-              name: entry.name,
-              categoryId: entry.categoryId,
-              pointsEarned: formatUpToTwoDecimals(entry.pointsEarned),
-              pointsPossible: formatUpToTwoDecimals(entry.pointsPossible),
-              date: entry.date ?? "",
-            }
-          : {
-              name: "",
-              categoryId: categories[0]?.id ?? "",
-              pointsEarned: "",
-              pointsPossible: "",
-              date: "",
-            },
-      );
-      setError(null);
-    }
-  }
+  useResetOnOpen(open, () => {
+    setValues(
+      entry
+        ? {
+            name: entry.name,
+            categoryId: entry.categoryId,
+            pointsEarned: formatUpToTwoDecimals(entry.pointsEarned),
+            pointsPossible: formatUpToTwoDecimals(entry.pointsPossible),
+            date: entry.date ?? "",
+          }
+        : {
+            name: "",
+            categoryId: categories[0]?.id ?? "",
+            pointsEarned: "",
+            pointsPossible: "",
+            date: "",
+          },
+    );
+    setError(null);
+  });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

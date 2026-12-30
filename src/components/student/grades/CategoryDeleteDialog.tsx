@@ -19,10 +19,14 @@ import {
 interface CategoryDeleteDialogProps {
   category: { id: string; name: string } | null;
   onClose: () => void;
-  onDeleted: () => void;
+  refreshGrades: () => void;
 }
 
-export function CategoryDeleteDialog({ category, onClose, onDeleted }: CategoryDeleteDialogProps) {
+export function CategoryDeleteDialog({
+  category,
+  onClose,
+  refreshGrades,
+}: CategoryDeleteDialogProps) {
   const [loaded, setLoaded] = useState<{ categoryId: string; entries: number | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const categoryId = category?.id ?? null;
@@ -44,7 +48,7 @@ export function CategoryDeleteDialog({ category, onClose, onDeleted }: CategoryD
     setSubmitting(true);
     try {
       await deleteGradeCategory(category.id);
-      onDeleted();
+      refreshGrades();
       onClose();
     } finally {
       setSubmitting(false);

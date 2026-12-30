@@ -160,7 +160,7 @@ export function CoursesView({ courses }: { courses: CourseCardDTO[] }) {
       <CourseDropDialog
         course={dropping}
         onClose={() => setDropping(null)}
-        onDropped={() => router.refresh()}
+        refreshCourses={() => router.refresh()}
       />
     </div>
   );

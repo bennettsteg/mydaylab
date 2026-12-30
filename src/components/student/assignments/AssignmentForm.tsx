@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { useResetOnOpen } from "@/components/student/useResetOnOpen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,15 +63,10 @@ export function AssignmentForm({
   const [values, setValues] = useState(initialValues);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [prevOpen, setPrevOpen] = useState(open);
-
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setValues(initialValues);
-      setError(null);
-    }
-  }
+  useResetOnOpen(open, () => {
+    setValues(initialValues);
+    setError(null);
+  });
 
   const isEdit = Boolean(initialValues.id);
 
