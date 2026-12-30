@@ -37,7 +37,7 @@ export async function SettingsView({ userId }: { userId: string }) {
           installed app on iPhone, and press the button.
         </p>
         <EnableRemindersControl
-          publicKey={vapid.ok ? vapid.publicKey : null}
+          vapidPublicKey={vapid.ok ? vapid.publicKey : null}
           registeredEndpoints={pushSubscriptions.map((s) => s.endpoint)}
         />
         <p className="text-xs text-muted-foreground">
