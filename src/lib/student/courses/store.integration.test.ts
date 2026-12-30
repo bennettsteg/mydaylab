@@ -13,9 +13,7 @@ const input: CourseInput = {
   code: "CS 201",
   instructor: "Dr. Example",
   location: "Room 1",
-  daysOfWeek: ["TUESDAY", "THURSDAY"],
-  startTime: "09:30",
-  endTime: "10:45",
+  schedule: { days: ["TUESDAY", "THURSDAY"], start: "09:30", end: "10:45" },
 };
 
 beforeAll(async () => {
@@ -66,9 +64,7 @@ describe("createCourse", () => {
   it("saves an unscheduled Course", async () => {
     const result = await createCourse(USER_ID, {
       name: "Reading group",
-      daysOfWeek: [],
-      startTime: "",
-      endTime: "",
+      schedule: null,
     });
 
     expect(result).toEqual({ ok: true });
@@ -85,9 +81,7 @@ describe("updateCourse", () => {
 
     const result = await updateCourse(USER_ID, migrated.id, {
       name: "Databases",
-      daysOfWeek: [],
-      startTime: "",
-      endTime: "",
+      schedule: null,
     });
 
     expect(result).toEqual({ ok: true });
@@ -101,8 +95,7 @@ describe("updateCourse", () => {
 
     const result = await updateCourse(USER_ID, course.id, {
       ...input,
-      startTime: "11:00",
-      endTime: "10:00",
+      schedule: { days: ["TUESDAY"], start: "11:00", end: "10:00" },
     });
 
     expect(result.ok).toBe(false);
