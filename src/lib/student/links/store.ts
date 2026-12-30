@@ -16,7 +16,6 @@ export async function createLink(userId: string, input: LinkInput): Promise<void
   });
 }
 
-/** Whether this account had that Link, and so whether anything was deleted. */
 export async function deleteLink(userId: string, id: string): Promise<boolean> {
   const { count } = await prisma.link.deleteMany({ where: { id, userId } });
   return count > 0;

@@ -1,11 +1,6 @@
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// Live-database tests (needs a reachable DATABASE_URL with every migration applied): what the
-// `app_runtime` role, which the app, the worker and the account CLI connect as, may and may not
-// do. They use SET ROLE, so no password is needed or changed (roles are cluster-wide), and every
-// statement runs in a transaction that is rolled back.
-
 const PERMISSION_DENIED = "42501";
 
 const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -19,7 +14,6 @@ afterAll(async () => {
   await client.end();
 });
 
-/** Runs the statement as app_runtime and returns the SQLSTATE it failed with, or "allowed". */
 async function attempt(sql: string): Promise<string> {
   await client.query("BEGIN");
   try {

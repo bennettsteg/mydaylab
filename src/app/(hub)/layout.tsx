@@ -6,9 +6,7 @@ import { requireUserId } from "@/lib/session";
 const navLinkClass =
   "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground";
 
-/** The shell around the Hub and the Hub-level Settings: the MyDayLab brand and two links. */
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
-  // The shell itself shows no data; this keeps it from rendering without a session.
   await requireUserId();
 
   return (

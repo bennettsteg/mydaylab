@@ -19,16 +19,13 @@ import { unitLabel } from "@/lib/fitness/exercises/validation";
 interface AddExerciseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The Account's active Exercises that are not already in the Log. */
   choices: ExerciseRow[];
-  /** Whether the Account has no active Exercises at all, as opposed to all being in the Log. */
   noExercisesYet: boolean;
   onPick: (exercise: ExerciseRow) => void;
   error: string | null;
   busy: boolean;
 }
 
-/** The picker behind "Add exercise": a searchable list of the Account's Exercises. */
 export function AddExerciseDialog({
   open,
   onOpenChange,

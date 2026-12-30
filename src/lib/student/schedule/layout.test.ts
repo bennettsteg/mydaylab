@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { formatHourLabel, formatTimeOfDay, layoutDay, placeBlock } from "./layout";
 
-const PX = 48; // pixels per hour
+const PX = 48;
 
 describe("placeBlock", () => {
   it("positions a class from the 7 AM top of the grid", () => {
-    // 9:00-10:30 starts 2h below 7 AM and lasts 1.5h.
     expect(placeBlock("09:00", "10:30", PX)).toEqual({ top: 96, height: 72 });
   });
 
@@ -19,7 +18,6 @@ describe("placeBlock", () => {
   });
 
   it("clips a class that runs past 10 PM", () => {
-    // 21:00 is 14h below 7 AM; only the hour up to 22:00 is on the grid.
     expect(placeBlock("21:00", "23:00", PX)).toEqual({ top: 672, height: 48 });
   });
 
@@ -56,7 +54,6 @@ describe("layoutDay", () => {
     const byId = Object.fromEntries(blocks.map((b) => [b.id, b]));
     expect(byId.a).toMatchObject({ column: 0, columns: 2 });
     expect(byId.b).toMatchObject({ column: 1, columns: 2 });
-    // c only touches b, so it is in a new cluster of its own.
     expect(byId.c).toMatchObject({ column: 0, columns: 1 });
   });
 

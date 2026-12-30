@@ -44,7 +44,6 @@ export async function unarchiveExercise(id: string): Promise<ActionResult> {
   return result;
 }
 
-/** Deletes an Exercise that has no logged Sets; otherwise answers with a message offering Archive. */
 export async function deleteExercise(id: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!isId(id)) return EXERCISE_NOT_FOUND;

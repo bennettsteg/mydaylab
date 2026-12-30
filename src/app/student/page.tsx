@@ -17,14 +17,10 @@ import { ThisWeekStrip } from "@/components/student/dashboard/ThisWeekStrip";
 
 const NEXT_DUE_LIMIT = 5;
 
-// Rendered on the server using the saved profile timezone (not the browser's), so "today",
-// "this week" and the greeting follow the student's chosen timezone.
 export default async function DashboardPage() {
   const userId = await requireUserId();
   const now = new Date();
 
-  // The grades are read after this batch, not inside it: the local dev database (Prisma's
-  // PGlite server) drops connections beyond about three concurrent queries.
   const [profile, courses, assignments] = await Promise.all([
     getProfile(userId),
     prisma.course.findMany({ where: { userId }, orderBy: { name: "asc" } }),

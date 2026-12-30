@@ -5,9 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { verifySession, requireUserId } from "@/lib/session";
 
-// The token reader and the database are replaced, so these run without a database (as CI does).
-// The same guard against real accounts and cookies is in session.integration.test.ts.
-
 const { auth, findUser, signOut, queries } = vi.hoisted(() => ({
   auth: vi.fn(),
   findUser: vi.fn(),
@@ -16,7 +13,6 @@ const { auth, findUser, signOut, queries } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({ auth, signOut, signIn: vi.fn(), handlers: {} }));
-// Records any model that is touched, so "rejected before doing anything" can be asserted.
 vi.mock("@/lib/db", () => ({
   prisma: new Proxy(
     {},
@@ -80,16 +76,12 @@ describe("the session guard", () => {
   });
 });
 
-// Found on disk, so a page or action added later is covered without being listed here.
 const SRC = path.resolve(__dirname, "..");
 const filesUnder = (dir: string, wanted: (name: string) => boolean) =>
   readdirSync(path.join(SRC, dir), { recursive: true, encoding: "utf8" })
     .filter((file) => wanted(path.basename(file)))
     .map((file) => path.join(dir, file).replaceAll("\\", "/"));
 
-// Every page and layout in the route tree must call the guard: the Hub, Student and (once it
-// exists) Fitness. The two that can't are the root layout, which wraps the public /login too, and
-// the (auth) group, whose login page bounces signed-in visitors with verifySession() instead.
 const pages = filesUnder("app", (name) => name === "page.tsx" || name === "layout.tsx").filter(
   (file) => file !== "app/layout.tsx" && !file.startsWith("app/(auth)/"),
 );
@@ -105,7 +97,6 @@ const actions = (
   )
 )
   .flat()
-  // Signing in is how a session is made, so it is the one action that can't require one.
   .filter(([name]) => name !== "login");
 
 describe("without a session", () => {

@@ -12,15 +12,12 @@ import { enableThisDevice } from "@/lib/push/enableThisDevice";
 import { disableDevicePush, enableDevicePush, sendTestPush } from "@/server-actions/push-actions";
 
 interface EnableRemindersControlProps {
-  /** The server's VAPID public key, or null when push isn't configured. */
   publicKey: string | null;
-  /** Endpoints the server has registered, to tell whether *this* browser's subscription is known. */
   registeredEndpoints: string[];
 }
 
 type Message = { text: string; isError: boolean };
 
-/** RFC 8292 keys are base64url; `applicationServerKey` wants the raw bytes. */
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -30,7 +27,6 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/** Waits for the service worker, but never forever (it isn't registered in `next dev`). */
 async function activeRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator)) return null;
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000));
@@ -72,11 +68,6 @@ async function readFacts(
   };
 }
 
-/**
- * "Enable reminders on this device": asks for notification permission from a click (required
- * on iOS, and only possible inside the installed app there), subscribes this browser to push
- * and stores the subscription. Explains plainly when this device can't receive pushes.
- */
 export function EnableRemindersControl({
   publicKey,
   registeredEndpoints,

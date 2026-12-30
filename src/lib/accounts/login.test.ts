@@ -3,10 +3,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { authenticate, type LoginDeps, type LoginRecord } from "./login";
 import { hashPassword, verifyPassword } from "./password";
 
-// The user lookup and the attempt limiter are replaced so these run without a database (as CI
-// does); the Argon2 work is real. The same cases against the real database and Auth.js are in
-// auth.integration.test.ts, and the limiter's own rules in rate-limit*.test.ts.
-
 let owner: LoginRecord;
 
 beforeAll(async () => {
@@ -23,7 +19,6 @@ const IP = "203.0.113.7";
 
 const admitAll: LoginDeps["limiter"] = { admit: async () => true, succeeded: async () => {} };
 
-/** Runs one login attempt, recording every hash Argon2 was asked to verify against. */
 async function attempt(
   record: LoginRecord | null,
   username: string,
@@ -68,7 +63,6 @@ describe("authenticate", () => {
 
     expect(result).toBeNull();
     expect(verifiedHashes).toHaveLength(1);
-    // Same algorithm and cost parameters as a real stored hash, so the verify takes as long.
     expect(parametersOf(verifiedHashes[0])).toBe(parametersOf(owner.passwordHash!));
   });
 

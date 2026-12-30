@@ -18,11 +18,9 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel?: string;
   pending?: boolean;
-  /** Runs on "yes". The caller closes the dialog (so it can stay open on failure). */
   onConfirm: () => void;
 }
 
-/** A yes/no confirmation. Closing it any other way (No, Escape, backdrop) changes nothing. */
 export function ConfirmDialog({
   open,
   onOpenChange,

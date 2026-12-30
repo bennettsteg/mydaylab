@@ -28,7 +28,6 @@ export interface EditableEntry {
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  /** "YYYY-MM-DD" or null. */
   date: string | null;
 }
 
@@ -37,7 +36,6 @@ interface EntryFormDialogProps {
   onOpenChange: (open: boolean) => void;
   courseId: string;
   categories: Array<{ id: string; name: string }>;
-  /** The Grade Entry being edited, or null to add a new one. */
   entry: EditableEntry | null;
   onSaved: () => void;
 }
@@ -54,7 +52,6 @@ function toNumber(text: string): number {
   return text.trim() === "" ? Number.NaN : Number(text);
 }
 
-/** The one add/edit form for Grade Entries. */
 export function EntryFormDialog({
   open,
   onOpenChange,
@@ -74,7 +71,6 @@ export function EntryFormDialog({
   const [submitting, setSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
-  // Reset local state each time the dialog opens, for whichever entry (or none) it is for.
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {

@@ -1,9 +1,5 @@
 import type { AssignmentStatus } from "@/lib/student/assignments/status";
 
-/**
- * The badge for a derived Assignment status. Upcoming work (more than 7 days out) has no
- * badge. Due today shares the Due soon colours; Overdue is a distinct solid destructive pill.
- */
 export function StatusBadge({ status }: { status: AssignmentStatus }) {
   if (status === "upcoming") return null;
 

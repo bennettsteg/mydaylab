@@ -5,10 +5,6 @@ import { dayLogLabel, formatSetLine } from "@/lib/fitness/calendar/format";
 import { formatLogDay } from "@/lib/fitness/logs/format";
 import type { LogDetail } from "@/lib/fitness/logs/store";
 
-/**
- * What was logged on the day picked in the calendar: each Log with its Workout, Exercises and
- * Sets (weight and reps in the Exercise's own unit). Two Logs on one day are two cards.
- */
 export function DayLogs({ day, logs }: { day: string; logs: LogDetail[] }) {
   return (
     <section id="day-logs" className="flex scroll-mt-4 flex-col gap-2" aria-label={formatLogDay(day)}>

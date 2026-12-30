@@ -1,8 +1,3 @@
-/**
- * Header search: filters Assignments and Courses by name. Pure, so the same function serves
- * the client-side search box and its tests.
- */
-
 export interface SearchableCourse {
   id: string;
   name: string;
@@ -20,17 +15,11 @@ export interface SearchResult {
   id: string;
   title: string;
   subtitle: string;
-  /** Where choosing the result navigates to. */
   href: string;
 }
 
 export const DEFAULT_SEARCH_LIMIT = 8;
 
-/**
- * Case-insensitive substring match on Course name or code and Assignment title. Names that
- * start with the query come before names that merely contain it; within that, Courses come
- * before Assignments and each keeps the order it was given in. At most `limit` results.
- */
 export function searchDashboard(
   query: string,
   assignments: SearchableAssignment[],
@@ -75,7 +64,6 @@ export function searchDashboard(
     });
   }
 
-  // Array.prototype.sort is stable, so ties keep their Courses-then-Assignments order.
   return candidates
     .sort((a, b) => Number(b.startsWith) - Number(a.startsWith))
     .slice(0, limit)

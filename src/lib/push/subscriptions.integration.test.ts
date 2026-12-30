@@ -9,8 +9,6 @@ import {
   type PushSubscriptionInput,
 } from "./subscriptions";
 
-// Live-database tests: dedicated users are created in setup and deleted in teardown.
-
 const RUN = `${process.pid}-${Date.now()}`;
 const USER_ID = `push-sub-test-${RUN}`;
 const OTHER_USER_ID = `push-sub-test-other-${RUN}`;

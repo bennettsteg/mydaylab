@@ -23,22 +23,15 @@ import { SET_GRID, SetRowView } from "./SetRowView";
 interface ExerciseCardProps {
   logId: string;
   exercise: LogExerciseDetail;
-  /** Last time's Sets of this Exercise: the Previous column and the draft rows start from them. */
   previous: PreviousSet[];
   onRemoveExercise: () => void;
 }
 
-// Keys for rows that exist only in the browser; they never leave it.
 let draftCount = 0;
 const newKey = () => `draft-${++draftCount}`;
 
 const headerClass = "text-center text-xs font-medium uppercase text-muted-foreground";
 
-/**
- * One Exercise of the Log as a card of Set rows. Rows are drafts held here in the browser; only
- * a ticked row is a Set on the server, so ticking saves it and unticking deletes it. The card
- * keeps its own rows: the screen above never needs to know them.
- */
 export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: ExerciseCardProps) {
   const [rows, setRows] = useState<SetRow[]>(() => initialRows(exercise.sets, previous, newKey));
   const [busyKey, setBusyKey] = useState<string | null>(null);

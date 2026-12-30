@@ -1,11 +1,5 @@
-/**
- * The maths behind the Progress line chart: a date scale across, a weight scale up, tick values
- * and point positions in SVG units. Pure, so the component only draws what this returns.
- */
-
 const MS_PER_DAY = 86_400_000;
 
-/** Whole days since 1970-01-01 for a plain `YYYY-MM-DD` day (read at UTC midnight, so no zone or DST). */
 export function dayNumber(day: string): number {
   return Math.round(Date.parse(`${day}T00:00:00Z`) / MS_PER_DAY);
 }
@@ -18,10 +12,6 @@ export function dayString(days: number): string {
 const clean = (value: number) => Math.round(value * 1e10) / 1e10;
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/**
- * Evenly spaced round values (a step of 1, 2 or 5 times a power of ten) that cover [min, max],
- * aiming for about `target` intervals. Always at least two ticks.
- */
 export function niceTicks(min: number, max: number, target: number): number[] {
   const range = max - min;
   let step = 1;
@@ -42,24 +32,19 @@ export interface ChartLayout {
   width: number;
   height: number;
   margin: { top: number; right: number; bottom: number; left: number };
-  /** Space kept clear inside the plot on both sides, so end points don't sit on the axes. */
   xInset: number;
-  /** Most date labels along the bottom. */
   maxXTicks: number;
 }
 
 export interface ChartInputPoint {
-  /** `YYYY-MM-DD` */
   date: string;
   weight: number;
 }
 
 export interface Chart {
-  /** One per input point, in order. */
   points: { x: number; y: number }[];
   yTicks: { value: number; y: number }[];
   xTicks: { day: string; x: number }[];
-  /** An SVG path through the points; empty for fewer than two. */
   linePath: string;
 }
 
@@ -74,8 +59,6 @@ export function buildChart(points: ChartInputPoint[], layout: ChartLayout): Char
   const top = margin.top;
   const bottom = height - margin.bottom;
 
-  // Value axis: the data's range with a little air so the lightest point isn't on the baseline,
-  // widened to round ticks. One weight (or all equal) gets a band around it. Never below zero.
   const weights = points.map((point) => point.weight);
   const lo = Math.min(...weights);
   const hi = Math.max(...weights);
@@ -86,7 +69,6 @@ export function buildChart(points: ChartInputPoint[], layout: ChartLayout): Char
   const yOf = (weight: number) =>
     round2(bottom - ((weight - axisMin) / (axisMax - axisMin)) * (bottom - top));
 
-  // Date axis: first day to last day, linear in days. A single day sits in the middle.
   const days = points.map((point) => dayNumber(point.date));
   const firstDay = Math.min(...days);
   const lastDay = Math.max(...days);

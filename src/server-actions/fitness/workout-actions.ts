@@ -15,7 +15,6 @@ import {
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 
-/** The Exercise ids inside the input are client ids too: each must pass `isId` before any query. */
 const hasBadExerciseId = (input: WorkoutInput): boolean => {
   const ids: unknown = input?.exerciseIds;
   return !Array.isArray(ids) || !ids.every(isId);
@@ -31,7 +30,6 @@ export async function createWorkout(input: WorkoutInput): Promise<ActionResult> 
   return result;
 }
 
-/** Renames the Workout and replaces its Exercise list (adding, removing and reordering). */
 export async function updateWorkout(id: string, input: WorkoutInput): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!isId(id)) return WORKOUT_NOT_FOUND;

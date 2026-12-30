@@ -12,12 +12,6 @@ import {
   updateExercise,
 } from "@/server-actions/fitness/exercise-actions";
 
-// Live-database tests that one account can't reach another's Fitness Exercises, through the
-// server actions and the page themselves. Two accounts, A (the owner of what is attacked) and B.
-// Only the session is stood in for: session.integration.test.ts proves who requireUserId()
-// answers with. This file is started by the Exercises ticket and grows with each Fitness area
-// (Workouts, Workout Logs, Sets); the final pass over all of them is ticket #55.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -42,7 +36,6 @@ const addExercise = async (userId: string, name: string, archived = false) => {
   return exercise.id;
 };
 
-/** Every Exercise of an account, for "nothing changed". */
 const everything = (userId: string) =>
   prisma.fitnessExercise.findMany({ where: { userId }, orderBy: { id: "asc" } });
 
@@ -59,10 +52,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 const CRAFTED = [undefined, null, {}, { not: "" }, ""];
 
-// Every action that names an Exercise by id.
 const BY_ID = {
   updateExercise: (id: string) => updateExercise(id, { name: "Renamed", unit: "LB" }),
   archiveExercise,
@@ -126,8 +117,6 @@ describe("another account's id inside the input", () => {
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 describe("what an account's pages show", () => {
   it("lists only its own Exercises, active and archived, on the Exercises page", async () => {
     await addExercise(A, "Alpha Archived", true);
@@ -156,8 +145,6 @@ describe("the Exercise reads themselves", () => {
     const log = await prisma.fitnessWorkoutLog.create({
       data: { userId: A, localDate: new Date("2026-12-20T00:00:00Z") },
     });
-    // A's Log holds a Set of A's Exercise, and (a row the database allows but no action writes)
-    // one naming B's Exercise: neither may count as B's Sets, nor the first as B's to see.
     await prisma.fitnessSet.createMany({
       data: [
         { logId: log.id, exerciseId: a, position: 0, weight: 50, reps: 5 },

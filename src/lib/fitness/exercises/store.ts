@@ -11,13 +11,6 @@ import {
   type ExerciseUnit,
 } from "./validation";
 
-/**
- * Database access for Exercises. Input is validated here (see `parseExerciseInput`), and an
- * Exercise that is not the user's behaves as if it did not exist. Callers pass ids that have
- * already been through `isId`.
- */
-
-/** Another account's Exercise gets the same answer as one that was never there. */
 export const EXERCISE_NOT_FOUND: ActionResult = {
   ok: false,
   error: EXERCISE_NOT_FOUND_MESSAGE,
@@ -31,12 +24,10 @@ export interface ExerciseRow {
   name: string;
   note: string | null;
   unit: ExerciseUnit;
-  /** Whether any Set has been logged, which locks the unit and blocks deleting. */
   hasSets: boolean;
 }
 
 export interface ExerciseLists {
-  /** What pickers and new Workouts offer. */
   active: ExerciseRow[];
   archived: ExerciseRow[];
 }
@@ -75,10 +66,6 @@ export async function createExercise(userId: string, input: ExerciseInput): Prom
   return { ok: true };
 }
 
-/**
- * Renames and re-describes an Exercise. The unit changes only if the input names one, and only
- * while the Exercise has no Sets; otherwise nothing at all is saved.
- */
 export async function updateExercise(
   userId: string,
   id: string,
@@ -104,10 +91,6 @@ export async function updateExercise(
   return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
-/**
- * Hides the Exercise from pickers and takes it out of every Workout that lists it (unarchiving
- * does not put it back); Logs and Progress that use it are untouched.
- */
 export async function archiveExercise(userId: string, id: string): Promise<ActionResult> {
   const count = await prisma.$transaction(async (tx) => {
     const { count } = await tx.fitnessExercise.updateMany({
@@ -122,7 +105,6 @@ export async function archiveExercise(userId: string, id: string): Promise<Actio
     return count;
   });
   if (count > 0) return { ok: true };
-  // Nothing changed: either it was already archived (fine) or it isn't this account's.
   return (await prisma.fitnessExercise.count({ where: { id, userId } })) > 0
     ? { ok: true }
     : EXERCISE_NOT_FOUND;
@@ -136,7 +118,6 @@ export async function unarchiveExercise(userId: string, id: string): Promise<Act
   return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
-/** Deletes an Exercise that has never been logged; one with Sets is refused with an offer to archive. */
 export async function deleteExercise(userId: string, id: string): Promise<ActionResult> {
   const existing = await prisma.fitnessExercise.count({ where: { id, userId } });
   if (existing === 0) return EXERCISE_NOT_FOUND;

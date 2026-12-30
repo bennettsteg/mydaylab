@@ -11,7 +11,6 @@ import {
 } from "@/lib/student/links/store";
 import { requireUserId } from "@/lib/session";
 
-// Another account's Link gets the same answer as one that was never there.
 const NOT_FOUND: ActionResult = { ok: false, error: "That link no longer exists." };
 
 export async function createLink(input: LinkInput) {

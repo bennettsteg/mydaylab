@@ -20,7 +20,6 @@ export interface GradeEntryDTO {
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  /** "YYYY-MM-DD" or null. */
   date: string | null;
 }
 
@@ -39,7 +38,6 @@ export interface CourseGradesDTO {
   categories: GradeCategoryDTO[];
 }
 
-// Grade Entry dates are calendar dates stored at UTC midnight, so they are shown in UTC.
 function formatEntryDate(date: string): string {
   return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -49,7 +47,6 @@ function formatEntryDate(date: string): string {
   });
 }
 
-/** Detail page for one Course: its Grade Scheme and Grade Entries, with Current Grade. */
 export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
   const router = useRouter();
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
@@ -62,7 +59,6 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
   const { categories } = course;
   const grade = currentGrade(categories);
   const total = weightTotal(categories);
-  // Compare with a small tolerance so decimal weights that add up to 100 do not warn.
   const weightsOff = categories.length > 0 && Math.abs(total - 100) > 1e-9;
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const entries = categories.flatMap((c) => c.entries);

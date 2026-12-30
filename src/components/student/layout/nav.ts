@@ -12,7 +12,6 @@ import {
 
 import type { NavConfig } from "@/components/layout/nav";
 
-/** The Student Sub-app's navigation: seven sections, three of them phone tabs, plus the Hub link. */
 export const studentNav: NavConfig = {
   brand: { name: "Student", icon: GraduationCap },
   sections: [

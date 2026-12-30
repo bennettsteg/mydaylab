@@ -12,12 +12,6 @@ import {
   updateExercise,
 } from "./store";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup and
-// deleted in teardown, which cascades to everything the tests create.
-//
-// `./usage` is the one seam stood in for: it answers which Exercises have Sets, and the
-// unit-lock and delete-refusal rules are proved here by saying an Exercise has some. The same
-// rules are proved with real ticked Sets in logs/exerciseRules.integration.test.ts.
 const withSets = vi.hoisted(() => new Set<string>());
 vi.mock("./usage", () => ({
   exerciseIdsWithSets: async (_userId: string, ids: string[]) =>

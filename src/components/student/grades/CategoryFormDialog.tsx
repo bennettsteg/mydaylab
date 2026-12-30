@@ -25,12 +25,10 @@ interface CategoryFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   courseId: string;
-  /** The Grade Category being edited, or null to add a new one. */
   category: EditableCategory | null;
   onSaved: () => void;
 }
 
-/** The one add/edit form for Grade Categories. */
 export function CategoryFormDialog({
   open,
   onOpenChange,
@@ -44,7 +42,6 @@ export function CategoryFormDialog({
   const [submitting, setSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
-  // Reset local state each time the dialog opens, for whichever Category (or none) it is for.
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {

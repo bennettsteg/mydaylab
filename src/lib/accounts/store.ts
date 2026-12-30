@@ -2,8 +2,6 @@ import { prisma } from "@/lib/db";
 
 import { hashPassword } from "./password";
 
-// The id of the row the app created for itself before it required a login; the owner account
-// keeps it on a fresh database.
 const LOCAL_USER_ID = "local-user";
 
 export async function isBootstrapped(): Promise<boolean> {
@@ -22,9 +20,6 @@ export async function bootstrapOwner(username: string, password: string): Promis
   }
 
   const passwordHash = await hashPassword(password);
-  // A database from before logins normally has one row. If it has more, take the one holding
-  // the dashboard's data (Courses, which Assignments and grades hang off, then Links), so that
-  // data stays with the owner.
   const existing = await prisma.user.findFirst({
     orderBy: [{ courses: { _count: "desc" } }, { links: { _count: "desc" } }, { id: "asc" }],
     select: { id: true },
@@ -44,7 +39,6 @@ export async function createAccount(username: string, password: string): Promise
 
 export async function setPassword(username: string, password: string): Promise<void> {
   const passwordHash = await hashPassword(password);
-  // A new password is what a lost device calls for, so no device keeps getting Reminders.
   await prisma.user.update({
     where: { username },
     data: {

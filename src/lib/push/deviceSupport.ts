@@ -1,22 +1,14 @@
 import type { SendResult } from "./send";
 
-/**
- * Whether this device can receive Reminders, and the plain-language reason when it can't
- * (Settings, "Enable reminders on this device"). Pure: the client component gathers the facts
- * from the browser and this decides what to show.
- */
 export interface DeviceFacts {
-  /** The server has VAPID keys configured. */
   serverConfigured: boolean;
   isSecureContext: boolean;
   hasServiceWorker: boolean;
   hasPushManager: boolean;
   hasNotification: boolean;
   isIos: boolean;
-  /** Running as an installed app (display-mode standalone / iOS navigator.standalone). */
   isStandalone: boolean;
   permission: "default" | "granted" | "denied";
-  /** This browser already holds a push subscription. */
   subscribed: boolean;
 }
 
@@ -74,7 +66,6 @@ export function describeDeviceSupport(facts: DeviceFacts): DeviceSupport {
   return facts.subscribed ? { status: "enabled" } : { status: "can-enable" };
 }
 
-/** The Settings message after "Send test push" for the current device. */
 export function describeTestPushResult(result: SendResult): { ok: boolean; text: string } {
   if (result.error) return { ok: false, text: result.error };
   if (result.sent > 0) {
@@ -95,7 +86,6 @@ export function describeTestPushResult(result: SendResult): { ok: boolean; text:
   };
 }
 
-/** A friendly message for a failed `pushManager.subscribe()` / permission request. */
 export function describeSubscribeError(error: unknown): string {
   const name = error instanceof Error ? error.name : "";
   if (name === "NotAllowedError") {

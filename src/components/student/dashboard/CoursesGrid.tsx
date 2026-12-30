@@ -6,11 +6,9 @@ export interface DashboardCourse {
   id: string;
   name: string;
   instructor: string | null;
-  /** Current Grade percentage, or null until the Course has a Grade Entry. */
   currentGrade: number | null;
 }
 
-/** Each Course with its Current Grade (a dash, never 0%, until there is a Grade Entry). */
 export function CoursesGrid({ courses }: { courses: DashboardCourse[] }) {
   return (
     <section aria-labelledby="courses-heading" className="flex flex-col gap-4">

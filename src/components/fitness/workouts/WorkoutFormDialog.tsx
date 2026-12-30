@@ -21,7 +21,6 @@ import { createWorkout, updateWorkout } from "@/server-actions/fitness/workout-a
 
 interface WorkoutFormValues {
   name: string;
-  /** The chosen Exercise ids, in order. */
   exerciseIds: string[];
 }
 
@@ -35,14 +34,11 @@ function toValues(workout: WorkoutRow | null): WorkoutFormValues {
 interface WorkoutFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The Workout being edited, or null to add a new one. */
   workout: WorkoutRow | null;
-  /** The account's active Exercises, which are all it can add. */
   exercises: ExerciseRow[];
   onSaved: () => void;
 }
 
-/** The one add/edit form for Workouts: a name and an ordered list of Exercises. */
 export function WorkoutFormDialog({
   open,
   onOpenChange,
@@ -55,8 +51,6 @@ export function WorkoutFormDialog({
   const [submitting, setSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
-  // Reset local state each time the dialog goes from closed to open, picking up whichever
-  // Workout (or none) it was opened for.
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {

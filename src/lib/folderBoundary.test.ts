@@ -3,23 +3,11 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// The Student and Fitness Sub-apps share only the login, the Account and Settings (spec #38). Each
-// keeps its own components, library code, server actions and routes in its own folder; everything
-// else under src/ is shared. Three rules, checked on every source file found on disk:
-//
-//   1. Student code never imports Fitness code.
-//   2. Fitness code never imports Student code.
-//   3. Shared code never imports either Sub-app.
-//
-// Sub-app code may import shared code freely.
-
 type Area = "student" | "fitness" | "shared";
 
 const SUBAPPS = ["student", "fitness"] as const;
-// The folders a Sub-app owns, relative to src/.
 const SUBAPP_ROOTS = ["components", "lib", "server-actions", "app"] as const;
 
-// A shared file that has to name a Sub-app on purpose. Keep this list short and give the reason.
 const ALLOWED: Record<string, { imports: string[]; reason: string }> = {
   "lib/session.integration.test.ts": {
     imports: ["server-actions/student/link-actions", "app/student/assignments/page"],
@@ -27,7 +15,6 @@ const ALLOWED: Record<string, { imports: string[]; reason: string }> = {
   },
 };
 
-/** Which area a path (relative to src/, forward slashes, no extension needed) belongs to. */
 export function areaOf(relPath: string): Area {
   for (const subapp of SUBAPPS) {
     if (SUBAPP_ROOTS.some((root) => isInside(relPath, `${root}/${subapp}`))) return subapp;
@@ -38,10 +25,8 @@ export function areaOf(relPath: string): Area {
 const isInside = (relPath: string, folder: string) =>
   relPath === folder || relPath.startsWith(`${folder}/`);
 
-// `from "x"`, a bare `import "x"`, `import("x")`, `require("x")` and `vi.mock("x")`.
 const SPECIFIER = /\b(?:from|import|require|mock|doMock|importActual)\s*\(?\s*["']([^"']+)["']/g;
 
-/** The src-relative path each local import in `source` points at; packages are left out. */
 export function localImports(file: string, source: string): string[] {
   const found: string[] = [];
   for (const [, specifier] of source.matchAll(SPECIFIER)) {
@@ -56,7 +41,6 @@ export function localImports(file: string, source: string): string[] {
 
 const forbidden = (from: Area, to: Area) => to !== "shared" && from !== to;
 
-/** One message per import that crosses a boundary. `files` maps a src-relative path to its text. */
 export function findViolations(files: Record<string, string>): string[] {
   const violations: string[] = [];
   for (const [file, source] of Object.entries(files)) {
@@ -133,12 +117,10 @@ describe("findViolations", () => {
   });
 });
 
-// Found on disk, so a file added later is covered without being listed here.
 const SRC = path.resolve(__dirname, "..");
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
   .map((file) => file.replaceAll("\\", "/"))
   .filter((file) => /\.(ts|tsx)$/.test(file) && !file.startsWith("generated/"))
-  // This file quotes forbidden imports as fixtures.
   .filter((file) => file !== "lib/folderBoundary.test.ts");
 
 describe("the source tree", () => {

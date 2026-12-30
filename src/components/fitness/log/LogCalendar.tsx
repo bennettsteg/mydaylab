@@ -19,12 +19,6 @@ const monthHref = (value: YearMonth) => `/fitness/log?month=${monthParam(value)}
 const dayHref = (shown: YearMonth, day: string) =>
   `/fitness/log?month=${monthParam(shown)}&day=${day}#day-logs`;
 
-/**
- * Month grid of the Log page. Days with a Workout Log (with Sets) carry a dot; a day links to
- * itself to show what was logged. State lives in the URL (`month`, `day`), so the page stays a
- * server component and a month or day can be linked to. Days are the stored dates of the Logs,
- * and `today` is the Account's today, both resolved on the server.
- */
 export function LogCalendar({
   shown,
   days,

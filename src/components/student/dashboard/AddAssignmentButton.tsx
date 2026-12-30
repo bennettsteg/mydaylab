@@ -13,17 +13,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DEFAULT_DUE_TIME } from "@/lib/student/assignments/list";
 import { localDate } from "@/lib/time";
 
-/**
- * "Add assignment" on the Dashboard: opens the same shared form the Assignments page uses.
- * Every Assignment needs a Course, so with none yet it points at Courses instead.
- */
 export function AddAssignmentButton({
   courses,
   timeZone,
   showTimeZoneHint,
 }: {
   courses: CourseOption[];
-  /** The student's IANA timezone (`User.timezone`). */
   timeZone: string;
   showTimeZoneHint: boolean;
 }) {
@@ -46,7 +41,6 @@ export function AddAssignmentButton({
         size="lg"
         className="h-10 px-4 font-semibold"
         onClick={() => {
-          // Default day is read at click time, as today's date in the profile timezone.
           setValues(blank(courses, timeZone));
           setOpen(true);
         }}

@@ -4,7 +4,6 @@ import { DM_Sans } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import "./globals.css";
 
-// The mockups' typeface. Variable font, so every weight (body 400/500, headings 700) is available.
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
@@ -35,7 +34,6 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Extend under the notch / home indicator; the layout pads with env(safe-area-inset-*).
   viewportFit: "cover",
-  // Mirrors --background in globals.css and the manifest's theme_color.
   themeColor: "#292727",
   colorScheme: "dark",
 };

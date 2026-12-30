@@ -4,10 +4,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-// The production stack's promises (issue #31), read from docker-compose.yml as it ships. Whether
-// the containers actually run under these settings can only be checked with Docker; see
-// docs/deployment/production.md.
-
 type Service = {
   image?: string;
   build?: unknown;
@@ -160,7 +156,6 @@ describe("the production compose stack", () => {
   it("leaves the database's user to the image, and runs the password step unprivileged", () => {
     expect(services["mydaylab-db"].user).toBeUndefined();
     expect(services["role-password"].user).toBe("postgres");
-    // The Node services take the application image's own non-root user.
     for (const name of ["mydaylab", "worker", "migrate"]) {
       expect(services[name].user, name).toBeUndefined();
     }
@@ -174,7 +169,6 @@ describe("the production compose stack", () => {
     expect(services["mydaylab-db"].healthcheck?.test?.join(" ")).toMatch(
       /pg_isready -h 127\.0\.0\.1/,
     );
-    // The image's own HEALTHCHECK is the web app's, and would fail in these.
     expect(services.worker.healthcheck?.disable).toBe(true);
     expect(services.migrate.healthcheck?.disable).toBe(true);
   });
@@ -218,7 +212,6 @@ describe("the production compose stack", () => {
   });
 
   it("ships the tools the application image runs as production dependencies", () => {
-    // The image installs with --omit=dev, and CI builds it without ever running these.
     const { dependencies } = JSON.parse(read("package.json"));
     expect(Object.keys(dependencies)).toEqual(
       expect.arrayContaining(["prisma", "tsx", "dotenv"]),

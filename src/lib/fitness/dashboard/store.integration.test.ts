@@ -4,13 +4,9 @@ import { prisma } from "@/lib/db";
 
 import { getFitnessDashboard } from "./store";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup and
-// deleted in teardown, which cascades to everything the tests create.
-
 const USER_ID = `fitness-dashboard-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-dashboard-other-${process.pid}-${Date.now()}`;
 
-// 10:00 on Tue 29 Dec 2026 in Chicago (UTC-6). The week is Mon 28 Dec to Sun 3 Jan.
 const NOW = new Date("2026-12-29T16:00:00Z");
 
 const exercise = async (userId: string, name: string, archived = false) =>
@@ -20,7 +16,6 @@ const exercise = async (userId: string, name: string, archived = false) =>
     })
   ).id;
 
-/** A Log on `date` with one ticked Set for each named Exercise (none when `exercises` is empty). */
 async function log(
   userId: string,
   date: string,
@@ -167,11 +162,11 @@ describe("getFitnessDashboard", () => {
   it("counts the Logs with Sets in the current Monday-to-Sunday week", async () => {
     const squat = await exercise(USER_ID, "Squat");
     const one = [{ id: squat, sets: 1 }];
-    await log(USER_ID, "2026-12-27", one); // Sunday before: last week
-    await log(USER_ID, "2026-12-28", one); // Monday
-    await log(USER_ID, "2026-12-29", one); // Tuesday
-    await log(USER_ID, "2026-12-29", one); // a second session the same day counts as its own
-    await log(USER_ID, "2026-12-30", [{ id: squat, sets: 0 }]); // no Sets: not a workout
+    await log(USER_ID, "2026-12-27", one);
+    await log(USER_ID, "2026-12-28", one);
+    await log(USER_ID, "2026-12-29", one);
+    await log(USER_ID, "2026-12-29", one);
+    await log(USER_ID, "2026-12-30", [{ id: squat, sets: 0 }]);
 
     expect((await getFitnessDashboard(USER_ID, NOW)).weekCount).toBe(3);
   });
@@ -179,7 +174,6 @@ describe("getFitnessDashboard", () => {
   it("decides today and the week in the Account's timezone", async () => {
     const squat = await exercise(USER_ID, "Squat");
     await log(USER_ID, "2026-12-28", [{ id: squat, sets: 1 }]);
-    // 03:00 UTC on Mon 28 Dec: Sunday evening in Chicago, Monday noon in Tokyo.
     const instant = new Date("2026-12-28T03:00:00Z");
 
     expect(await getFitnessDashboard(USER_ID, instant)).toMatchObject({

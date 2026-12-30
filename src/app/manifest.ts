@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
 
 /**
- * Web app manifest (served at /manifest.webmanifest). Colours mirror --background in
- * globals.css; the manifest can't read CSS variables, so keep them in sync by hand.
- * Icons are generated from the atom logo by scripts/generate-icons.mjs.
+ * Colours mirror --background in globals.css; the manifest can't read CSS variables, so keep
+ * them in sync by hand.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

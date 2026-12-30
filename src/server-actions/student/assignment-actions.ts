@@ -12,7 +12,6 @@ import {
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 
-// Another account's Assignment gets the same answer as one that was never there.
 const NOT_FOUND: ActionResult = {
   ok: false,
   error: "That assignment no longer exists.",
@@ -45,7 +44,6 @@ export async function updateAssignment(
   return result(await updateAssignmentForUser(userId, id, input));
 }
 
-/** Complete: the Assignment is permanently deleted. Callers must confirm first. */
 export async function completeAssignment(id: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!isId(id)) return NOT_FOUND;

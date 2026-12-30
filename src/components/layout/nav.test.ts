@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import { type NavConfig, isMoreActive, isNavActive, moreSections, phoneTabs } from "./nav";
 
-/** A second, made-up Sub-app config, with its sections under a prefix. */
 const fake: NavConfig = {
   brand: { name: "Fake", icon: Dumbbell },
   sections: [

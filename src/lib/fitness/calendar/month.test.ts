@@ -14,7 +14,6 @@ import {
 
 describe("monthGrid", () => {
   it("lays December 2026 out as five Sunday-first weeks, padded with blanks", () => {
-    // 1 Dec 2026 is a Tuesday; 31 Dec is a Thursday.
     const weeks = monthGrid({ year: 2026, month: 12 });
     expect(weeks).toHaveLength(5);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
@@ -41,7 +40,6 @@ describe("monthGrid", () => {
     expect(keys(2028)).toHaveLength(29);
     expect(keys(2028).at(-1)).toBe("2028-02-29");
     expect(keys(2027)).toHaveLength(28);
-    // 2100 is divisible by 100 and not 400, so not a leap year.
     expect(keys(2100)).toHaveLength(28);
   });
 });

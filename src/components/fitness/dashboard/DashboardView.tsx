@@ -9,10 +9,6 @@ import { StartWorkoutButton } from "./StartWorkoutButton";
 
 const weekLabel = (count: number) => (count === 1 ? "workout log" : "workout logs");
 
-/**
- * The Fitness Dashboard: a prominent Start workout action (or, with no Exercise to log yet, the
- * step that comes first), when the Account last trained and what it was, and the week's count.
- */
 export function DashboardView({ dashboard }: { dashboard: FitnessDashboard }) {
   const { lastWorkout, weekCount, hasExercises, hasWorkouts } = dashboard;
 

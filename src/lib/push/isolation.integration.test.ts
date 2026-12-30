@@ -9,11 +9,6 @@ import { enableThisDevice, type BrowserPushManager } from "./enableThisDevice";
 import { buildTestPayload } from "./payload";
 import { sendPushToUser } from "./send";
 
-// Live-database tests that one account can't reach another's registered devices, through the
-// server actions and the Settings page themselves. Two accounts, A (the owner of what is
-// attacked) and B. Only the session is stood in for: session.integration.test.ts proves who
-// requireUserId() answers with. The push service is the other thing faked.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -41,13 +36,11 @@ const actAs = (userId: string) => {
 const addDevice = (userId: string, { endpoint, keys }: ReturnType<typeof device>) =>
   prisma.pushSubscription.create({ data: { userId, endpoint, ...keys } });
 
-/** Every device of an account, for "nothing changed". */
 const everything = (userId: string) =>
   prisma.pushSubscription.findMany({ where: { userId }, orderBy: { endpoint: "asc" } });
 
 const endpointsOf = async (userId: string) => (await everything(userId)).map((s) => s.endpoint);
 
-/** The endpoints the push service was asked to deliver to. */
 const pushedTo = () => pushService.sendNotification.mock.calls.map(([to]) => to.endpoint);
 
 const NOT_REGISTERED = {
@@ -83,7 +76,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 const CRAFTED = [undefined, null, "", {}, { not: "" }];
 
 describe("an endpoint that isn't a string", () => {
@@ -146,8 +138,6 @@ describe("another account's id inside the input", () => {
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 describe("what an account's Settings page shows", () => {
   it("lists and counts only its own devices, and no keys", async () => {
     const html = JSON.stringify(await SettingsView({ userId: acting.userId }));
@@ -161,8 +151,6 @@ describe("what an account's Settings page shows", () => {
   });
 });
 
-// One browser has one subscription per site, so a second account signing in on it is handed the
-// endpoint and keys the first account registered.
 describe("registering an endpoint another account holds", () => {
   it.each([
     ["the browser's own keys (same browser, different login)", aPhone.keys],
@@ -189,7 +177,6 @@ describe("registering an endpoint another account holds", () => {
   });
 });
 
-/** A browser holding A's phone subscription; once that is dropped, subscribing gives `next`. */
 function sharedBrowser(next: ReturnType<typeof device>): BrowserPushManager {
   let current = aPhone;
   const manager: BrowserPushManager = {
@@ -223,7 +210,6 @@ describe("signing out", () => {
   it("removes nothing without this account's endpoint", async () => {
     const [aBefore, bBefore] = [await everything(A), await everything(B)];
 
-    // Whatever the client sends, whatever the type says.
     for (const endpoint of [undefined, bPhone.endpoint, { not: "" } as unknown as string]) {
       await logout(endpoint);
     }
@@ -234,8 +220,6 @@ describe("signing out", () => {
 });
 
 describe("one browser, two accounts", () => {
-  // The first account's session ended without signing out (it expired or was revoked by
-  // AUTH_SECRET), so its registration is still there.
   it("gives the second account a new subscription, and the old one is tidied away when next sent to", async () => {
     const fresh = device("shared-browser-again");
     actAs(B);
@@ -248,7 +232,6 @@ describe("one browser, two accounts", () => {
     expect(await everything(A)).toEqual(before);
     expect(await endpointsOf(B)).toEqual([bPhone.endpoint, fresh.endpoint]);
 
-    // The push service now reports the dropped endpoint gone.
     pushService.sendNotification.mockImplementation(async (to) => {
       if (to.endpoint === aPhone.endpoint) throw Object.assign(new Error(), { statusCode: 410 });
     });

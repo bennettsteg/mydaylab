@@ -4,10 +4,6 @@ import { courseGrades } from "@/lib/student/grades/store";
 import { requireUserId } from "@/lib/session";
 import { CourseGradesView } from "@/components/student/grades/CourseGradesView";
 
-/**
- * Course detail: the Grade Scheme editor and Grade Entries table. New UI with no design yet,
- * derived from the Courses screen and flagged for the student's review.
- */
 export default async function CourseDetailPage({
   params,
 }: {

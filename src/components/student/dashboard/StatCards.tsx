@@ -16,7 +16,6 @@ function StatCard({
   );
 }
 
-/** The two Dashboard summary cards. Text arrives pre-formatted in the profile timezone. */
 export function StatCards({
   dueThisWeek,
   nextDueLabel,
@@ -24,7 +23,6 @@ export function StatCards({
   courseCount,
 }: {
   dueThisWeek: number;
-  /** Formatted next due date, or null when nothing upcoming is due. */
   nextDueLabel: string | null;
   openCount: number;
   courseCount: number;

@@ -26,14 +26,12 @@ export async function updateCourse(id: string, input: CourseInput): Promise<Acti
   return result;
 }
 
-/** What dropping this Course would also delete, for the drop confirmation. */
 export async function getCourseDropImpact(id: string): Promise<CourseDropImpact | null> {
   const userId = await requireUserId();
   if (!isId(id)) return null;
   return courseDropImpact(userId, id);
 }
 
-/** Drops a Course; its Assignments, Grade Categories and Grade Entries are deleted with it. */
 export async function deleteCourse(id: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!isId(id) || !(await dropCourse(userId, id))) return COURSE_NOT_FOUND;

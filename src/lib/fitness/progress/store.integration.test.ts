@@ -4,9 +4,6 @@ import { prisma } from "@/lib/db";
 
 import { getProgression } from "./store";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup and
-// deleted in teardown, which cascades to everything the tests create.
-
 const RUN = `${process.pid}-${Date.now()}`;
 const USER_ID = `fitness-progress-test-${RUN}`;
 const OTHER_USER_ID = `fitness-progress-other-${RUN}`;
@@ -37,7 +34,6 @@ const exercise = (userId: string, name: string, extra: { unit?: "KG" | "LB"; arc
     })
     .then((e) => e.id);
 
-/** A Log on `date` holding ticked Sets of the Exercise, as [weight, reps]. */
 async function log(
   userId: string,
   exerciseId: string,
@@ -91,8 +87,8 @@ describe("getProgression", () => {
   it("orders by Log date, then creation time, for Logs on one day and backdated ones", async () => {
     const id = await exercise(USER_ID, "Squat");
     await log(USER_ID, id, "2026-12-10", [[70, 5]]);
-    await log(USER_ID, id, "2026-12-02", [[60, 5]], new Date("2026-12-12T10:00:00Z")); // backdated
-    await log(USER_ID, id, "2026-12-10", [[75, 3]], new Date("2026-12-10T20:00:00Z")); // evening
+    await log(USER_ID, id, "2026-12-02", [[60, 5]], new Date("2026-12-12T10:00:00Z"));
+    await log(USER_ID, id, "2026-12-10", [[75, 3]], new Date("2026-12-10T20:00:00Z"));
     const result = await getProgression(USER_ID, id);
     expect(result!.points.map((p) => [p.date, p.weight])).toEqual([
       ["2026-12-02", 60],

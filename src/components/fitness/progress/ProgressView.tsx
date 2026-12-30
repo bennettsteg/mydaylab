@@ -20,13 +20,11 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-/** Progress: an Exercise picker (archived ones too), its summary and the strength chart. */
 export function ProgressView({
   exercises,
   progression,
 }: {
   exercises: ExerciseLists;
-  /** The chosen Exercise's Progression; null when the account has no Exercises at all. */
   progression: ExerciseProgression | null;
 }) {
   const router = useRouter();

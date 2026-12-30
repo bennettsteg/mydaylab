@@ -5,35 +5,21 @@ import { localDate } from "@/lib/time";
 
 import { daysAgoLabel, daysSince, weekOf } from "./dates";
 
-/**
- * The Fitness Dashboard's read model. Every query carries the acting user's id (Logs and
- * Exercises directly, Sets through their Log). A Workout Log with no ticked Set is not history, so
- * it counts for nothing here, neither as the last workout nor in the week's count.
- */
-
 export interface LastWorkout {
   id: string;
-  /** The Log's stored local day, `YYYY-MM-DD`. */
   date: string;
-  /** Whole days from `date` to the Account's today; negative if the timezone moved behind it. */
   daysAgo: number;
-  /** "Today", "Yesterday", "3 days ago". */
   daysAgoLabel: string;
-  /** The Workout it was started from, as it was named then. */
   workoutName: string | null;
-  /** The Exercises that have ticked Sets in it, in the Log's order. */
   exerciseNames: string[];
   setCount: number;
 }
 
 export interface FitnessDashboard {
-  /** Today's local date in the Account's timezone, `YYYY-MM-DD`. */
   today: string;
   timeZone: string;
   lastWorkout: LastWorkout | null;
-  /** Logs with ticked Sets dated in the current Monday-Sunday week. */
   weekCount: number;
-  /** At least one Exercise that isn't archived. */
   hasExercises: boolean;
   hasWorkouts: boolean;
 }

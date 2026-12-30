@@ -6,7 +6,6 @@ import { getLog, getPreviousSets } from "@/lib/fitness/logs/store";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 
-/** The logging screen for one Workout Log; another account's id is a plain 404. */
 export default async function FitnessLogDetailPage({
   params,
 }: {

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { buildChart, dayNumber, dayString, niceTicks, type ChartLayout } from "./chart";
 
-// Plot area: x 44..384 (inset 12 so points clear the axes: 56..372), y 12..228.
 const layout: ChartLayout = {
   width: 400,
   height: 260,
@@ -15,7 +14,7 @@ describe("dayNumber / dayString", () => {
   it("count whole days and round-trip", () => {
     expect(dayNumber("2026-12-08") - dayNumber("2026-12-01")).toBe(7);
     expect(dayNumber("2027-01-01") - dayNumber("2026-12-31")).toBe(1);
-    expect(dayNumber("2028-03-01") - dayNumber("2028-02-28")).toBe(2); // leap year
+    expect(dayNumber("2028-03-01") - dayNumber("2028-02-28")).toBe(2);
     expect(dayString(dayNumber("2026-12-29"))).toBe("2026-12-29");
   });
 });
@@ -46,7 +45,6 @@ describe("buildChart", () => {
       ],
       layout,
     );
-    // Value axis 48..56 over y 228..12: 50 is a quarter up, 55 seven eighths up.
     expect(chart.yTicks.map((t) => t.value)).toEqual([48, 50, 52, 54, 56]);
     expect(chart.points).toEqual([
       { x: 56, y: 174 },

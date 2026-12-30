@@ -2,7 +2,6 @@ import type { WeekDay } from "@/lib/student/dashboard/summary";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** Monday to Sunday with the count of Assignments due each day; today is highlighted. */
 export function ThisWeekStrip({ days }: { days: WeekDay[] }) {
   return (
     <section className="rounded-xl border border-border bg-card p-5 md:p-6" aria-labelledby="week-heading">

@@ -15,7 +15,6 @@ import type { CourseDropImpact } from "@/lib/student/courses/drop";
 import { deleteCourse, getCourseDropImpact } from "@/server-actions/student/course-actions";
 
 interface CourseDropDialogProps {
-  /** The Course being dropped, or null when the dialog is closed. */
   course: { id: string; name: string } | null;
   onClose: () => void;
   onDropped: () => void;
@@ -27,7 +26,6 @@ function plural(count: number, noun: string): string {
   return `${count} ${many}`;
 }
 
-/** "the course, 2 assignments and 3 grade entries": only the things that exist are listed. */
 function dropSentence(impact: CourseDropImpact): string {
   const parts = ["the course"];
   if (impact.assignments > 0) parts.push(plural(impact.assignments, "assignment"));
@@ -40,9 +38,7 @@ function dropSentence(impact: CourseDropImpact): string {
   return `This permanently deletes ${list}. This cannot be undone.`;
 }
 
-/** Confirm dropping a Course, listing what is deleted along with it. */
 export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialogProps) {
-  // The loaded impact is keyed by Course so a stale result is never shown for another one.
   const [loaded, setLoaded] = useState<{ courseId: string; impact: CourseDropImpact | null } | null>(
     null,
   );
@@ -68,7 +64,7 @@ export function CourseDropDialog({ course, onClose, onDropped }: CourseDropDialo
     setSubmitting(true);
     try {
       const result = await deleteCourse(course.id);
-      onDropped(); // refreshes the list, whether this dropped the Course or it was already gone
+      onDropped();
       if (!result.ok) {
         setFailed({ courseId: course.id, error: result.error });
         return;

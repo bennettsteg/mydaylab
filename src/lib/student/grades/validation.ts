@@ -1,12 +1,9 @@
-/** Pure validation of Grade Category and Grade Entry input, shared by the server actions. */
-
 import { isId } from "@/lib/ids";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export interface CategoryInput {
   name: string;
-  /** Percentage, 0 to 100, decimals allowed. */
   weight: number;
 }
 
@@ -15,7 +12,6 @@ export interface EntryInput {
   categoryId: string;
   pointsEarned: number;
   pointsPossible: number;
-  /** A calendar date as "YYYY-MM-DD", or empty/null for none. */
   date?: string | null;
 }
 
@@ -24,7 +20,6 @@ export interface ParsedEntry {
   categoryId: string;
   pointsEarned: number;
   pointsPossible: number;
-  /** UTC midnight of the calendar date, or null. */
   date: Date | null;
 }
 

@@ -1,14 +1,3 @@
-// Owner accounts (issue #20). The only way to create or change account credentials - never
-// imported by, or reachable from, any Next.js page, server action, or route handler. Run with:
-//   npx tsx cli/account.ts user:create <username>
-//   npx tsx cli/account.ts user:set-password <username>
-//   npx tsx cli/account.ts user:disable <username>
-//   npx tsx cli/account.ts user:enable <username>
-// (in the production image: docker compose run --rm worker node --import tsx cli/account.ts ...)
-// The first `user:create` ever run bootstraps the existing single User row; later ones create
-// genuinely new accounts (see src/lib/accounts/store.ts). No subcommand takes a password as an
-// argument - each prompts for it without echoing to the terminal.
-
 import {
   bootstrapOwner,
   createAccount,

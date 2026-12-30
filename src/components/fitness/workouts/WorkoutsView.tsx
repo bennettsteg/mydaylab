@@ -67,7 +67,6 @@ export function WorkoutsView({
   exercises,
 }: {
   workouts: WorkoutRow[];
-  /** The account's active Exercises: what a Workout can list. */
   exercises: ExerciseRow[];
 }) {
   const router = useRouter();
@@ -94,7 +93,7 @@ export function WorkoutsView({
     try {
       const result = await deleteWorkout(deleting.id);
       if (!result.ok) setError(result.error);
-      router.refresh(); // whether this worked or the Workout was already gone
+      router.refresh();
       setDeleting(null);
     } finally {
       setPending(false);

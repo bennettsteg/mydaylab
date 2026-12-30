@@ -1,38 +1,24 @@
-/**
- * Dashboard numbers. Pure: the current time and the student's IANA timezone are arguments,
- * so "this week" and "today" mean the student's local calendar, never the server's.
- */
-
 import { localDate } from "@/lib/time";
 
 export interface SummaryStats {
-  /** Open Assignments due on a local day of the current Monday-Sunday week. */
   dueThisWeek: number;
-  /** The soonest due instant that has not passed yet, across all open Assignments. */
   nextDueAt: Date | null;
   openCount: number;
-  /** How many distinct Courses the open Assignments belong to. */
   courseCount: number;
 }
 
 export interface WeekDay {
-  /** Local calendar date, `YYYY-MM-DD`. */
   date: string;
-  /** 0 = Monday ... 6 = Sunday. */
   index: number;
-  /** Day of the month. */
   day: number;
-  /** Open Assignments due on this local day. */
   count: number;
   isToday: boolean;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** The seven local dates (`YYYY-MM-DD`) of the Monday-Sunday week containing `now`. */
 function weekDates(now: Date, timeZone: string): string[] {
   const [year, month, day] = localDate(now, timeZone).split("-").map(Number);
-  // Calendar arithmetic only, so UTC sidesteps daylight-saving shifts.
   const today = new Date(Date.UTC(year, month - 1, day));
   const sinceMonday = (today.getUTCDay() + 6) % 7;
   return Array.from({ length: 7 }, (_, i) => {
@@ -61,7 +47,6 @@ export function summaryStats(
   };
 }
 
-/** Monday through Sunday of the week containing `now`, with the count of Assignments due each day. */
 export function weekStrip(
   assignments: { dueAt: Date }[],
   now: Date,

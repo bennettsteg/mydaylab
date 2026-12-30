@@ -17,8 +17,6 @@ import {
 } from "./store";
 import { WORKOUT_EXERCISE_MISSING_MESSAGE } from "./validation";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup and
-// deleted in teardown, which cascades to everything the tests create.
 const USER_ID = `fitness-workout-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-workout-other-${process.pid}-${Date.now()}`;
 
@@ -161,7 +159,7 @@ describe("updateWorkout", () => {
   it("refuses an archived or foreign Exercise and changes nothing", async () => {
     const theirs = await addExercise(OTHER_USER_ID, "Their Press");
     const { id } = await workoutNamed(USER_ID, "Push day");
-    await archiveExercise(USER_ID, squat); // removes it from the Workout
+    await archiveExercise(USER_ID, squat);
 
     expect(await updateWorkout(USER_ID, id, { name: "Changed", exerciseIds: [bench, squat] })).toEqual(
       MISSING,
@@ -230,7 +228,6 @@ describe("archiving an Exercise", () => {
     expect(await exerciseNames(USER_ID, "Push day")).toEqual(["Bench Press", "Row"]);
     expect(await exerciseNames(USER_ID, "Pull day")).toEqual(["Row"]);
     expect(await exerciseNames(USER_ID, "Arms")).toEqual(["Row"]);
-    // The Exercise itself is only archived, not deleted.
     expect(await prisma.fitnessExercise.count({ where: { id: squat } })).toBe(1);
   });
 
@@ -241,7 +238,6 @@ describe("archiving an Exercise", () => {
 
     expect(await exerciseNames(USER_ID, "Push day")).toEqual(["Bench Press"]);
 
-    // ...but it can be added again by hand.
     const { id } = await workoutNamed(USER_ID, "Push day");
     expect(await updateWorkout(USER_ID, id, { name: "Push day", exerciseIds: [bench, squat] })).toEqual(
       { ok: true },
@@ -250,9 +246,6 @@ describe("archiving an Exercise", () => {
   });
 
   it("leaves another account's Workouts alone", async () => {
-    // Another account can't list this Exercise, but make sure the cleanup never reaches past
-    // the owner: a Workout row of theirs that somehow lists it is not touched by someone else's
-    // archive attempt.
     const theirs = await addExercise(OTHER_USER_ID, "Their Press");
     await createWorkout(OTHER_USER_ID, { name: "Their day", exerciseIds: [theirs] });
 

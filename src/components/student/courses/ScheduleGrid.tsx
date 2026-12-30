@@ -22,7 +22,7 @@ const HOURS = Array.from(
   { length: SCHEDULE_END_HOUR - SCHEDULE_START_HOUR + 1 },
   (_, i) => SCHEDULE_START_HOUR + i,
 );
-const ROW_HEIGHT = 56; // px per hour
+const ROW_HEIGHT = 56;
 const GRID_HEIGHT = (SCHEDULE_END_HOUR - SCHEDULE_START_HOUR) * ROW_HEIGHT;
 const COLUMNS = "56px repeat(5, minmax(0, 1fr))";
 
@@ -30,11 +30,6 @@ function courseTitle(course: CourseScheduleDTO): string {
   return course.code ? `${course.name} (${course.code})` : course.name;
 }
 
-/**
- * Read-only Monday-Friday week grid of Courses, 7 AM-10 PM, colour-coded by Course. A Course
- * without a colour falls back to the theme's primary. Phones get a per-day list instead of
- * the grid, which is too narrow to read there.
- */
 export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
   return (
     <div className="flex flex-col gap-3">

@@ -49,7 +49,6 @@ function CourseCard({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {/* Current Grade: a dash until the Course has a Grade Entry, never a misleading 0%. */}
           <span
             className={`mr-1 text-2xl font-bold ${course.currentGrade === null ? "text-muted-foreground" : ""}`}
             aria-label={

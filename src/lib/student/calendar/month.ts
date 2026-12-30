@@ -1,30 +1,18 @@
-/**
- * Calendar month geometry and Assignment grouping. Pure: the student's IANA timezone is an
- * argument, so an Assignment lands on the local day it is due, never the server's.
- */
-
 import { localDate } from "@/lib/time";
 
 export interface YearMonth {
   year: number;
-  month: number; // 1-12
+  month: number;
 }
 
 export interface DayCell {
-  /** The local calendar date, `YYYY-MM-DD`; the key used by `groupByDueDay`. */
   key: string;
-  /** Day of the month, 1-31. */
   day: number;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/**
- * The month as Sunday-first weeks of seven cells. Days of the neighbouring months are
- * `null` (drawn as empty cells), so a month takes four to six rows.
- */
 export function monthGrid({ year, month }: YearMonth): (DayCell | null)[][] {
-  // Calendar arithmetic only, so UTC avoids any daylight-saving surprises.
   const leading = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
 
@@ -44,13 +32,11 @@ export function shiftMonth({ year, month }: YearMonth, delta: number): YearMonth
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
 
-/** The month that `instant` falls in, in `timeZone`. */
 export function monthOf(instant: Date, timeZone: string): YearMonth {
   const [year, month] = localDate(instant, timeZone).split("-").map(Number);
   return { year, month };
 }
 
-/** Groups by local due date (`YYYY-MM-DD`); within a day, the soonest due comes first. */
 export function groupByDueDay<T extends { dueAt: Date }>(
   assignments: T[],
   timeZone: string,

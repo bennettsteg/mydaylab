@@ -9,9 +9,6 @@ import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
 import { createLink } from "@/server-actions/student/link-actions";
 
-// Live-database tests of the session guard: accounts made by the functions the CLI uses, cookies
-// issued by the real Auth.js sign-in. Only Next's per-request scope is stood in for.
-
 const request = vi.hoisted(() => {
   // Auth.js reads these as it is imported, so they are set before the imports above run.
   process.env.AUTH_SECRET = "guard-test-secret-guard-test-secret";
@@ -29,7 +26,6 @@ const PASSWORD = "correct horse";
 const cookiesOf = (response: Response) =>
   response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]);
 
-/** Signs in through the Auth.js route handlers and returns the session cookie. */
 async function signInCookie(): Promise<string> {
   const csrf = await handlers.GET(new NextRequest(`${ORIGIN}/api/auth/csrf`));
   const { csrfToken } = (await csrf.json()) as { csrfToken: string };
@@ -46,7 +42,6 @@ async function signInCookie(): Promise<string> {
   return cookiesOf(response).find((cookie) => cookie.startsWith("authjs.session-token="))!;
 }
 
-/** The following calls run as a request carrying this cookie. */
 function useCookie(cookie: string | null) {
   request.headers = new Headers({ host: "localhost:3000", ...(cookie ? { cookie } : {}) });
 }
@@ -130,7 +125,6 @@ describe("a revoked session", () => {
         await enableAccount(USERNAME);
       },
     ],
-    // Without the version bump, so only the disabled flag can be what rejects it.
     [
       "the disabled flag alone",
       () => prisma.user.update({ where: { id: userId }, data: { disabled: true } }),
@@ -151,7 +145,6 @@ describe("a revoked session", () => {
     await expect(assignmentsPage()).rejects.toMatchObject(toLogin);
     await expect(addLink()).rejects.toMatchObject(toLogin);
     expect(await linkCount(userId)).toBe(0);
-    // Not sent back to the dashboard from /login, which would loop.
     await expect(LoginPage()).resolves.toBeTruthy();
   });
 

@@ -6,10 +6,6 @@ import { getProgression } from "@/lib/fitness/progress/store";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 
-/**
- * Progress. `?exercise=<id>` picks the Exercise; without it the first one with logged Sets is
- * shown (else the first by name). Another account's id is a plain 404, like a missing one.
- */
 export default async function FitnessProgressPage({
   searchParams,
 }: {

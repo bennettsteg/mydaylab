@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { processSemaphore } from "./semaphore";
 
-/** Tasks that stay running until the test finishes them. */
 function manualTasks() {
   const started: number[] = [];
   const finishers: (() => void)[] = [];

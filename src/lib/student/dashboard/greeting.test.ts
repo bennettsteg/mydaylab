@@ -15,7 +15,6 @@ describe("greeting", () => {
   });
 
   it("uses the hour in the student's timezone", () => {
-    // 15:00Z is 11:00 in New York (EDT, UTC-4).
     expect(greeting(new Date("2026-10-26T15:00:00Z"), NY, "Sam")).toBe("Good morning, Sam");
   });
 

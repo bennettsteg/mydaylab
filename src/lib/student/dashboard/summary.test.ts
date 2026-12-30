@@ -5,7 +5,6 @@ import { summaryStats } from "./summary";
 const UTC = "UTC";
 const NY = "America/New_York";
 
-// Monday 2026-10-26 noon UTC.
 const NOW = new Date("2026-10-26T12:00:00Z");
 
 const a = (courseId: string, dueAt: string) => ({ courseId, dueAt: new Date(dueAt) });
@@ -23,9 +22,9 @@ describe("summaryStats", () => {
   it("counts Assignments due on a local day of the current Monday-Sunday week", () => {
     const stats = summaryStats(
       [
-        a("c1", "2026-10-27T23:59:00Z"), // Tue
-        a("c1", "2026-11-01T23:59:00Z"), // Sun, last day of this week
-        a("c2", "2026-11-02T00:01:00Z"), // next Monday: not this week
+        a("c1", "2026-10-27T23:59:00Z"),
+        a("c1", "2026-11-01T23:59:00Z"),
+        a("c2", "2026-11-02T00:01:00Z"),
       ],
       NOW,
       UTC,
@@ -45,7 +44,6 @@ describe("summaryStats", () => {
   });
 
   it("decides the week in the given timezone, not UTC", () => {
-    // 2026-11-02T02:00Z is still Sunday Nov 1 in New York.
     const dueAt = "2026-11-02T02:00:00Z";
     expect(summaryStats([a("c1", dueAt)], NOW, NY).dueThisWeek).toBe(1);
     expect(summaryStats([a("c1", dueAt)], NOW, UTC).dueThisWeek).toBe(0);
@@ -54,7 +52,7 @@ describe("summaryStats", () => {
   it("next due is the soonest Assignment not yet past due", () => {
     const stats = summaryStats(
       [
-        a("c1", "2026-10-26T08:00:00Z"), // overdue
+        a("c1", "2026-10-26T08:00:00Z"),
         a("c2", "2026-10-29T23:59:00Z"),
         a("c1", "2026-10-27T23:59:00Z"),
       ],

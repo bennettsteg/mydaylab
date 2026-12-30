@@ -40,12 +40,10 @@ function toValues(exercise: ExerciseRow | null): ExerciseFormValues {
 interface ExerciseFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The Exercise being edited, or null to add a new one. */
   exercise: ExerciseRow | null;
   onSaved: () => void;
 }
 
-/** The one add/edit form for Exercises. The unit is locked once the Exercise has logged Sets. */
 export function ExerciseFormDialog({
   open,
   onOpenChange,
@@ -57,8 +55,6 @@ export function ExerciseFormDialog({
   const [submitting, setSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
-  // Reset local state each time the dialog goes from closed to open, picking up whichever
-  // Exercise (or none) it was opened for.
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {

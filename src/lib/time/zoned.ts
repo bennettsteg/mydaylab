@@ -1,14 +1,7 @@
-/**
- * Converting a local wall-clock reading in an IANA timezone to an absolute instant. Pure:
- * the timezone is an argument (the student's `User.timezone`), so the result never depends
- * on the browser's or the server's own zone.
- */
-
 import { zonedFormatter } from "./formatters";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** `timeZone`'s offset from UTC in milliseconds at `instant` (positive east of UTC). */
 function offsetAt(instant: number, timeZone: string): number {
   const parts: Record<string, number> = {};
   for (const part of zonedFormatter("en-US", timeZone, {
@@ -50,9 +43,6 @@ export function zonedTimeToInstant(day: string, time: string, timeZone: string):
     throw new RangeError(`Invalid local date/time: "${day}" "${time}"`);
   }
 
-  // The wall-clock reading as if it were UTC; subtracting the zone's offset gives the instant.
-  // A zone has at most one offset change within a day, so the offsets a day either side of
-  // the reading are the only candidates.
   const wallAsUtc = Date.UTC(year, month - 1, date, hours, minutes);
   const before = offsetAt(wallAsUtc - DAY_MS, timeZone);
   const after = offsetAt(wallAsUtc + DAY_MS, timeZone);
@@ -62,6 +52,5 @@ export function zonedTimeToInstant(day: string, time: string, timeZone: string):
     .filter((candidate) => offsetAt(candidate, timeZone) === wallAsUtc - candidate)
     .sort((a, b) => a - b);
 
-  // No valid candidate means the reading falls in a spring-forward gap.
   return new Date(valid.length > 0 ? valid[0] : wallAsUtc - before);
 }

@@ -9,16 +9,6 @@ import {
   type WorkoutInput,
 } from "./validation";
 
-/**
- * Database access for Workouts. Input is validated here (see `parseWorkoutInput`), and a Workout
- * that is not the user's behaves as if it did not exist. Callers pass ids that have already been
- * through `isId`.
- *
- * A Workout's Exercise list carries no `userId`, so it is only ever read or written through its
- * Workout, which is looked up with the user's id first. Nothing here touches Workout Logs: a Log
- * keeps its own copy of what it was started from.
- */
-
 const EXERCISE_MISSING: ActionResult = { ok: false, error: WORKOUT_EXERCISE_MISSING_MESSAGE };
 
 export interface WorkoutExerciseRow {
@@ -30,7 +20,6 @@ export interface WorkoutExerciseRow {
 export interface WorkoutRow {
   id: string;
   name: string;
-  /** In the Workout's order. */
   exercises: WorkoutExerciseRow[];
 }
 
@@ -61,7 +50,6 @@ export async function listWorkouts(userId: string): Promise<WorkoutRow[]> {
     );
 }
 
-/** Whether every id is one of the user's own, un-archived Exercises. */
 async function allUsable(userId: string, exerciseIds: string[]): Promise<boolean> {
   if (exerciseIds.length === 0) return true;
   const count = await prisma.fitnessExercise.count({
@@ -85,10 +73,6 @@ export async function createWorkout(userId: string, input: WorkoutInput): Promis
   return { ok: true };
 }
 
-/**
- * Renames the Workout and replaces its Exercise list, which covers adding, removing and
- * reordering. If anything is refused nothing at all is saved.
- */
 export async function updateWorkout(
   userId: string,
   id: string,
@@ -112,7 +96,6 @@ export async function updateWorkout(
   });
 }
 
-/** Deletes the Workout and its Exercise list. Exercises and Workout Logs are untouched. */
 export async function deleteWorkout(userId: string, id: string): Promise<ActionResult> {
   const { count } = await prisma.fitnessWorkout.deleteMany({ where: { id, userId } });
   return count > 0 ? { ok: true } : WORKOUT_NOT_FOUND;

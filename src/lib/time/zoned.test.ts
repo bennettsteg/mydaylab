@@ -14,7 +14,6 @@ describe("zonedTimeToInstant", () => {
   });
 
   it("applies the daylight-time offset in summer or early autumn", () => {
-    // New York is UTC-4 (EDT) until 2026-11-01.
     expect(iso("2026-10-27", "23:59", NY)).toBe("2026-10-28T03:59:00.000Z");
   });
 
@@ -31,12 +30,10 @@ describe("zonedTimeToInstant", () => {
   });
 
   it("takes the first occurrence of a wall-clock time repeated by the autumn change", () => {
-    // 2026-11-01 01:30 happens twice in New York; the first is still EDT (05:30Z).
     expect(iso("2026-11-01", "01:30", NY)).toBe("2026-11-01T05:30:00.000Z");
   });
 
   it("moves a wall-clock time skipped by the spring change forward by the gap", () => {
-    // 2027-03-14 02:30 never occurs in New York; it resolves to 03:30 EDT (07:30Z).
     expect(iso("2027-03-14", "02:30", NY)).toBe("2027-03-14T07:30:00.000Z");
   });
 

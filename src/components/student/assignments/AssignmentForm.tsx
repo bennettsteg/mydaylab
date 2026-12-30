@@ -35,8 +35,8 @@ export interface AssignmentFormValues {
   id?: string;
   title: string;
   courseId: string;
-  day: string; // YYYY-MM-DD
-  time: string; // HH:mm
+  day: string;
+  time: string;
   notes: string;
 }
 
@@ -45,17 +45,11 @@ interface AssignmentFormProps {
   onOpenChange: (open: boolean) => void;
   courses: CourseOption[];
   initialValues: AssignmentFormValues;
-  /** The student's IANA timezone (`User.timezone`): the due day and time are read in it. */
   timeZone: string;
-  /** True while the timezone is still the untouched default, so Settings is worth a nudge. */
   showTimeZoneHint?: boolean;
   onSaved: () => void;
 }
 
-/**
- * The one add/edit form for an Assignment. Complete (delete) is deliberately not here: it
- * lives on the list rows behind a confirmation.
- */
 export function AssignmentForm({
   open,
   onOpenChange,
@@ -70,8 +64,6 @@ export function AssignmentForm({
   const [error, setError] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
 
-  // Reset local state each time the dialog transitions from closed to open,
-  // picking up the latest initialValues (id alone can't detect "new" vs "new").
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
@@ -91,9 +83,6 @@ export function AssignmentForm({
     setSubmitting(true);
     setError(null);
     try {
-      // Resolve the wall-clock day/time to an absolute instant here, in the student's
-      // profile timezone (not the browser's or the server's), before it crosses to the
-      // server, so a due time means the same thing on every device.
       const due = zonedTimeToInstant(values.day, values.time, timeZone);
       const input = {
         title: values.title,

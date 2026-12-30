@@ -6,7 +6,6 @@ import { verifySession } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
 
 export default async function LoginPage() {
-  // The guard, not just the token: a revoked session must see the form, not bounce back to /.
   if (await verifySession()) {
     redirect("/");
   }

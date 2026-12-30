@@ -5,9 +5,6 @@ import { prisma } from "@/lib/db";
 import { createCourse, updateCourse } from "./store";
 import type { CourseInput } from "./validation";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup
-// and deleted in teardown, which cascades to everything the tests create.
-
 const USER_ID = `course-store-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `course-store-other-${process.pid}-${Date.now()}`;
 

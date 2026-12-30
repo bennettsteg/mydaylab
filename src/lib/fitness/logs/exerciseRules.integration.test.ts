@@ -17,17 +17,12 @@ import {
 
 import { addExerciseToLog, deleteLog, deleteSet, getLog, saveSet, startLog } from "./store";
 
-// The Exercise rules that depend on Sets, proved end to end: nothing is stood in, so Sets are
-// really ticked through the Log functions. (The Exercise store's own tests replace the Sets
-// lookup, to test the rules in isolation.)
-
 const USER_ID = `fitness-rules-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-rules-other-${process.pid}-${Date.now()}`;
 
 const idOf = async (userId: string, name: string) =>
   (await prisma.fitnessExercise.findFirstOrThrow({ where: { userId, name } })).id;
 
-/** Creates an Exercise and ticks one Set of it in a fresh Log. */
 async function exerciseWithASet(name: string, userId = USER_ID) {
   await createExercise(userId, { name, unit: "KG" });
   const exerciseId = await idOf(userId, name);

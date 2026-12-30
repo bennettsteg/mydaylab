@@ -4,7 +4,6 @@ import { ChevronRight } from "lucide-react";
 import { formatLogDay, setCountLabel } from "@/lib/fitness/logs/format";
 import type { LogSummary } from "@/lib/fitness/logs/store";
 
-/** Workout Logs as tappable rows, each opening its logging screen. */
 export function LogList({ logs, label }: { logs: LogSummary[]; label: string }) {
   return (
     <ul className="flex flex-col gap-2" aria-label={label}>

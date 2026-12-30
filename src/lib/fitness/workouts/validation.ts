@@ -1,24 +1,13 @@
 import { EXERCISE_NOT_FOUND_MESSAGE } from "@/lib/fitness/exercises/validation";
 import { isId } from "@/lib/ids";
 
-/**
- * Pure validation of Workout input, shared by the server actions. A Workout is a name and an
- * ordered list of Exercises, nothing else: no weights, reps or targets. Input comes from the
- * client, so anything may arrive whatever the TypeScript types say.
- */
-
 export const WORKOUT_NAME_MAX = 80;
 export const WORKOUT_EXERCISES_MAX = 40;
 
-/**
- * Said for any Exercise that can't go in the Workout (another account's, deleted, archived, or an
- * id that isn't one), so the answer never tells those apart.
- */
 export const WORKOUT_EXERCISE_MISSING_MESSAGE = EXERCISE_NOT_FOUND_MESSAGE;
 
 export interface WorkoutInput {
   name: string;
-  /** The Workout's Exercises, in order. Replaces the whole list when updating. */
   exerciseIds: string[];
 }
 

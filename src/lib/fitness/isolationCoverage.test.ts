@@ -3,14 +3,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// A sweep, in the spirit of session.test.ts: a new Fitness read or write that no two-account
-// isolation test mentions fails here, so "another account's ids answer as nonexistent" can't be
-// forgotten for the next feature. It checks that a name is mentioned, not that the test is any
-// good; read the isolation tests themselves (src/lib/fitness/*/isolation.integration.test.ts).
-//
-// Covered: every exported function of a Fitness `store.ts` and of `exercises/usage.ts`, every
-// Fitness server action, and every Fitness page that reads data.
-
 const SRC = path.resolve(__dirname, "../..");
 
 function walk(dir: string): string[] {
@@ -37,7 +29,6 @@ const libFiles = walk(path.join(SRC, "lib/fitness")).filter(
 const actionFiles = walk(path.join(SRC, "server-actions/fitness")).filter((file) =>
   file.endsWith(".ts"),
 );
-// Settings is the shared Settings UI mounted in the Fitness shell; its isolation is the push test's.
 const pages = walk(path.join(SRC, "app/fitness"))
   .map(rel)
   .filter((file) => file.endsWith("/page.tsx") && !file.startsWith("app/fitness/settings/"));

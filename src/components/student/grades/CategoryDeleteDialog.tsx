@@ -17,15 +17,12 @@ import {
 } from "@/server-actions/student/grade-actions";
 
 interface CategoryDeleteDialogProps {
-  /** The Grade Category being deleted, or null when the dialog is closed. */
   category: { id: string; name: string } | null;
   onClose: () => void;
   onDeleted: () => void;
 }
 
-/** Confirm deleting a Grade Category, which also deletes its Grade Entries. */
 export function CategoryDeleteDialog({ category, onClose, onDeleted }: CategoryDeleteDialogProps) {
-  // The loaded count is keyed by Category so a stale result is never shown for another one.
   const [loaded, setLoaded] = useState<{ categoryId: string; entries: number | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const categoryId = category?.id ?? null;

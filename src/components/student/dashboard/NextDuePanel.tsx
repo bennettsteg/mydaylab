@@ -12,12 +12,10 @@ export interface NextDueItem {
   id: string;
   title: string;
   courseName: string;
-  /** Already formatted in the student's profile timezone, e.g. "Tue, Oct 27". */
   dueLabel: string;
   status: AssignmentStatus;
 }
 
-/** The next-due open Assignments, each with Complete (behind the same confirm as Assignments). */
 export function NextDuePanel({ items }: { items: NextDueItem[] }) {
   const [completing, setCompleting] = useState<NextDueItem | null>(null);
 
@@ -42,7 +40,6 @@ export function NextDuePanel({ items }: { items: NextDueItem[] }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{item.title}</p>
                 <p className="truncate text-sm text-muted-foreground">{item.courseName}</p>
-                {/* Phones: the date and badge sit under the course to leave room for Complete. */}
                 <div className="mt-1 flex items-center gap-2 md:hidden">
                   <span className="text-sm text-muted-foreground">{item.dueLabel}</span>
                   <StatusBadge status={item.status} />

@@ -4,10 +4,6 @@ import LinksPage from "@/app/student/links/page";
 import { prisma } from "@/lib/db";
 import { createLink, deleteLink } from "@/server-actions/student/link-actions";
 
-// Live-database tests that one account can't reach another's Links, through the server actions
-// and the page themselves. Two accounts, A (the owner of what is attacked) and B. Only the
-// session is stood in for: session.integration.test.ts proves who requireUserId() answers with.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -31,7 +27,6 @@ const addLink = async (userId: string, name: string) => {
   return link.id;
 };
 
-/** Every Link of an account, for "nothing changed". */
 const everything = (userId: string) =>
   prisma.link.findMany({ where: { userId }, orderBy: { id: "asc" } });
 
@@ -48,7 +43,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 const CRAFTED = [undefined, null, {}, { not: "" }];
 
 describe("a Link id that isn't a string", () => {
@@ -97,8 +91,6 @@ describe("another account's id inside the input", () => {
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 describe("what an account's pages show", () => {
   it("lists only its own Links on the Links page", async () => {
     const html = JSON.stringify(await LinksPage());

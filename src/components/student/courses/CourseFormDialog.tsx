@@ -26,7 +26,6 @@ const DAYS = [
   { value: 5, label: "Fri" },
 ];
 
-// Pre-filled times for a Course that has no meeting times yet; only saved once days are chosen.
 const DEFAULT_START = "09:00";
 const DEFAULT_END = "10:00";
 
@@ -66,20 +65,16 @@ function toValues(course: CourseCardDTO | null): CourseFormValues {
 interface CourseFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The Course being edited, or null to add a new one. */
   course: CourseCardDTO | null;
   onSaved: () => void;
 }
 
-/** The one add/edit form for Courses. Courses are managed only from the Courses section. */
 export function CourseFormDialog({ open, onOpenChange, course, onSaved }: CourseFormDialogProps) {
   const [values, setValues] = useState<CourseFormValues>(emptyValues);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
-  // Reset local state each time the dialog transitions from closed to open, picking up
-  // whichever Course (or none) it was opened for.
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
@@ -105,7 +100,6 @@ export function CourseFormDialog({ open, onOpenChange, course, onSaved }: Course
       setError("Enter a course name.");
       return;
     }
-    // A Course may be unscheduled (no days, no times); with days, the times must be valid.
     if (scheduled && values.endTime <= values.startTime) {
       setError("End time must be after start time.");
       return;

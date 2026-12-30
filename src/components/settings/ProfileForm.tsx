@@ -12,7 +12,6 @@ import { saveProfile } from "@/server-actions/profile-actions";
 
 interface ProfileFormProps {
   initial: ProfileInput;
-  /** IANA names for the timezone list, computed once on the server so SSR and hydration agree. */
   timeZones: string[];
 }
 
@@ -32,7 +31,6 @@ export function ProfileForm({ initial, timeZones }: ProfileFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ text: string; isError: boolean } | null>(null);
 
-  // The saved zone is always selectable, even if the runtime's list spells it differently.
   const zoneOptions = timeZones.includes(values.timezone)
     ? timeZones
     : [values.timezone, ...timeZones];
@@ -54,7 +52,6 @@ export function ProfileForm({ initial, timeZones }: ProfileFormProps) {
     try {
       const result = await saveProfile(toInput());
       if (result.ok) {
-        // Mirror the server's trimming/blank-to-null so the form is no longer "dirty".
         const next: ProfileInput = {
           ...toInput(),
           name: values.name.trim() || null,

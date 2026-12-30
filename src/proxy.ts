@@ -4,8 +4,6 @@ import type { NextAuthRequest } from "next-auth";
 
 import { auth } from "@/lib/auth";
 
-// Everything reachable without a session: signing in, the health check, and what installing the
-// app needs. `/_next/static/` is the build's scripts, styles and fonts, which /login loads.
 const PUBLIC_PATHS = new Set([
   "/login",
   "/api/health",
@@ -21,13 +19,10 @@ const isPublic = (pathname: string) =>
 
 const isPageLoad = (request: NextRequest) => request.method === "GET" || request.method === "HEAD";
 
-// A coarse check: is there a session token this server issued that hasn't expired? It reads no
-// database, so a revoked session passes here and is rejected by the guard in lib/session.ts.
 const checkToken = auth((request: NextAuthRequest) => {
   // Not just `request.auth`: when Auth.js is misconfigured it is an error object, not null.
   if (request.auth?.user?.id) return NextResponse.next();
 
-  // Server actions and API calls can't follow a redirect to a page.
   if (!isPageLoad(request) || request.nextUrl.pathname.startsWith("/api/")) {
     return new NextResponse("Sign in required", {
       status: 401,

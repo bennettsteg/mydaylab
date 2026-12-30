@@ -59,7 +59,6 @@ describe("parseWorkoutInput", () => {
     });
   });
 
-  // Input comes from the client, so anything may arrive whatever the types say.
   it.each([undefined, null, "a", 5, {}, { not: "" }])(
     "answers an Exercise list of %j as it does a missing Exercise",
     (exerciseIds) => {

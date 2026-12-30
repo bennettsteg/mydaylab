@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { verifyPassword } from "./password";
 
-// Argon2 itself is stood in for, so the test can hold each verify open and count them.
 const argon = vi.hoisted(() => ({ running: 0, finishers: [] as (() => void)[] }));
 vi.mock("@node-rs/argon2", () => ({
   hash: async () => "unused",

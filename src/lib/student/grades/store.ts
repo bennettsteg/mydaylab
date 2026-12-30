@@ -3,19 +3,12 @@ import { prisma } from "@/lib/db";
 import { currentGrade } from "./currentGrade";
 import type { CategoryInput, ParsedEntry } from "./validation";
 
-/**
- * Database access for Grade Categories and Grade Entries. Every function takes the user and
- * only touches rows that belong to one of that user's Courses; a Course, Category or Entry
- * that is not theirs behaves as if it did not exist (null / false, nothing written).
- */
-
 export interface GradeEntryRow {
   id: string;
   categoryId: string;
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  /** UTC-midnight instant of the entry's calendar date, or null. */
   date: Date | null;
 }
 
@@ -31,7 +24,6 @@ export interface CourseGrades {
   categories: GradeCategoryRow[];
 }
 
-/** A Course's Grade Scheme with its Grade Entries, or null if it is not the user's. */
 export async function courseGrades(userId: string, courseId: string): Promise<CourseGrades | null> {
   const course = await prisma.course.findFirst({
     where: { id: courseId, userId },
@@ -66,10 +58,6 @@ export async function courseGrades(userId: string, courseId: string): Promise<Co
   return { course: rest, categories: gradeCategories };
 }
 
-/**
- * Current Grade of every one of the user's Courses, keyed by Course id: a percentage, or null
- * when the Course has no Grade Entries.
- */
 export async function currentGradesByCourse(
   userId: string,
 ): Promise<Record<string, number | null>> {
@@ -87,7 +75,6 @@ export async function currentGradesByCourse(
   return grades;
 }
 
-/** Adds a Grade Category to one of the user's Courses; null if the Course is not theirs. */
 export async function addCategory(userId: string, courseId: string, input: CategoryInput) {
   const course = await prisma.course.findFirst({ where: { id: courseId, userId }, select: { id: true } });
   if (!course) return null;
@@ -106,7 +93,6 @@ export async function updateCategory(
   return count > 0;
 }
 
-/** What deleting a Category also deletes, for its confirmation; null if it is not the user's. */
 export async function categoryDeleteImpact(
   userId: string,
   categoryId: string,
@@ -118,7 +104,6 @@ export async function categoryDeleteImpact(
   return category ? { entries: category._count.entries } : null;
 }
 
-/** Deletes a Category; its Grade Entries go with it through ON DELETE CASCADE. */
 export async function deleteCategory(userId: string, categoryId: string): Promise<boolean> {
   const { count } = await prisma.gradeCategory.deleteMany({
     where: { id: categoryId, course: { userId } },
@@ -126,7 +111,6 @@ export async function deleteCategory(userId: string, categoryId: string): Promis
   return count > 0;
 }
 
-/** True when the Category belongs to this Course and the Course to this user. */
 async function categoryInCourse(userId: string, courseId: string, categoryId: string) {
   const category = await prisma.gradeCategory.findFirst({
     where: { id: categoryId, courseId, course: { userId } },
@@ -135,7 +119,6 @@ async function categoryInCourse(userId: string, courseId: string, categoryId: st
   return category !== null;
 }
 
-/** Adds a Grade Entry; false if the Course is not the user's or the Category is not the Course's. */
 export async function addEntry(
   userId: string,
   courseId: string,
@@ -146,7 +129,6 @@ export async function addEntry(
   return true;
 }
 
-/** Edits a Grade Entry; its Category may only move to another Category of the same Course. */
 export async function updateEntry(
   userId: string,
   entryId: string,

@@ -4,17 +4,10 @@ import { prisma } from "@/lib/db";
 
 import { courseDropImpact, dropCourse } from "./drop";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup
-// and deleted in teardown, which cascades to everything the tests create.
-
 const USER_ID = `course-drop-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `course-drop-other-${process.pid}-${Date.now()}`;
 const DUE = new Date("2026-11-02T04:59:00.000Z");
 
-/**
- * Gives a Course Grade Categories, each with the given number of Grade Entries. Returns the
- * Category ids.
- */
 async function addGrades(courseId: string, entriesPerCategory: number[]) {
   const ids: string[] = [];
   for (const [index, count] of entriesPerCategory.entries()) {

@@ -17,13 +17,9 @@ import {
   startLog,
 } from "./store";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup and
-// deleted in teardown, which cascades to everything the tests create.
-
 const USER_ID = `fitness-log-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-log-other-${process.pid}-${Date.now()}`;
 
-// 10:00 on Tue 29 Dec 2026 in Chicago (UTC-6).
 const NOW = new Date("2026-12-29T16:00:00Z");
 const TODAY = "2026-12-29";
 
@@ -81,7 +77,6 @@ describe("startLog", () => {
   });
 
   it("dates the Log by the Account's timezone, not the server's", async () => {
-    // 03:00 UTC on the 29th is still the evening of the 28th in Chicago, already the 29th in Tokyo.
     const late = new Date("2026-12-29T03:00:00Z");
     expect((await getLog(USER_ID, await start({}, late)))?.date).toBe("2026-12-28");
 
@@ -311,7 +306,6 @@ describe("openLogPage", () => {
       { id: logId, date: TODAY, workoutName: null, exerciseNames: ["Chest Press"], setCount: 0 },
     ]);
     expect(page.recent).toEqual([]);
-    // Resuming restores the Exercise list it had.
     expect((await getLog(USER_ID, logId))?.exercises.map((e) => e.name)).toEqual(["Chest Press"]);
   });
 
@@ -331,11 +325,9 @@ describe("openLogPage", () => {
   });
 
   it("measures 'before today' in the Account's timezone", async () => {
-    // Started at 23:30 Chicago on the 28th (05:30 UTC on the 29th), still before the 29th Chicago.
     const lateStart = new Date("2026-12-29T05:30:00Z");
     const logId = await start({ date: "2026-12-28" }, lateStart);
 
-    // 01:00 Chicago on the 29th: a new local day, so the stale empty Log goes.
     await openLogPage(USER_ID, new Date("2026-12-29T07:00:00Z"));
     expect(await getLog(USER_ID, logId)).toBeNull();
   });
@@ -495,11 +487,9 @@ describe("getPreviousSets (prefill)", () => {
     await addExerciseToLog(USER_ID, freehand, press);
     await saved(freehand, press, 55, 8);
 
-    // Starting the other Workout today is prefilled from the newer freehand session.
     const today = await startFrom(other);
     expect(await previous(today, press)).toEqual({ [press]: [{ weight: 55, reps: 8 }] });
 
-    // And deleting a Workout never takes its Logs out of the prefill.
     await deleteWorkout(USER_ID, push);
     await prisma.fitnessSet.deleteMany({ where: { logId: freehand } });
     expect(await previous(today, press)).toEqual({ [press]: [{ weight: 50, reps: 10 }] });
@@ -529,7 +519,6 @@ describe("getPreviousSets (prefill)", () => {
     await addExerciseToLog(USER_ID, withSets, press);
     await saved(withSets, press, 50, 10);
 
-    // Newer Logs: one with Sets only of another Exercise, one with press listed but never ticked.
     const other = await start({ date: "2026-12-20" });
     await addExerciseToLog(USER_ID, other, squat);
     await saved(other, squat, 100, 5);
@@ -575,7 +564,6 @@ describe("getPreviousSets (prefill)", () => {
     const today = await start();
     await addExerciseToLog(USER_ID, today, mine);
     expect(await previous(today, mine)).toEqual({ [mine]: [] });
-    // Another account's Exercise id is answered as nonexistent, never with their history.
     expect(await getPreviousSets(USER_ID, today, [theirs])).toBeNull();
     expect(await getPreviousSets(USER_ID, today, [mine, theirs])).toBeNull();
     expect(await getPreviousSets(USER_ID, theirLog.id, [mine])).toBeNull();
@@ -583,8 +571,6 @@ describe("getPreviousSets (prefill)", () => {
   });
 });
 
-// A past Log is edited through the same functions as today's: the screen opens it with `getLog`,
-// a changed value is an untick followed by a tick, and "add an Exercise" is `addExerciseToLog`.
 describe("editing a past Log", () => {
   const pastLog = async () => {
     const press = await exercise(USER_ID, "Chest Press");
@@ -652,9 +638,7 @@ describe("editing a past Log", () => {
     await deleteSet(USER_ID, first);
     await deleteSet(USER_ID, second);
 
-    // Still openable by id (the screen being edited), but no longer history ...
     expect(await getLog(USER_ID, logId)).not.toBeNull();
-    // ... and it began before today, so opening the Log page removes it.
     const page = await openLogPage(USER_ID, NOW);
     expect(page.recent).toEqual([]);
     expect(page.inProgress).toEqual([]);
@@ -728,7 +712,6 @@ describe("the recent-Logs list", () => {
 
     const { recent } = await openLogPage(USER_ID, NOW);
     expect(recent).toHaveLength(RECENT_LOG_LIMIT);
-    // The two oldest days fall off the end.
     expect(recent.map((log) => log.id)).not.toContain(logs[0].id);
     expect(recent.map((log) => log.id)).not.toContain(logs[1].id);
   });

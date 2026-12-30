@@ -7,10 +7,6 @@ import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { startLog } from "@/server-actions/fitness/log-actions";
 
-/**
- * The Dashboard's prominent Start workout action: starts a freehand Workout Log dated today in
- * the Account's timezone and opens its logging screen.
- */
 export function StartWorkoutButton() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);

@@ -10,11 +10,6 @@ import {
   updateWorkout,
 } from "@/server-actions/fitness/workout-actions";
 
-// Live-database tests that one account can't reach another's Fitness Workouts, through the
-// server actions and the page themselves. Two accounts, A (the owner of what is attacked) and B.
-// Only the session is stood in for: session.integration.test.ts proves who requireUserId()
-// answers with. The final pass over every Fitness area is ticket #55.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -49,7 +44,6 @@ const addWorkout = async (userId: string, name: string, exerciseIds: string[]) =
   return workout.id;
 };
 
-/** Every Workout and entry belonging to an account's Workouts, for "nothing changed". */
 const everything = (userId: string) =>
   prisma.fitnessWorkout.findMany({
     where: { userId },
@@ -72,10 +66,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 const CRAFTED = [undefined, null, {}, { not: "" }, ""];
 
-// Every action that names a Workout by id.
 const BY_ID = {
   updateWorkout: (id: string) => updateWorkout(id, { name: "Renamed", exerciseIds: [] }),
   deleteWorkout,
@@ -121,7 +113,6 @@ describe("another account's Workout, by id", () => {
   });
 
   it("is not reached by another account's Exercise archive", async () => {
-    // B archives their own Exercise; A's Workout, which can't list it, is unaffected.
     expect(await archiveExercise(bExercise)).toEqual({ ok: true });
     expect(await archiveExercise(aExercise)).toEqual(EXERCISE_NOT_FOUND);
     expect((await everything(A))[0].exercises).toHaveLength(1);
@@ -191,8 +182,6 @@ describe("another account's id inside the input", () => {
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 describe("what an account's pages show", () => {
   it("lists only its own Workouts, and only its own Exercises to pick from", async () => {
     const html = JSON.stringify(await FitnessWorkoutsPage());

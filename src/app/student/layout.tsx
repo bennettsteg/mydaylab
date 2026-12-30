@@ -7,7 +7,6 @@ export default async function StudentLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // The shell itself shows no data; this keeps it from rendering without a session.
   await requireUserId();
 
   return (

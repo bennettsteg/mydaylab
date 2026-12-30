@@ -3,15 +3,9 @@ import { prisma } from "@/lib/db";
 import { verifyPassword } from "./password";
 import { loginLimiter, type LoginLimiter } from "./rateLimit";
 
-/**
- * An Argon2id hash of a random password that was thrown away, with the same cost parameters as
- * password.ts (login.test.ts fails if they drift apart). A username that matches no account is
- * verified against this, so it takes as long to reject as a wrong password does.
- */
 const DUMMY_PASSWORD_HASH =
   "$argon2id$v=19$m=65536,t=3,p=4$8k5GEgLkk+RX1v/47UnxsQ$6c4M9nFPPuFoyYNF10KGQIGy7DhjQ8tjpax0x2I7odo";
 
-/** What a login attempt reads about an account. */
 export interface LoginRecord {
   id: string;
   name: string | null;
@@ -20,7 +14,6 @@ export interface LoginRecord {
   disabled: boolean;
 }
 
-/** The signed-in identity that goes into the session token. */
 export interface LoginUser {
   id: string;
   name: string;
@@ -43,13 +36,6 @@ const defaultDeps: LoginDeps = {
   limiter: loginLimiter,
 };
 
-/**
- * The identity for a correct username and password, otherwise null.
- *
- * The limiter is asked first, and an attempt it refuses is answered without a lookup or any
- * hashing. Every attempt it admits costs exactly one Argon2 verify, so neither the answer nor
- * its timing says whether the username exists. `ip` is whom to count the attempt against.
- */
 export async function authenticate(
   username: string,
   password: string,

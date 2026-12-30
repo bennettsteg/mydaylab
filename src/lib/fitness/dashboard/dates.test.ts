@@ -16,7 +16,6 @@ describe("daysSince", () => {
   });
 
   it("is unaffected by daylight saving, which only ever moves instants, not stored days", () => {
-    // US spring forward (8 Mar 2026) and autumn back (1 Nov 2026) both fall inside these spans.
     expect(daysSince("2026-03-07", "2026-03-09")).toBe(2);
     expect(daysSince("2026-10-31", "2026-11-02")).toBe(2);
   });
@@ -41,7 +40,6 @@ describe("daysAgoLabel", () => {
 
 describe("weekOf", () => {
   it("is the Monday to Sunday week of the Account's local today", () => {
-    // Tue 29 Dec 2026, 10:00 in Chicago.
     expect(weekOf(new Date("2026-12-29T16:00:00Z"), "America/Chicago")).toEqual({
       start: "2026-12-28",
       end: "2027-01-03",
@@ -60,19 +58,16 @@ describe("weekOf", () => {
   });
 
   it("uses the local day, not the UTC one", () => {
-    // 03:00 UTC Monday 28th is still Sunday 27th in Chicago, so last week; in Tokyo it is Monday.
     const instant = new Date("2026-12-28T03:00:00Z");
     expect(weekOf(instant, "America/Chicago")).toEqual({ start: "2026-12-21", end: "2026-12-27" });
     expect(weekOf(instant, "Asia/Tokyo")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
   });
 
   it("holds across a daylight saving change inside the week", () => {
-    // Wed 4 Nov 2026 in Chicago; the clocks went back on Sun 1 Nov.
     expect(weekOf(new Date("2026-11-04T18:00:00Z"), "America/Chicago")).toEqual({
       start: "2026-11-02",
       end: "2026-11-08",
     });
-    // Mon 9 Mar 2026, the day after spring forward.
     expect(weekOf(new Date("2026-03-09T12:00:00Z"), "America/Chicago")).toEqual({
       start: "2026-03-09",
       end: "2026-03-15",

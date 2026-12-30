@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/db";
 import { isId } from "@/lib/ids";
 
-/** The JSON shape of a browser `PushSubscription` (`subscription.toJSON()`). */
 export interface PushSubscriptionInput {
   endpoint: string;
   keys: { p256dh: string; auth: string };
@@ -27,14 +26,6 @@ function isHttpsUrl(value: string): boolean {
   }
 }
 
-/**
- * Stores this device's subscription for the user (one row per device). Registering the same
- * endpoint again updates its keys, so pressing Enable twice never creates duplicates.
- *
- * An endpoint another account holds is refused and its row left alone, whatever keys come with
- * it. The same browser under a different login gets there; enableThisDevice() then replaces the
- * browser's subscription with a new one.
- */
 export async function registerSubscription(
   userId: string,
   input: PushSubscriptionInput,
@@ -51,8 +42,6 @@ export async function registerSubscription(
     return { ok: false, error: INVALID };
   }
 
-  // Not an upsert: that is keyed by the endpoint alone and would update another account's row.
-  // Insert unless the endpoint exists, then update only a row that is this user's.
   await prisma.pushSubscription.createMany({
     data: [{ userId, endpoint, p256dh, auth }],
     skipDuplicates: true,
@@ -66,9 +55,7 @@ export async function registerSubscription(
     : { ok: false, error: HELD_BY_ANOTHER, heldByAnotherAccount: true };
 }
 
-/** Removes one of the user's devices (turning Reminders off on that device). */
 export async function removeSubscription(userId: string, endpoint: string): Promise<void> {
-  // Like another account's endpoint, a value that isn't one removes nothing.
   if (!isId(endpoint)) return;
   await prisma.pushSubscription.deleteMany({ where: { userId, endpoint } });
 }

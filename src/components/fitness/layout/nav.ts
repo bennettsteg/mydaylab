@@ -11,7 +11,6 @@ import {
 
 import type { NavConfig } from "@/components/layout/nav";
 
-/** The Fitness Sub-app's navigation: six sections, three of them phone tabs, plus the Hub link. */
 export const fitnessNav: NavConfig = {
   brand: { name: "Fitness", icon: Dumbbell },
   sections: [

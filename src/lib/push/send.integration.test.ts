@@ -6,9 +6,6 @@ import { buildMorningReminderPayload as buildReminderPayload } from "./payload";
 import { sendPushToUser, type PushSender } from "./send";
 import { listSubscriptions, registerSubscription } from "./subscriptions";
 
-// Live-database tests with a fake push service (the only external boundary): the sender stands
-// in for web-push and the push service, which can't be reached from here.
-
 const RUN = `${process.pid}-${Date.now()}`;
 const USER_ID = `push-send-test-${RUN}`;
 const OTHER_USER_ID = `push-send-test-other-${RUN}`;
@@ -27,7 +24,6 @@ class PushServiceError extends Error {
   }
 }
 
-/** A fake push service: records deliveries, fails with the status mapped to an endpoint. */
 function fakePushService(failures: Record<string, number> = {}) {
   const delivered: { endpoint: string; body: string }[] = [];
   const sender: PushSender = async (subscription, body) => {

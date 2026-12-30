@@ -21,10 +21,8 @@ import {
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
 
-// Another account's Course or item gets the same answer as one that was never there.
 const NOT_FOUND: ActionResult = { ok: false, error: "That course or item no longer exists." };
 
-/** Grades show on the Course detail page (a child of /courses) and on the Course cards. */
 function revalidateGrades() {
   revalidatePath("/student/courses", "layout");
   revalidatePath("/student");
@@ -58,7 +56,6 @@ export async function updateGradeCategory(
   return result(await updateCategory(userId, categoryId, parsed.value));
 }
 
-/** How many Grade Entries deleting this Category would also delete, for its confirmation. */
 export async function getGradeCategoryDeleteImpact(
   categoryId: string,
 ): Promise<{ entries: number } | null> {
@@ -67,7 +64,6 @@ export async function getGradeCategoryDeleteImpact(
   return categoryDeleteImpact(userId, categoryId);
 }
 
-/** Deletes a Grade Category; its Grade Entries are deleted with it. */
 export async function deleteGradeCategory(categoryId: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!isId(categoryId)) return NOT_FOUND;

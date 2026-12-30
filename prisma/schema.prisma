@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,11 +7,6 @@ datasource db {
   provider = "postgresql"
 }
 
-// --- Auth.js (NextAuth) standard models ---
-// Shaped by the database adapter the app no longer uses. Sign-in is stateless (JWT), so
-// `Account` (emptied by migration 20261204000300), `Session` and `VerificationToken` are
-// unused; dropping them is a separate, later change.
-
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -22,28 +14,16 @@ model User {
   emailVerified DateTime?
   image         String?
 
-  // Owner credentials (issue #20). Set only by `cli/account.ts`'s subcommands, never over
-  // HTTP. `username`/`passwordHash` are both null until the CLI's bootstrap case runs.
-  // `sessionVersion` is bumped by set-password/disable/enable so existing sessions can be
-  // invalidated; `disabled` blocks login without deleting the account's data.
   username       String? @unique
   passwordHash   String?
   sessionVersion Int     @default(0)
   disabled       Boolean @default(false)
 
-  // Profile and reminder preferences (Settings). `name` above is the Profile's full name;
-  // `email`, `emailVerified` and `image` are unused.
   program                String?
-  // Free-text Term label shown in page headers and the Dashboard greeting; not an entity.
   termLabel              String?
-  // IANA timezone name. Anchors "due today" and both Reminder times of day, wherever the server runs.
   timezone               String  @default("America/Chicago")
-  // Local wall-clock time of day (in `timezone`) for the Morning Reminder, "HH:mm".
   morningReminderTime    String  @default("08:00")
-  // Local wall-clock time of day (in `timezone`) for the Last-chance Reminder, "HH:mm".
   lastChanceReminderTime String  @default("23:30")
-  // Overall Reminder switch (both kinds); per-device push subscriptions are separate and
-  // survive turning it off.
   remindersEnabled       Boolean @default(false)
 
   accounts           Account[]
@@ -96,19 +76,13 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
-// One failed login, counted by the attempt limiter (src/lib/accounts/rateLimit.ts). The row is
-// written when an attempt is admitted, before the password is checked, and deleted if the
-// password turns out to be right. Not tied to a User: unknown usernames count the same as real
-// ones. The worker prunes rows that are past any limit's reach.
 model LoginFailure {
   id           String   @id @default(cuid())
-  // The CF-Connecting-IP header, or "unknown" for a request without one.
   ip           String
   // SHA-256 of the submitted username: fixed size, and never stores what was typed (which may
   // be a password put in the wrong field).
   usernameHash String
   failedAt     DateTime
-  // Which failure this is in the IP's current run of them; sets the wait that follows it.
   ipCount      Int      @default(1)
 
   @@index([ip, failedAt])
@@ -116,10 +90,6 @@ model LoginFailure {
   @@index([failedAt])
 }
 
-// --- App models ---
-
-// A manually-created course, combined with its weekly schedule meeting time.
-// Deleting a Course cascades to its Assignments, Grade Categories and Grade Entries.
 model Course {
   id         String   @id @default(cuid())
   userId     String
@@ -128,9 +98,7 @@ model Course {
   instructor String?
   color      String?
   location   String?
-  // ISO weekday numbers restricted to weekdays: 1=Monday ... 5=Friday.
   daysOfWeek Int[]
-  // Local wall-clock time-of-day, stored as "HH:mm" (no timezone/date component).
   startTime  String
   endTime    String
   createdAt  DateTime @default(now())
@@ -143,15 +111,10 @@ model Course {
   @@index([userId])
 }
 
-// A Grade Category: a named, weighted share of a Course's grade (e.g. Exams 40%). A Course's
-// Grade Categories are its Grade Scheme. The weights need not total 100 (the UI only warns).
-// Deleting one deletes its Grade Entries. Current Grade is derived from these at read time -
-// see src/lib/student/grades/currentGrade.ts - and never stored.
 model GradeCategory {
   id        String   @id @default(cuid())
   courseId  String
   name      String
-  // Percentage, 0 to 100, decimals allowed.
   weight    Float
   createdAt DateTime @default(now())
 
@@ -161,18 +124,13 @@ model GradeCategory {
   @@index([courseId])
 }
 
-// A Grade Entry: one score recorded by hand under a Grade Category. Standalone: it has no
-// reference to an Assignment. `courseId` duplicates the Category's Course so a Course's
-// entries can be counted and cascaded directly; the server actions keep the two consistent.
 model GradeEntry {
   id             String    @id @default(cuid())
   courseId       String
   categoryId     String
   name           String
   pointsEarned   Float
-  // Greater than zero (enforced by the server actions).
   pointsPossible Float
-  // Optional calendar date the score was earned, stored at UTC midnight.
   date           DateTime?
   createdAt      DateTime  @default(now())
 
@@ -183,17 +141,12 @@ model GradeEntry {
   @@index([categoryId])
 }
 
-// A piece of work with a due date that belongs to a Course, entered by hand. Completing it
-// deletes the row. Status (Overdue / Due today / Due soon / Upcoming) is derived at read
-// time from `dueAt` — see src/lib/student/assignments/status.ts — and never stored.
 model Assignment {
   id        String   @id @default(cuid())
   userId    String
   courseId  String
   title     String
   notes     String?
-  // The due instant. The student's wall-clock due time is resolved to an instant in
-  // their own timezone before it is stored.
   dueAt     DateTime
   createdAt DateTime @default(now())
 
@@ -204,8 +157,6 @@ model Assignment {
   @@index([courseId])
 }
 
-// A user-added shortcut to an external site (school portal, course tools, etc.),
-// shown as a clickable tile on the Links tab.
 model Link {
   id        String   @id @default(cuid())
   userId    String
@@ -218,20 +169,15 @@ model Link {
   @@index([userId])
 }
 
-// The unit an Exercise's Set weights are stored and shown in, with no conversion between them.
 enum ExerciseUnit {
   KG
   LB
 }
 
-// Fitness: a named strength movement (issue #47). Private to its account (`userId`). Sets, added
-// later, belong to it; the unit is changeable only while it has none, and it can be deleted only
-// then. Archiving (`archivedAt`) hides it from pickers and leaves Logs and Progress intact.
 model FitnessExercise {
   id         String       @id @default(cuid())
   userId     String
   name       String
-  // A muscle group or any short note.
   note       String?
   unit       ExerciseUnit @default(KG)
   archivedAt DateTime?
@@ -245,14 +191,6 @@ model FitnessExercise {
   @@index([userId])
 }
 
-// Fitness: one training session on one local calendar day (issue #49). Private to its account
-// (`userId`). `localDate` is the day the Account chose in its timezone at the time, stored as a
-// plain date and never derived from an instant afterwards, so a later timezone change can't move
-// it. Several Logs can share a day. `workoutId` and `workoutName` are the Workout it was started
-// from, if any: a plain column and a snapshot, so deleting a Workout never alters or breaks a
-// Log: deleting the Workout sets `workoutId` to null (#50) and keeps the name. A Log with no Sets is not
-// history: every read leaves it out, and one from before the current day is deleted when its
-// Account next opens or starts a Log.
 model FitnessWorkoutLog {
   id          String   @id @default(cuid())
   userId      String
@@ -270,8 +208,6 @@ model FitnessWorkoutLog {
   @@index([workoutId])
 }
 
-// The Exercises of a Workout Log, in order: copied from a Workout when it starts and extended
-// freehand, so reopening a Log restores its structure. No `userId`: reached through its Log.
 model FitnessLogExercise {
   id         String   @id @default(cuid())
   logId      String
@@ -286,9 +222,6 @@ model FitnessLogExercise {
   @@index([exerciseId])
 }
 
-// One performed run of an Exercise in a Workout Log. A row exists only once ticked; unticking
-// deletes it. The weight is stored as entered, in the Exercise's unit. No `userId`: reached
-// through its Log.
 model FitnessSet {
   id         String   @id @default(cuid())
   logId      String
@@ -305,9 +238,6 @@ model FitnessSet {
   @@index([exerciseId])
 }
 
-// Fitness: a named, ordered list of Exercises (issue #48), such as "Push day". It holds no
-// weights, reps or targets. Private to its account (`userId`). Deleting one never touches Workout
-// Logs: a Log keeps only an optional link and a name snapshot (added with Workout Logging).
 model FitnessWorkout {
   id        String   @id @default(cuid())
   userId    String
@@ -322,9 +252,6 @@ model FitnessWorkout {
 }
 
 // One Exercise in a Workout, at `position` (0-based; gaps are fine, only the order matters).
-// Carries no `userId`: every query goes through the parent Workout's owner, and the Exercise
-// named must be the same account's and not archived. Archiving or deleting an Exercise removes
-// its entries.
 model FitnessWorkoutExercise {
   id         String @id @default(cuid())
   workoutId  String
@@ -342,8 +269,6 @@ enum NotificationSource {
   EMAIL
 }
 
-// Unused: the feature that wrote these rows is gone and migration 20261204000300 emptied the
-// table. Dropping it (and MailSyncState below) is a separate, later change.
 model NotificationItem {
   id          String             @id @default(cuid())
   userId      String
@@ -366,13 +291,9 @@ model NotificationItem {
   @@index([userId, isRead])
 }
 
-// One enabled device (a browser/app install's Web Push subscription). A row exists only for
-// devices where the student pressed "Enable reminders on this device"; turning Reminders off
-// overall keeps these rows. Rows the push service reports as gone (404/410) are deleted on send.
 model PushSubscription {
   id        String   @id @default(cuid())
   userId    String
-  // The push service URL for this device; globally unique, so re-enabling upserts.
   endpoint  String   @unique
   // Client public key and auth secret (base64url), needed to encrypt the payload.
   p256dh    String
@@ -384,26 +305,16 @@ model PushSubscription {
   @@index([userId])
 }
 
-// Per-user Reminder bookkeeping, written by the worker's reminder tick. Persisted (not kept in
-// memory) so a worker restart can never send a second Reminder of either kind in one local day.
 model ReminderState {
   userId                  String    @id
-  // The user's local calendar date (YYYY-MM-DD, in their timezone at send time) that the last
-  // Morning Reminder was sent for, or null if never (or only failed attempts have been
-  // recorded). The guard compares it with today's local date.
   morningSentLocalDate    String?
-  // When the last Morning Reminder attempt failed for a transient reason (no device accepted
-  // it). The guard waits before trying again; a later success or a new local day makes it
-  // irrelevant.
   morningFailedAt         DateTime?
-  // Same pair, for the Last-chance Reminder.
   lastChanceSentLocalDate String?
   lastChanceFailedAt      DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// Unused (see NotificationItem above).
 model MailSyncState {
   userId         String    @id
   lastSuccessAt  DateTime?

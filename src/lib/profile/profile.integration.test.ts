@@ -5,11 +5,7 @@ import { prisma } from "@/lib/db";
 import { getProfile, updateProfile } from "./profile";
 import type { ProfileInput } from "./validation";
 
-// Live-database tests (needs a reachable DATABASE_URL): a dedicated user is created in setup
-// and deleted in teardown, so nothing else's data is touched.
-
 const USER_ID = `profile-test-${process.pid}-${Date.now()}`;
-// A leftover from the removed external sign-in: stored on the row, but not part of the Profile.
 const EMAIL = `${USER_ID}@example.edu`;
 
 const input: ProfileInput = {

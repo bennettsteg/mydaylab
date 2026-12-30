@@ -5,33 +5,24 @@ import { prisma } from "@/lib/db";
 import type { PushPayload } from "./payload";
 import { readVapidConfig } from "./vapid";
 
-/** Delivers one encrypted payload to one device. Throws with `statusCode` on a push service error. */
 export type PushSender = (
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
   body: string,
 ) => Promise<void>;
 
 export interface SendResult {
-  /** Devices the push service accepted. */
   sent: number;
-  /** Devices whose subscription the push service reported gone (404/410); their rows are deleted. */
   removed: number;
-  /** Devices that failed for any other reason; their rows are kept and retried next time. */
   failed: number;
-  /** Set when nothing could be sent at all (push isn't configured on the server). */
   error?: string;
 }
 
 export interface SendOptions {
-  /** Only this device. Used by the Settings "send a test push" action. */
   endpoint?: string;
-  /** Replaces web-push + VAPID; for tests. */
   sender?: PushSender;
-  /** Environment to read VAPID keys from (default process.env); ignored when `sender` is given. */
   env?: Record<string, string | undefined>;
 }
 
-/** A reminder is only useful the same day, so a push the device couldn't take is dropped after 12h. */
 const TTL_SECONDS = 12 * 60 * 60;
 
 function isGone(error: unknown): boolean {
@@ -52,12 +43,6 @@ function createWebPushSender(env: SendOptions["env"]): PushSender | { error: str
   };
 }
 
-/**
- * Sends `payload` to every device the user enabled (or just `options.endpoint`). Subscriptions
- * the push service says are gone are deleted here, so callers (the daily digest, the test push)
- * never need their own cleanup. One failing device never stops the others, and this never
- * throws for a delivery problem; it reports counts instead.
- */
 export async function sendPushToUser(
   userId: string,
   payload: PushPayload,

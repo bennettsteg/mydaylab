@@ -20,7 +20,6 @@ export default async function FitnessLogPage({
     listWorkouts(userId),
   ]);
 
-  // `month` and `day` come from the link; anything that isn't one falls back to the day's month.
   const day = parseDayParam(params.day);
   const shown = parseMonthParam(params.month) ?? monthOfDay(day ?? today);
   const [month, dayLogs] = await Promise.all([

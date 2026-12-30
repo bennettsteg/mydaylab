@@ -12,11 +12,6 @@ const linkClass = (active: boolean) =>
       : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
   }`;
 
-/**
- * Desktop navigation, drawn entirely from the Sub-app's `config`: brand mark, its sections and a
- * link back to the Hub. Hidden on phones (see MobileNav). It is a client component, so a Sub-app
- * mounts it from its own client wrapper (icons in a config can't cross from a server component).
- */
 export function Sidebar({ config }: { config: NavConfig }) {
   const pathname = usePathname();
   const BrandIcon = config.brand.icon;

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { HUB_SUBAPPS } from "@/components/hub/subapps";
 import { requireUserId } from "@/lib/session";
 
-/** The page after every login: choose a Sub-app. */
 export default async function HubPage() {
   await requireUserId();
 

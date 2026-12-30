@@ -21,11 +21,6 @@ import {
   updateGradeEntry,
 } from "@/server-actions/student/grade-actions";
 
-// Live-database tests that one account can't reach another's Courses, Grade Categories or Grade
-// Entries, through the server actions and pages themselves. Two accounts, A (the owner of what
-// is attacked) and B. Only the session is stood in for: session.integration.test.ts proves who
-// requireUserId() answers with.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -70,7 +65,6 @@ const addCourse =(userId: string, name: string) =>
     data: { userId, name, daysOfWeek: [1], startTime: "09:00", endTime: "10:00" },
   });
 
-/** An account with one Course, one Grade Category and one Grade Entry scoring `points` of 100. */
 async function addAccount(userId: string, label: string, points: number): Promise<Account> {
   await prisma.user.create({ data: { id: userId } });
   const course = await addCourse(userId, `${label} Course`);
@@ -89,7 +83,6 @@ async function addAccount(userId: string, label: string, points: number): Promis
   return { course: course.id, category: category.id, entry: entry.id };
 }
 
-/** Every Course of an account with its whole Grade Scheme, for "nothing changed". */
 const everything = (userId: string) =>
   prisma.course.findMany({
     where: { userId },
@@ -112,7 +105,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 const CRAFTED = [undefined, null, {}, { not: "" }];
 
 describe("a Course id that isn't a string", () => {
@@ -318,8 +310,6 @@ describe("another account's ids inside the input", () => {
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 const rendered = async (page: Promise<unknown>) => JSON.stringify(await page);
 const courseDetail = (courseId: string) =>
   CourseDetailPage({ params: Promise.resolve({ courseId }) });
@@ -352,7 +342,6 @@ describe("what an account's pages show", () => {
     expect(html).not.toContain(a.course);
   });
 
-  // A's only entry scores 61 and B's 87.
   it.each([
     ["Courses", () => CoursesPage()],
     ["the Dashboard", () => DashboardPage()],

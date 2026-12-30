@@ -18,11 +18,6 @@ import {
   startLog,
 } from "@/server-actions/fitness/log-actions";
 
-// Live-database tests that one account can't reach another's Workout Logs, Log Exercises or Sets,
-// through the server actions and the pages themselves. Two accounts, A (the owner of what is
-// attacked) and B. Only the session is stood in for: session.integration.test.ts proves who
-// requireUserId() answers with. Grows with each Fitness area; the final pass is ticket #55.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -40,10 +35,10 @@ const LOG_GONE = { ok: false, error: "That workout log no longer exists." };
 const LOG_OR_EXERCISE_GONE = { ok: false, error: "That log or exercise no longer exists." };
 const SET_GONE = { ok: false, error: "That set no longer exists." };
 
-let aLog: string; // A's Log, with A's exercise and one ticked Set
+let aLog: string;
 let aExercise: string;
 let aSet: string;
-let bLog: string; // B's Log, with B's exercise and one ticked Set
+let bLog: string;
 let bExercise: string;
 let bSet: string;
 
@@ -66,7 +61,6 @@ async function build(userId: string, name: string) {
   return { exercise: exercise.id, log: log.id, set: set.id };
 }
 
-/** Everything of an account's Fitness logging, for "nothing changed". */
 const everything = async (userId: string) => ({
   logs: await prisma.fitnessWorkoutLog.findMany({ where: { userId }, orderBy: { id: "asc" } }),
   logExercises: await prisma.fitnessLogExercise.findMany({
@@ -90,7 +84,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 const CRAFTED = [undefined, null, {}, { not: "" }, ""] as unknown as string[];
 
 describe("an id that isn't a string, anywhere an action takes one", () => {
@@ -138,7 +131,6 @@ describe("an id that isn't a string, anywhere an action takes one", () => {
 describe("another account's Log, Exercise or Set, by id", () => {
   it("can't have an Exercise added to its Log", async () => {
     const before = await everything(A);
-    // B's own Exercise into A's Log, and A's Log id with no such Exercise.
     expect(await addExerciseToLog(aLog, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await addExerciseToLog(aLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await everything(A)).toEqual(before);
@@ -156,7 +148,6 @@ describe("another account's Log, Exercise or Set, by id", () => {
     const set = { weight: 60, reps: 5, position: 1 };
 
     expect(await saveSet(aLog, aExercise, set)).toEqual(LOG_OR_EXERCISE_GONE);
-    // A's Exercise isn't in B's Log, and B's Log can't be given it.
     expect(await addExerciseToLog(bLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await saveSet(bLog, aExercise, set)).toEqual(LOG_OR_EXERCISE_GONE);
 
@@ -215,17 +206,14 @@ describe("another account's id inside the input", () => {
 
 describe("the Exercise rules never see another account's Sets", () => {
   it("doesn't lock the unit or refuse deleting because of someone else's Set", async () => {
-    // B's own Exercise has a Set (built above), so its unit is locked.
     expect(await updateExercise(B, bExercise, { name: "Bravo Press", unit: "LB" })).toEqual({
       ok: false,
       error: expect.stringContaining("locked"),
     });
-    // Without it, A's Set (which still exists) doesn't keep B's Exercise locked.
     await prisma.fitnessSet.delete({ where: { id: bSet } });
     expect(await updateExercise(B, bExercise, { name: "Bravo Press", unit: "LB" })).toEqual({
       ok: true,
     });
-    // Another account's Exercise id, whatever Sets it has, isn't the caller's to delete.
     expect(await deleteExercise(B, aExercise)).toEqual({
       ok: false,
       error: "That exercise no longer exists.",
@@ -262,7 +250,6 @@ describe("starting from a Workout, and prefill", () => {
   });
 
   it("copies only the caller's own Exercises, even from a Workout row that names another's", async () => {
-    // The database doesn't stop a Workout holding another account's Exercise; the read does.
     const mixed = await workoutOf(B, "Mixed", [bExercise, aExercise]);
 
     const result = await startLog({ workoutId: mixed });
@@ -274,12 +261,10 @@ describe("starting from a Workout, and prefill", () => {
 
   it("never lets another account's history, or its Exercise or Log ids, reach Previous", async () => {
     const before = await everything(A);
-    // B's own Exercise, with A's Set of "Alpha Press" never in it.
     expect(await getPreviousSets(bLog, bExercise)).toEqual({
       ok: true,
       previous: [],
     });
-    // A's Log and Exercise ids answer as nonexistent, whatever the combination.
     expect(await getPreviousSets(aLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await getPreviousSets(aLog, bExercise)).toEqual(LOG_OR_EXERCISE_GONE);
     expect(await getPreviousSets(bLog, aExercise)).toEqual(LOG_OR_EXERCISE_GONE);
@@ -309,8 +294,6 @@ describe("starting from a Workout, and prefill", () => {
     expect(list).toContain("Bravo day");
     expect(list).not.toContain("Alpha day");
 
-    // B's new Log must be prefilled from B's own Set (50 x 10 exists in both accounts' history,
-    // so give A's a distinct weight and check it can't appear).
     await prisma.fitnessSet.update({ where: { id: aSet }, data: { weight: 77.5 } });
     const result = await startLog({ date: "2026-12-29" });
     if (!result.ok) throw new Error(result.error);
@@ -323,8 +306,6 @@ describe("starting from a Workout, and prefill", () => {
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 describe("what an account's pages show", () => {
   it("lists only its own Logs on the Log page, and cleans up only its own empty Logs", async () => {
     const staleEmptyA = await prisma.fitnessWorkoutLog.create({
@@ -370,10 +351,9 @@ describe("what an account's pages show", () => {
 });
 
 describe("the Log calendar", () => {
-  // build() dates both accounts' Logs 2026-12-20, each with one ticked Set.
   it("marks and shows only the caller's own days, though both accounts logged the same day", async () => {
     await prisma.fitnessWorkoutLog.create({
-      data: { userId: A, localDate: new Date("2026-12-21T00:00:00Z") }, // empty: not a day
+      data: { userId: A, localDate: new Date("2026-12-21T00:00:00Z") },
     });
     const aSecond = await prisma.fitnessWorkoutLog.create({
       data: { userId: A, localDate: new Date("2026-12-22T00:00:00Z") },
@@ -388,7 +368,6 @@ describe("the Log calendar", () => {
     const day = await getLogDay(B, "2026-12-20");
     expect(day.map((log) => log.id)).toEqual([bLog]);
     expect(JSON.stringify(day)).not.toContain(aExercise);
-    // A's other day is quiet for B, whatever A has on it.
     expect(await getLogDay(B, "2026-12-22")).toEqual([]);
 
     expect((await getLogMonth(A, { year: 2026, month: 12 })).days.map((d) => d.date)).toEqual([
@@ -443,13 +422,11 @@ describe("what the Fitness Dashboard shows", () => {
         exercises: { create: { exerciseId: bExercise, position: 0 } },
       },
     });
-    // The week of both accounts' Logs, which are dated Sun 20 Dec.
     const now = new Date("2026-12-20T18:00:00Z");
     const mine = await getFitnessDashboard(B, now);
     expect(mine).toMatchObject({ hasExercises: true, hasWorkouts: true, weekCount: 1 });
     expect(mine.lastWorkout).toMatchObject({ id: bLog, exerciseNames: ["Bravo Press"] });
 
-    // A still has an Exercise and a Log with a Set; once B has none, none of A's shows for B.
     await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: B } });
     await prisma.fitnessWorkout.deleteMany({ where: { userId: B } });
     await prisma.fitnessExercise.deleteMany({ where: { userId: B } });

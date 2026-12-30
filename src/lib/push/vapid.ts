@@ -31,7 +31,6 @@ export function readVapidConfig(env: Env = process.env): VapidConfig {
     };
   }
 
-  // The subject identifies the sender to the push service: a mailto: address or an https URL.
   const candidates = [clean(env.VAPID_SUBJECT), clean(env.AUTH_URL)];
   const subject = candidates.find((s) => s && (s.startsWith("mailto:") || s.startsWith("https://")));
   if (!subject) {

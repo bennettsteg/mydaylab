@@ -13,10 +13,6 @@ import {
 } from "@/server-actions/student/assignment-actions";
 import { deleteCourse, getCourseDropImpact } from "@/server-actions/student/course-actions";
 
-// Live-database tests that one account can't reach another's Assignments, through the server
-// actions and pages themselves. Two accounts, A (the owner of what is attacked) and B. Only the
-// session is stood in for: session.integration.test.ts proves who requireUserId() answers with.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -95,7 +91,6 @@ describe("another account's Assignment, by id", () => {
   });
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 describe("an id that isn't a string", () => {
   const ownAssignments = () =>
     prisma.assignment.findMany({ where: { userId: A }, orderBy: { id: "asc" } });
@@ -159,15 +154,12 @@ describe("another account's ids inside the input", () => {
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 const rendered = async (page: Promise<unknown>) => JSON.stringify(await page);
 const assignmentsPage = (query: Record<string, string> = {}) =>
   AssignmentsPage({ searchParams: Promise.resolve(query) });
 
 describe("what an account's pages show", () => {
   it.each([
-    // Includes the header search's list, the next-due panel and the courses grid.
     ["the Dashboard", () => DashboardPage()],
     ["Assignments", () => assignmentsPage()],
     ["the Calendar", () => CalendarPage()],
@@ -186,7 +178,7 @@ describe("what an account's pages show", () => {
 
     expect(html).toContain('"openCount":1,"courseCount":1');
     expect(html).toContain('"dueThisWeek":1');
-    expect(html).not.toContain('"count":2'); // the week strip
+    expect(html).not.toContain('"count":2');
   });
 
   it("counts only its own Assignments on a Course card", async () => {
@@ -215,11 +207,9 @@ describe("dropping a Course", () => {
 });
 
 describe("Reminders", () => {
-  // 09:00 in the default timezone (America/Chicago), after the 08:00 Morning Reminder.
   const now = new Date("2027-01-15T15:00:00Z");
   const dueToday = new Date("2027-01-15T22:00:00Z");
 
-  /** Ticks once and returns the body pushed to each of this run's devices, by account. */
   async function remind() {
     const bodies: Record<string, string> = {};
     await runReminderTick({

@@ -12,12 +12,6 @@ const tabClass = (active: boolean) =>
     active ? "text-highlight" : "text-muted-foreground"
   }`;
 
-/**
- * Phone navigation, drawn entirely from the Sub-app's `config`: a bottom tab bar with its phone
- * tabs plus a "More" tab that opens the remaining sections and the link back to the Hub. Hidden
- * from the md breakpoint up, where the Sidebar takes over. A client component, so a Sub-app
- * mounts it from its own client wrapper (icons in a config can't cross from a server component).
- */
 export function MobileNav({ config }: { config: NavConfig }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);

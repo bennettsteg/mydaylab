@@ -4,10 +4,6 @@ import { prisma } from "@/lib/db";
 
 import { completeAssignment, createAssignment, updateAssignment } from "./mutations";
 
-// Live-database tests (needs a reachable DATABASE_URL): two dedicated users, each with a
-// Course, are created in setup and deleted in teardown, which cascades to their Courses and
-// Assignments.
-
 const STAMP = `${process.pid}-${Date.now()}`;
 const ME = `assignments-test-me-${STAMP}`;
 const OTHER = `assignments-test-other-${STAMP}`;

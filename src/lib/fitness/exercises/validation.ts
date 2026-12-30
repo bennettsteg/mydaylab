@@ -1,10 +1,3 @@
-/**
- * Pure validation of Exercise input, shared by the server actions. An Exercise is a name, an
- * optional muscle group or note, and the unit its weights are measured in (kg unless chosen).
- * Input comes from the client, so anything may arrive whatever the TypeScript types say.
- */
-
-/** The units an Exercise can be measured in; the same values as the `ExerciseUnit` enum. */
 export const EXERCISE_UNITS = ["KG", "LB"] as const;
 export type ExerciseUnit = (typeof EXERCISE_UNITS)[number];
 
@@ -14,9 +7,7 @@ export const EXERCISE_NOTE_MAX = 200;
 
 export interface ExerciseInput {
   name: string;
-  /** A muscle group or any short note. */
   note?: string | null;
-  /** Defaults to kg when left out. */
   unit?: ExerciseUnit;
 }
 
@@ -53,18 +44,14 @@ export function parseExerciseInput(input: ExerciseInput): ParseExerciseResult {
   return { ok: true, value: { name, note: note === "" ? null : note, unit } };
 }
 
-/** What an Exercise that isn't the account's (or is gone) is answered with. */
 export const EXERCISE_NOT_FOUND_MESSAGE = "That exercise no longer exists.";
 
-/** What deleting an Exercise with logged Sets is refused with; it offers Archive instead. */
 export const EXERCISE_HAS_SETS_MESSAGE =
   "This exercise has logged sets, so it can't be deleted. Archive it instead to keep your history.";
 
-/** Why the unit of an Exercise with logged Sets can't change. */
 export const EXERCISE_UNIT_LOCKED_MESSAGE =
   "The unit is locked because this exercise has logged sets. Create a separate exercise to use the other unit.";
 
-/** "kg" or "lb", for display. */
 export function unitLabel(unit: ExerciseUnit): string {
   return unit === "KG" ? "kg" : "lb";
 }

@@ -6,9 +6,6 @@ import { prisma } from "@/lib/db";
 
 import { createLoginLimiter, pruneLoginFailures } from "./rateLimit";
 
-// Live-database tests of the attempt limiter, on a clock the test moves by hand. Every test uses
-// its own IPs and usernames, so counters never carry over from one to another.
-
 const RUN = `rl-${process.pid}-${Date.now()}`;
 let sequence = 0;
 const newIp = () => `${RUN}-ip-${++sequence}`;
@@ -25,14 +22,12 @@ function startClock() {
 
 type Clock = ReturnType<typeof startClock>;
 
-/** `count` admitted attempts from one IP, each against a different username. */
 async function failFromIp({ limiter }: Clock, ip: string, count: number) {
   for (let i = 0; i < count; i++) {
     expect(await limiter.admit(ip, newUsername())).toBe(true);
   }
 }
 
-/** Asserts the IP may try again after exactly `delay`, and uses that attempt up as a failure. */
 async function expectBackoff(clock: Clock, ip: string, delay: number) {
   clock.advance(delay - 1);
   expect(await clock.limiter.admit(ip, newUsername())).toBe(false);
@@ -64,7 +59,6 @@ describe("per-IP backoff", () => {
       await expectBackoff(clock, ip, seconds * SECOND);
     }
 
-    // Well over the 15 minutes and the hour after which the first failures stop counting.
     for (let i = 0; i < 30; i++) {
       await pruneLoginFailures(clock.now());
       await expectBackoff(clock, ip, 5 * MINUTE);
@@ -95,13 +89,11 @@ describe("per-IP backoff", () => {
     await failFromIp(clock, ip, 4);
     clock.advance(15 * MINUTE);
 
-    // The four are too old to join these: five more attempts before any wait.
     await failFromIp(clock, ip, 5);
     await expectBackoff(clock, ip, 1 * SECOND);
   });
 });
 
-/** `count` admitted attempts at one username, each from a different IP. */
 async function failForUsername({ limiter }: Clock, username: string, count: number) {
   for (let i = 0; i < count; i++) {
     expect(await limiter.admit(newIp(), username)).toBe(true);
@@ -146,7 +138,6 @@ describe("per-username deny window", () => {
     await failForUsername(clock, username, 18);
     clock.advance(30 * MINUTE);
 
-    // The first is now an hour old, so this is the 19th failure within the hour, not the 20th.
     await failForUsername(clock, username, 1);
     await failForUsername(clock, username, 1);
     expect(await clock.limiter.admit(newIp(), username)).toBe(false);
@@ -210,7 +201,6 @@ describe("a simultaneous burst", () => {
   });
 
   it("gets no more than 20 attempts at one username, even across limiter instances", async () => {
-    // The login form and the Auth.js route can each hold their own copy of the module.
     const first = startClock().limiter;
     const second = startClock().limiter;
     const username = newUsername();
@@ -230,8 +220,6 @@ describe("pruning", () => {
     const clock = startClock();
     const ip = newIp();
     const username = newUsername();
-    // 19 failures, then the 20th 59 minutes on: it opens a deny window that still rests on the
-    // first 19 when they are 74 minutes old.
     for (let i = 0; i < 19; i++) await clock.limiter.admit(newIp(), username);
     clock.advance(59 * MINUTE);
     expect(await clock.limiter.admit(ip, username)).toBe(true);
@@ -241,7 +229,6 @@ describe("pruning", () => {
 
     expect(await clock.limiter.admit(newIp(), username)).toBe(false);
 
-    // 75 minutes after that 20th failure, nothing can depend on it.
     clock.advance(60 * MINUTE + 1);
     await pruneLoginFailures(clock.now());
 
@@ -257,7 +244,6 @@ describe("when the limiter's storage is unavailable", () => {
     const down = createLoginLimiter(() => new Date(), unreachable);
 
     await expect(down.admit(newIp(), newUsername())).rejects.toThrow();
-    // And the failure doesn't jam the queue for later attempts.
     expect(await startClock().limiter.admit(newIp(), newUsername())).toBe(true);
     await unreachable.$disconnect();
   });
@@ -284,7 +270,6 @@ describe("a successful login", () => {
     const own = newUsername();
     await failFromIp(clock, ip, 4);
 
-    // Signing into an account of one's own must not buy more guesses at others.
     expect(await clock.limiter.admit(ip, own)).toBe(true);
     await clock.limiter.succeeded(ip, own);
 

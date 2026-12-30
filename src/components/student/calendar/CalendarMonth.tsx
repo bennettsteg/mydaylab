@@ -12,13 +12,12 @@ import { cn } from "@/lib/utils";
 export interface CalendarAssignmentDTO {
   id: string;
   title: string;
-  dueAt: string; // ISO instant
+  dueAt: string;
   courseName: string;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Chip colours per derived status. Due soon (and today) is the cream chip from the design. */
 const CHIP_STYLE: Record<AssignmentStatus, string> = {
   overdue: "bg-destructive/25 text-foreground ring-1 ring-destructive/60",
   "due-today": "bg-due-soon text-due-soon-foreground",
@@ -47,10 +46,6 @@ function monthTitle({ year, month }: YearMonth): string {
   });
 }
 
-/**
- * Month grid of open Assignment due dates only. Day grouping and "today" are resolved in
- * `timeZone`, the student's profile timezone passed down from the server.
- */
 function CalendarHeading({
   subtitle,
   controls,
@@ -76,7 +71,6 @@ export function CalendarMonth({
   assignments: CalendarAssignmentDTO[];
   timeZone: string;
 }) {
-  // `now` is captured once per mount; today does not move while the page is open.
   const [now] = useState(() => new Date());
   const todayKey = localDate(now, timeZone);
   const [shown, setShown] = useState<YearMonth>(() => monthOf(now, timeZone));
@@ -215,7 +209,6 @@ export function CalendarMonth({
         ))}
       </ul>
 
-      {/* Phones: the grid cells only have room for dots, so list the month's due dates. */}
       <section className="flex flex-col gap-2 md:hidden" aria-label={`Due in ${title}`}>
         {agenda.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing due in {title}.</p>

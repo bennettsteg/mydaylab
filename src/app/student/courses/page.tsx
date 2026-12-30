@@ -34,8 +34,6 @@ export default async function CoursesPage() {
     endTime: course.endTime,
     color: course.color,
     openAssignments: course._count.assignments,
-    // The earliest open Assignment, overdue included, so a Course with only overdue work
-    // never shows a dash beside a non-zero open count.
     nextDueLabel: nextDue.has(course.id) ? formatDueDay(nextDue.get(course.id)!, profile.timezone) : null,
     currentGrade: grades[course.id] ?? null,
   }));

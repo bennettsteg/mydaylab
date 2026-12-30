@@ -5,27 +5,20 @@ import type { PushSender } from "@/lib/push/send";
 
 import { runReminderTick } from "./tick";
 
-// Live-database tests (needs a reachable DATABASE_URL). One dedicated user is created in setup
-// and deleted in teardown; only the push delivery is replaced by a fake sender. Every "tick" is
-// a fresh call with only the database carrying state between them, as after a worker restart.
-
 const RUN = `${process.pid}-${Date.now()}`;
 const USER = `reminder-tick-${RUN}`;
 const OTHER = `reminder-tick-other-${RUN}`;
 const ENDPOINT_A = `https://push.example/${RUN}/a`;
 const ENDPOINT_B = `https://push.example/${RUN}/b`;
 
-// 2026-10-26 is a Monday; New York is on EDT (UTC-4). The Morning Reminder time is 08:00 local
-// and the Last-chance Reminder time is 23:30 local, unless a test overrides them.
 const EIGHT_AM = new Date("2026-10-26T12:00:00Z");
 const SEVEN_AM = new Date("2026-10-26T11:00:00Z");
 const NOON = new Date("2026-10-26T16:00:00Z");
-const ELEVEN_THIRTY_PM = new Date("2026-10-27T03:30:00Z"); // 23:30 local Monday
+const ELEVEN_THIRTY_PM = new Date("2026-10-27T03:30:00Z");
 const NEXT_DAY_NINE_AM = new Date("2026-10-27T13:00:00Z");
 
 let courseId: string;
 
-/** A fake push service: records what was sent per endpoint; `failWith` maps endpoint to a status. */
 function fakeSender(failWith: Record<string, number> = {}) {
   const calls: { endpoint: string; body: { title: string; body: string; url: string } }[] = [];
   const sender: PushSender = async (subscription, body) => {
@@ -36,7 +29,6 @@ function fakeSender(failWith: Record<string, number> = {}) {
   return { sender, calls };
 }
 
-/** Runs one tick at `now`; returns what the fake push service received for the test user. */
 async function tick(now: Date, failWith: Record<string, number> = {}) {
   const push = fakeSender(failWith);
   const result = await runReminderTick({ deps: { now: () => now, sender: push.sender } });
@@ -89,7 +81,6 @@ beforeEach(async () => {
       disabled: false,
     },
   });
-  // Due at 11:59 PM local on the Monday: due today, still in the future at 08:00.
   await addAssignment("2026-10-27T03:59:00Z");
   await addDevice(ENDPOINT_A);
   await addDevice(ENDPOINT_B);
@@ -108,9 +99,9 @@ describe("runReminderTick", () => {
   });
 
   it("counts only the Assignments due today in the student's timezone, and never shows titles", async () => {
-    await addAssignment("2026-10-26T14:00:00Z", "Quiz: secret title"); // 10:00 local today
-    await addAssignment("2026-10-27T04:30:00Z", "Tomorrow's lab"); // 00:30 local Tuesday
-    await addAssignment("2026-10-26T03:00:00Z", "Yesterday's lab"); // 23:00 local Sunday
+    await addAssignment("2026-10-26T14:00:00Z", "Quiz: secret title");
+    await addAssignment("2026-10-27T04:30:00Z", "Tomorrow's lab");
+    await addAssignment("2026-10-26T03:00:00Z", "Yesterday's lab");
 
     const { calls } = await tick(EIGHT_AM);
 
@@ -138,7 +129,7 @@ describe("runReminderTick", () => {
 
   it("sends again the next local day when something is due then", async () => {
     await tick(EIGHT_AM);
-    await addAssignment("2026-10-28T03:59:00Z"); // 11:59 PM local Tuesday
+    await addAssignment("2026-10-28T03:59:00Z");
 
     const next = await tick(NEXT_DAY_NINE_AM);
 
@@ -148,7 +139,7 @@ describe("runReminderTick", () => {
 
   it("sends nothing on a day with nothing due, and records nothing", async () => {
     await prisma.assignment.deleteMany({ where: { userId: USER } });
-    await addAssignment("2026-10-28T03:59:00Z"); // Tuesday only
+    await addAssignment("2026-10-28T03:59:00Z");
 
     const { calls } = await tick(EIGHT_AM);
 
@@ -182,9 +173,7 @@ describe("runReminderTick", () => {
       where: { id: USER },
       data: { timezone: "UTC", morningReminderTime: "12:00" },
     });
-    await addAssignment("2026-10-26T20:00:00Z"); // Monday in UTC too
-    // At 11:59Z it is still before 12:00 UTC (the New York assignment, due 03:59Z Tuesday,
-    // is not due Monday in UTC, so the count there is 1).
+    await addAssignment("2026-10-26T20:00:00Z");
     const before = await tick(new Date("2026-10-26T11:59:00Z"));
     expect(before.calls).toHaveLength(0);
     const after = await tick(new Date("2026-10-26T12:00:00Z"));
@@ -218,10 +207,8 @@ describe("runReminderTick", () => {
     await tick(EIGHT_AM, outage);
     expect(await lastMorningSent()).toBeNull();
 
-    // Inside the retry delay nothing is attempted, even though the service is back.
     expect((await tick(later(10))).calls).toHaveLength(0);
 
-    // Still down at 15 minutes: another failure, another wait.
     await tick(later(15), outage);
     expect((await tick(later(20))).calls).toHaveLength(0);
 
@@ -229,7 +216,6 @@ describe("runReminderTick", () => {
     expect(retry.calls).toHaveLength(2);
     expect(await lastMorningSent()).toBe("2026-10-26");
     expect((await tick(later(60))).calls).toHaveLength(0);
-    // Failed (not gone) devices stayed registered throughout.
     expect(await prisma.pushSubscription.count({ where: { userId: USER } })).toBe(2);
   });
 
@@ -237,7 +223,6 @@ describe("runReminderTick", () => {
     await tick(EIGHT_AM, { [ENDPOINT_A]: 500, [ENDPOINT_B]: 503 });
     expect(await lastMorningSent()).toBeNull();
 
-    // Next local day, 08:00 EDT: nothing due today any more, so nothing is sent.
     const nextDay = new Date("2026-10-27T12:00:00Z");
     expect((await tick(nextDay)).calls).toHaveLength(0);
   });
@@ -251,7 +236,6 @@ describe("runReminderTick", () => {
   });
 
   it("does not record the day when pushes cannot be sent at all (not configured)", async () => {
-    // No injected sender and no VAPID keys in the environment the tick reads.
     const result = await runReminderTick({
       deps: { now: () => EIGHT_AM, env: {} },
     });
@@ -265,7 +249,7 @@ describe("runReminderTick", () => {
 
     const { calls } = await tick(EIGHT_AM);
 
-    expect(calls).toHaveLength(2); // only USER's devices
+    expect(calls).toHaveLength(2);
     expect(await prisma.reminderState.findUnique({ where: { userId: OTHER } })).toBeNull();
   });
 
@@ -289,9 +273,6 @@ describe("runReminderTick", () => {
     });
 
     it("fires even when the Morning Reminder's own time hasn't been reached yet that day", async () => {
-      // No ordering is enforced between the two times (see CONTEXT.md): here the Morning
-      // Reminder is set later in the day than the Last-chance Reminder, so only the latter
-      // is due at 23:30.
       await prisma.user.update({ where: { id: USER }, data: { morningReminderTime: "23:45" } });
 
       const { calls } = await tick(ELEVEN_THIRTY_PM);
@@ -305,8 +286,8 @@ describe("runReminderTick", () => {
     });
 
     it("re-checks what's due today at its own send time, and stays silent if nothing still is", async () => {
-      await tick(EIGHT_AM); // Morning Reminder fires for the one Assignment due today.
-      await prisma.assignment.deleteMany({ where: { userId: USER } }); // completed/removed since
+      await tick(EIGHT_AM);
+      await prisma.assignment.deleteMany({ where: { userId: USER } });
 
       const { calls } = await tick(ELEVEN_THIRTY_PM);
 
@@ -323,11 +304,9 @@ describe("runReminderTick", () => {
     });
 
     it("sends again the next local day when something is due then", async () => {
-      // Keep the Morning Reminder from also catching up at 23:30 on either day, so only the
-      // Last-chance Reminder's own behavior is under test here.
       await prisma.user.update({ where: { id: USER }, data: { morningReminderTime: "23:59" } });
       await tick(ELEVEN_THIRTY_PM);
-      await addAssignment("2026-10-28T03:30:00Z"); // 23:30 local Tuesday
+      await addAssignment("2026-10-28T03:30:00Z");
 
       const next = await tick(new Date("2026-10-28T03:30:00Z"));
 

@@ -23,17 +23,10 @@ import { ExerciseCard } from "./ExerciseCard";
 
 interface LoggingScreenProps {
   log: LogDetail;
-  /** The Account's active Exercises, for the picker. */
   exercises: ExerciseRow[];
-  /** Last time's Sets of each Exercise in the Log, from the Account's most recent Log of it. */
   initialPrevious: Record<string, PreviousSet[]>;
 }
 
-/**
- * The logging screen for one Workout Log: a card per Exercise with its Set rows, "Add exercise",
- * and delete. It opens from the server's copy of the Log (so a reload or a phone lock resumes
- * with the same Exercises and ticked Sets) and from then on keeps its own state.
- */
 export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreenProps) {
   const router = useRouter();
   const [inLog, setInLog] = useState<LogExerciseDetail[]>(log.exercises);
@@ -57,8 +50,6 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
         setPickerError(result.error);
         return;
       }
-      // The Previous column and draft rows are decided when a card first shows, so fetch them
-      // before it does. Failing to is not worth refusing the Exercise: it just starts blank.
       const last = await getPreviousSets(log.id, exercise.id);
       setPrevious((current) => ({
         ...current,

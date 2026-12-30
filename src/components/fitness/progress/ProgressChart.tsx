@@ -8,8 +8,6 @@ import { buildChart, type ChartLayout } from "@/lib/fitness/progress/chart";
 import { formatAxisDay, formatWeight } from "@/lib/fitness/progress/format";
 import type { ProgressionPoint } from "@/lib/fitness/progress/progression";
 
-// Drawn in a 400 x 260 box that scales to the width available: on a 360px phone that is about
-// 0.9, so 12-unit text stays near 11px. Colours are theme tokens, set through classes.
 const LAYOUT: ChartLayout = {
   width: 400,
   height: 260,
@@ -18,12 +16,6 @@ const LAYOUT: ChartLayout = {
   maxXTicks: 4,
 };
 
-/**
- * The strength line chart: one dot per Workout Log, joined by a line, on a date scale. Hover,
- * tap, or focus a dot (Tab, then arrow keys move between dots) to see its date, weight and reps.
- * The SVG has a title and description, and the same numbers are in a table under it for screen
- * readers and anyone who prefers them.
- */
 export function ProgressChart({
   points,
   unit,
@@ -149,7 +141,6 @@ export function ProgressChart({
                 }
               }}
             >
-              {/* A 44px-wide touch target around the dot. */}
               <circle cx={point.x} cy={point.y} r={22} fill="transparent" />
               <circle
                 cx={point.x}

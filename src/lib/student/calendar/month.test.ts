@@ -4,7 +4,6 @@ import { groupByDueDay, monthGrid, monthOf, shiftMonth } from "./month";
 
 describe("monthGrid", () => {
   it("lays October 2026 out as five Sunday-first weeks, padded with blanks", () => {
-    // 1 Oct 2026 is a Thursday; 31 Oct is a Saturday.
     const weeks = monthGrid({ year: 2026, month: 10 });
     expect(weeks).toHaveLength(5);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
@@ -14,12 +13,10 @@ describe("monthGrid", () => {
   });
 
   it("needs only four weeks when February starts on a Sunday", () => {
-    // 1 Feb 2026 is a Sunday and the month has 28 days.
     expect(monthGrid({ year: 2026, month: 2 })).toHaveLength(4);
   });
 
   it("needs six weeks when a 31-day month starts on a Saturday", () => {
-    // 1 Aug 2026 is a Saturday.
     const weeks = monthGrid({ year: 2026, month: 8 });
     expect(weeks).toHaveLength(6);
     expect(weeks[5].map((cell) => cell?.day ?? null)).toEqual([30, 31, null, null, null, null, null]);
@@ -42,7 +39,6 @@ describe("shiftMonth and monthOf", () => {
   });
 
   it("reads the month an instant falls in for the given timezone", () => {
-    // 03:00 UTC on 1 Nov is still the evening of 31 Oct in New York.
     const instant = new Date("2026-11-01T03:00:00Z");
     expect(monthOf(instant, "UTC")).toEqual({ year: 2026, month: 11 });
     expect(monthOf(instant, "America/New_York")).toEqual({ year: 2026, month: 10 });
@@ -67,7 +63,6 @@ describe("groupByDueDay", () => {
   });
 
   it("puts an 11:59 PM New York deadline on its own local day, not the UTC day", () => {
-    // 11:59 PM EDT on 27 Oct is 03:59 UTC on 28 Oct.
     const due = item("a", "2026-10-28T03:59:00Z");
     expect(groupByDueDay([due], "America/New_York").has("2026-10-27")).toBe(true);
     expect(groupByDueDay([due], "UTC").has("2026-10-28")).toBe(true);

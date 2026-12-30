@@ -5,10 +5,6 @@ import { prisma } from "@/lib/db";
 
 import { getProgression } from "./store";
 
-// Live-database tests that one account can't read another's Progression, through the read and
-// the Progress page. Two accounts, A (the owner of what is attacked) and B. Only the session is
-// stood in for: session.integration.test.ts proves who requireUserId() answers with.
-
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
 vi.mock("next/navigation", () => ({

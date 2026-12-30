@@ -4,9 +4,6 @@ import { prisma } from "@/lib/db";
 
 import { getLogDay, getLogMonth } from "./store";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup and
-// deleted in teardown, which cascades to everything the tests create.
-
 const USER_ID = `fitness-calendar-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `fitness-calendar-other-${process.pid}-${Date.now()}`;
 
@@ -16,7 +13,6 @@ async function exercise(userId: string, name: string, unit: "KG" | "LB" = "KG") 
   return (await prisma.fitnessExercise.create({ data: { userId, name, unit } })).id;
 }
 
-/** A Log on a stored day; each [exerciseId, weight, reps] is a ticked Set, in order. */
 async function log(
   userId: string,
   date: string,
@@ -103,7 +99,6 @@ describe("getLogMonth", () => {
 
   it("keeps a Log on its stored day when the timezone setting changes", async () => {
     const squat = await exercise(USER_ID, "Squat");
-    // 23:30 Chicago on 31 Dec is already 1 Jan in UTC and in Tokyo; the Log is dated 31 Dec.
     await log(USER_ID, "2026-12-31", [[squat, 100, 5]], {
       createdAt: new Date("2027-01-01T05:30:00Z"),
     });

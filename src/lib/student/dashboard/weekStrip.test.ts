@@ -9,7 +9,6 @@ const due = (iso: string) => ({ dueAt: new Date(iso) });
 
 describe("weekStrip", () => {
   it("lists Monday to Sunday of the current week with the due count per day", () => {
-    // The design's example: Monday Oct 26, due Tue x2, Thu x1, Fri x2.
     const strip = weekStrip(
       [
         due("2026-10-27T10:00:00Z"),
@@ -17,7 +16,7 @@ describe("weekStrip", () => {
         due("2026-10-29T23:59:00Z"),
         due("2026-10-30T09:00:00Z"),
         due("2026-10-30T23:59:00Z"),
-        due("2026-11-09T23:59:00Z"), // a later week: not shown
+        due("2026-11-09T23:59:00Z"),
       ],
       new Date("2026-10-26T12:00:00Z"),
       UTC,
@@ -47,7 +46,6 @@ describe("weekStrip", () => {
   });
 
   it("uses the student's timezone to place today and each due day", () => {
-    // 03:00Z on Monday Oct 26 is still Sunday evening in New York: the week is the previous one.
     const now = new Date("2026-10-26T03:00:00Z");
     const strip = weekStrip([due("2026-10-26T03:30:00Z")], now, NY);
     expect(strip[0].date).toBe("2026-10-19");

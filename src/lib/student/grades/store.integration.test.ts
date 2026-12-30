@@ -14,9 +14,6 @@ import {
   updateEntry,
 } from "./store";
 
-// Live-database tests (needs a reachable DATABASE_URL): dedicated users are created in setup
-// and deleted in teardown, which cascades to everything the tests create.
-
 const USER_ID = `grades-test-${process.pid}-${Date.now()}`;
 const OTHER_USER_ID = `grades-other-${process.pid}-${Date.now()}`;
 
@@ -191,7 +188,6 @@ describe("currentGradesByCourse", () => {
 
     const grades = await currentGradesByCourse(USER_ID);
 
-    // 0.4 * 80% + 0.6 * 90% = 86
     expect(grades[graded.id]).toBeCloseTo(86, 10);
     expect(grades[empty.id]).toBeNull();
     expect(grades).not.toHaveProperty(theirs.id);

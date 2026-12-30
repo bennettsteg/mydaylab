@@ -16,11 +16,6 @@ export interface StartableWorkout {
   exerciseCount: number;
 }
 
-/**
- * Where a Workout Log starts: the day (today in the Account's timezone, or an earlier one to
- * backdate), then either a prominent freehand Start button or one of the Account's Workouts,
- * whose Exercises are copied into the new Log. Either opens the logging screen.
- */
 export function StartLogPanel({
   today,
   workouts,

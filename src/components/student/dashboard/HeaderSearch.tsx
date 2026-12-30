@@ -11,11 +11,6 @@ import {
   type SearchableCourse,
 } from "@/lib/student/dashboard/search";
 
-/**
- * Header search: type to filter Assignments and Courses by name, then pick a result (click, or
- * arrow keys and Enter) to navigate to it. Filtering is the pure `searchDashboard` over the
- * lists the Dashboard already loaded, so results appear instantly.
- */
 export function HeaderSearch({
   assignments,
   courses,

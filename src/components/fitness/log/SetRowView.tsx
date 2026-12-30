@@ -9,9 +9,7 @@ import type { SetRow } from "@/lib/fitness/logs/rows";
 
 interface SetRowViewProps {
   row: SetRow;
-  /** 0-based; shown as the Set number from 1. */
   index: number;
-  /** The same-numbered Set last time, if there was one. */
   previous: PreviousSet | undefined;
   busy: boolean;
   error: string | null;
@@ -20,13 +18,8 @@ interface SetRowViewProps {
   onRemove: () => void;
 }
 
-/** The columns every Set row and the header above them share. */
 export const SET_GRID = "grid grid-cols-[1.75rem_1fr_1fr_1fr_2.25rem_1.75rem] items-center gap-2";
 
-/**
- * One Set row: its number, the Previous column (last time's weight and reps for that Set number),
- * weight, reps and the tick. A ticked row is a saved Set and its fields are read-only; untick to change it.
- */
 export function SetRowView({
   row,
   index,

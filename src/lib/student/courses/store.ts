@@ -3,13 +3,6 @@ import { prisma } from "@/lib/db";
 
 import { parseCourseInput, type CourseInput } from "./validation";
 
-/**
- * Database access for creating and editing Courses. Input is validated here (see
- * `parseCourseInput`), and a Course that is not the user's behaves as if it did not exist.
- */
-
-
-/** Another account's Course gets the same answer as one that was never there. */
 export const COURSE_NOT_FOUND: ActionResult = { ok: false, error: "That course no longer exists." };
 
 const COURSE_COLORS = ["#9e1b32", "#c9a15a", "#5b7c99", "#6b8f71", "#7c5295", "#4a8c8c"];

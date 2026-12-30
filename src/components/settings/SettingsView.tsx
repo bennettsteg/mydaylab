@@ -7,18 +7,12 @@ import { EnableRemindersControl } from "./EnableRemindersControl";
 import { ProfileForm } from "./ProfileForm";
 import { SignOutButton } from "./SignOutButton";
 
-/**
- * The Settings page's contents. Settings is shared by every Sub-app and mounted under each shell
- * (the Hub's, Student's and Fitness's), so this is not a route itself: each mount's page
- * calls `requireUserId()` and passes the id in.
- */
 export async function SettingsView({ userId }: { userId: string }) {
   const [profile, { username }, pushSubscriptions] = await Promise.all([
     getProfile(userId),
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { username: true } }),
     listSubscriptions(userId),
   ]);
-  // Read at request time (not build time) so the VAPID public key can come from the container env.
   const vapid = readVapidConfig();
 
   // Computed here (not in the client form) so server render and hydration see the same list.
@@ -56,7 +50,6 @@ export async function SettingsView({ userId }: { userId: string }) {
       <section className="space-y-4 rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-bold">Account</h2>
         <p className="text-sm text-muted-foreground">Signed in as {username}.</p>
-        {/* Sign-out lives here because the app shell has no header. */}
         <SignOutButton />
       </section>
     </div>

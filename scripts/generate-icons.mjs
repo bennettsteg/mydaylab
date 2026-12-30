@@ -1,23 +1,4 @@
-/**
- * Generates the icon set. Three logos, all lucide glyphs on a rounded tile:
- *
- *   - app (MyDayLab): the `atom` on a charcoal tile, off-white orbit, teal orbit, red nucleus.
- *     This is the PWA icon, favicon and Apple icon.
- *   - Student Sub-app: a white `graduation-cap` on the oxblood primary (#810505) tile.
- *   - Fitness Sub-app: a teal `dumbbell` on a dark slate tile.
- *
- *   node scripts/generate-icons.mjs
- *
- * Outputs (committed; re-run only when a logo changes):
- *   public/icons/icon-192.png, icon-512.png            app "any" icons, rounded tile
- *   public/icons/icon-maskable-192.png, -512.png        app, full-bleed, atom inside the safe zone
- *   public/icons/apple-touch-icon.png                   app, 180x180, opaque full-bleed (iOS rounds it)
- *   public/icons/icon.svg                               app, scalable "any" icon (favicon)
- *   public/icons/subapp-student.svg, subapp-fitness.svg  Sub-app tiles, for the Hub and the shells
- *   src/app/favicon.ico                                 app, 16/32/48 PNG-in-ICO
- *
- * Requires `sharp`, which ships with Next as an optional dependency.
- */
+// Requires `sharp`, which ships with Next as an optional dependency.
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +12,6 @@ const OFF_WHITE = "#eeebeb";
 const TEAL = "#2dd4a8";
 const NUCLEUS = "#e0564a";
 
-// Each glyph is drawn in lucide's 24x24 viewBox; `body` is its markup, given a stroke width.
 const atom = {
   body: (strokeWidth) => `<g fill="none" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">
 <path stroke="${OFF_WHITE}" d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/>
@@ -63,13 +43,9 @@ const TILES = {
   fitness: { glyph: dumbbell, paint: "#1c2733" },
 };
 
-/**
- * Square SVG of `size` px. `glyphSize` is the glyph's width as a fraction of the canvas,
- * `radius` the tile's corner radius as a fraction (0 = full bleed).
- */
 function logoSvg({ tile = "atom", size, glyphSize, radius, strokeWidth = 2 }) {
   const { glyph, fill = "", paint } = TILES[tile];
-  const scale = (size * glyphSize) / 20; // the glyph spans ~20 of its 24 units
+  const scale = (size * glyphSize) / 20;
   const offset = (size - 24 * scale) / 2;
   const rx = size * radius;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
@@ -79,11 +55,9 @@ ${fill ? `<defs>${fill}</defs>
 </svg>`;
 }
 
-// The SVG's width/height are in px; a high density keeps curves crisp, then we resize to exact size.
 const png = (svg, size) =>
   sharp(Buffer.from(svg), { density: 384 }).resize(size, size).png().toBuffer();
 
-/** Packs PNG buffers into an .ico (PNG-compressed entries, supported by every modern browser). */
 function ico(entries) {
   const header = Buffer.alloc(6);
   header.writeUInt16LE(0, 0);
@@ -94,8 +68,8 @@ function ico(entries) {
     const dir = Buffer.alloc(16);
     dir.writeUInt8(size === 256 ? 0 : size, 0);
     dir.writeUInt8(size === 256 ? 0 : size, 1);
-    dir.writeUInt16LE(1, 4); // colour planes
-    dir.writeUInt16LE(32, 6); // bits per pixel
+    dir.writeUInt16LE(1, 4);
+    dir.writeUInt16LE(32, 6);
     dir.writeUInt32LE(data.length, 8);
     dir.writeUInt32LE(offset, 12);
     offset += data.length;

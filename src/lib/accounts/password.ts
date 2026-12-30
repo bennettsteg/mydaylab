@@ -11,8 +11,6 @@ const ARGON2_OPTIONS = {
   parallelism: 4,
 };
 
-// Each verify holds its 64 MiB while it runs, so a burst of logins is capped at 4 at a time
-// across the process (256 MiB); the rest wait their turn.
 const MAX_CONCURRENT_VERIFIES = 4;
 
 export function hashPassword(password: string): Promise<string> {

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { buildProgression, type ProgressionSet } from "./progression";
 
 let n = 0;
-/** A ticked Set in a Log; `created` orders Logs that share a day. */
 const set = (
   logId: string,
   date: string,

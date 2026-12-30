@@ -3,8 +3,6 @@ import { createRequire } from "node:module";
 
 import { describe, expect, it } from "vitest";
 
-// public/sw.js is a plain classic script (it can't import modules), so its pure routing
-// helpers are exported through a guarded `module.exports` for these tests.
 const require = createRequire(import.meta.url);
 const sw = require(path.resolve(__dirname, "../../../public/sw.js")) as {
   shouldHandleFetch(req: { method: string; mode: string }): boolean;

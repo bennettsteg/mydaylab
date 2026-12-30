@@ -22,16 +22,11 @@ export interface AssignmentDTO {
   title: string;
   notes: string | null;
   courseId: string;
-  dueAt: string; // ISO
+  dueAt: string;
 }
 
 const ALL_COURSES = "all";
 
-/**
- * The open-Assignments table. Everything time-related (status, the formatted due date, the
- * default due day and the form's due instant) uses `timeZone`, the student's profile
- * timezone passed down from the server, never the browser's or the server's own.
- */
 export function AssignmentsView({
   assignments,
   courses,
@@ -42,13 +37,9 @@ export function AssignmentsView({
 }: {
   assignments: AssignmentDTO[];
   courses: CourseOption[];
-  /** The Course the table is filtered to, or null for all Courses. */
   courseFilter: string | null;
-  /** The student's IANA timezone (`User.timezone`). */
   timeZone: string;
-  /** True while the timezone is still the untouched default. */
   showTimeZoneHint: boolean;
-  /** An Assignment to open in the edit form on arrival (header search lands here). */
   openAssignmentId?: string | null;
 }) {
   const router = useRouter();
@@ -66,8 +57,6 @@ export function AssignmentsView({
   function emptyForm(courseId: string | null): AssignmentFormValues {
     return {
       title: "",
-      // With a filter on, new work most likely belongs to that Course; with a single Course
-      // there is nothing to choose.
       courseId: courseId ?? (courses.length === 1 ? courses[0].id : ""),
       day: localDate(new Date(), timeZone),
       time: DEFAULT_DUE_TIME,

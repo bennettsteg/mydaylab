@@ -62,7 +62,6 @@ describe("searchDashboard", () => {
 
   it("lists names that start with the query ahead of names that merely contain it", () => {
     const results = searchDashboard("web", assignments, courses);
-    // "Web Applications" and "Web app prototype" start with it; nothing else contains it here.
     expect(results.map((r) => r.id)).toEqual(["c1", "a4"]);
 
     const more = searchDashboard(

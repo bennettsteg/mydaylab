@@ -6,11 +6,6 @@ import { useTransition } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { completeAssignment } from "@/server-actions/student/assignment-actions";
 
-/**
- * The yes/no confirm for Complete, shared by the Assignments page and the Dashboard so both
- * behave identically: Yes permanently deletes the Assignment, anything else changes nothing.
- * Open it by passing the Assignment; `onClose` is called however it ends.
- */
 export function CompleteAssignmentDialog({
   assignment,
   onClose,

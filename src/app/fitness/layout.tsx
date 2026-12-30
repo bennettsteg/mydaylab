@@ -7,11 +7,8 @@ export default async function FitnessLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // The shell itself shows no data; this keeps it from rendering without a session.
   await requireUserId();
 
-  // `fitness-theme` overrides the colour tokens (globals.css) for everything inside, so the shared
-  // UI primitives pick up the slate-and-teal palette without any change of their own.
   return (
     <div className="fitness-theme flex min-w-0 flex-1 bg-background text-foreground">
       <FitnessSidebar />

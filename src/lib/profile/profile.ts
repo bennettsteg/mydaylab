@@ -19,7 +19,6 @@ export async function getProfile(userId: string): Promise<ProfileInput> {
   return user;
 }
 
-/** Validates and saves the Settings profile and reminder preferences. */
 export async function updateProfile(
   userId: string,
   input: ProfileInput,

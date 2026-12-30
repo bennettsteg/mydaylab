@@ -6,10 +6,6 @@ import { prisma } from "@/lib/db";
 import { verifySession } from "@/lib/session";
 import { login } from "@/server-actions/auth-actions";
 
-// Live-database tests of signing in through the real Auth.js route handlers (what
-// /api/auth/[...nextauth] serves) and through the login form's server action, with accounts made
-// by the same functions the CLI uses. Only Next's per-request scope is stood in for.
-
 const ACTION_SECRET = vi.hoisted(() => "action-test-secret-action-test-secret");
 const request = vi.hoisted(() => {
   // Auth.js reads these as it is imported, so they are set before the imports above run.
@@ -28,14 +24,11 @@ const OWNER = `login-owner-${RUN}`;
 const DISABLED = `login-disabled-${RUN}`;
 
 let addresses = 0;
-/** An address nothing else has tried from, so one test's failures don't slow another's. */
 const newIp = () => `login-${RUN}-${++addresses}`;
 
-/** The header the tunnel adds to say whom a request came from. */
 const from = (ip: string | null): Record<string, string> =>
   ip ? { "cf-connecting-ip": ip } : {};
 
-/** Loads auth.ts afresh, as a server started with this AUTH_SECRET would. */
 async function startAuth(secret: string) {
   vi.stubEnv("AUTH_SECRET", secret);
   vi.stubEnv("AUTH_URL", ORIGIN);
@@ -52,7 +45,6 @@ const cookieHeader = (response: Response) =>
     .map((cookie) => cookie.split(";")[0])
     .join("; ");
 
-/** Posts to the credentials callback the way a browser would (CSRF token included). */
 async function submitLogin(
   handlers: Handlers,
   username: string,
@@ -83,7 +75,6 @@ async function submitLogin(
   };
 }
 
-/** Submits the /login form's server action: "signed in", or the message it shows. */
 async function submitForm(username: string, password: string, ip: string) {
   request.headers = new Headers({ host: "localhost:3000", ...from(ip) });
   const form = new FormData();
@@ -92,7 +83,6 @@ async function submitForm(username: string, password: string, ip: string) {
   try {
     return (await login({ error: null, username: "" }, form)).error;
   } catch (error) {
-    // Success is Next's redirect.
     if (!String((error as { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     return "signed in";
   }
@@ -109,7 +99,6 @@ let handlers: Handlers;
 
 beforeAll(async () => {
   await createAccount(OWNER, "correct horse");
-  // A password change before signing in, so a hard-coded sessionVersion of 0 would show.
   await setPassword(OWNER, "battery staple");
   await createAccount(DISABLED, "correct horse");
   await disableAccount(DISABLED);
@@ -133,7 +122,6 @@ describe("signing in with a username and password", () => {
     const session = await readSession(handlers, login.sessionCookie!);
     const user = await prisma.user.findUniqueOrThrow({ where: { username: OWNER } });
     expect(session?.user).toMatchObject({ id: user.id, sessionVersion: 1 });
-    // Stateless (jwt strategy): nothing is stored server-side.
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
   });
 
@@ -164,7 +152,6 @@ describe("signing in with a username and password", () => {
 const REFUSED = `${ORIGIN}/login?error=CredentialsSignin&code=credentials`;
 const WRONG = "Incorrect username or password.";
 
-/** Five failed logins from one address, against five usernames that don't exist. */
 async function useUpAddress(ip: string | null) {
   for (let i = 0; i < 5; i++) {
     await submitLogin(handlers, `guess-${RUN}-${i}`, "correct horse", ip);
@@ -173,7 +160,6 @@ async function useUpAddress(ip: string | null) {
 
 describe("limiting login attempts", () => {
   beforeAll(async () => {
-    // The form's action holds the auth.ts imported above, so match its secret.
     handlers = await startAuth(ACTION_SECRET);
   });
 
@@ -196,7 +182,6 @@ describe("limiting login attempts", () => {
     }
 
     expect(await submitForm(OWNER, "battery staple", ip)).toBe(WRONG);
-    // One count for both ways in.
     expect((await submitLogin(handlers, OWNER, "battery staple", ip)).location).toBe(REFUSED);
   });
 
