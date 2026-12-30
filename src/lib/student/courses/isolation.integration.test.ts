@@ -348,7 +348,7 @@ describe("what an account's pages show", () => {
   ])("computes Current Grade on %s from its own entries only", async (_name, page) => {
     const html = await rendered(page());
 
-    expect(html).toContain('"currentGrade":87');
-    expect(html).not.toContain('"currentGrade":61');
+    expect(html).toContain('"currentGradePercent":87');
+    expect(html).not.toContain('"currentGradePercent":61');
   });
 });

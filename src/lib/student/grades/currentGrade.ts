@@ -9,7 +9,6 @@ export interface GradeCategoryScoring {
 }
 
 export function categoryScore(entries: GradeEntryPoints[]): number | null {
-  if (entries.length === 0) return null;
   let earned = 0;
   let possible = 0;
   for (const entry of entries) {

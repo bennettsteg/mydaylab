@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatNumber } from "@/lib/student/grades/format";
+import { formatUpToTwoDecimals } from "@/lib/student/grades/format";
 import { addGradeCategory, updateGradeCategory } from "@/server-actions/student/grade-actions";
 
 export interface EditableCategory {
@@ -46,7 +46,7 @@ export function CategoryFormDialog({
     setPrevOpen(open);
     if (open) {
       setName(category?.name ?? "");
-      setWeight(category ? formatNumber(category.weight) : "");
+      setWeight(category ? formatUpToTwoDecimals(category.weight) : "");
       setError(null);
     }
   }

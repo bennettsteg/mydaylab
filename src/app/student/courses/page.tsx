@@ -35,7 +35,7 @@ export default async function CoursesPage() {
     color: course.color,
     openAssignments: course._count.assignments,
     nextDueLabel: nextDue.has(course.id) ? formatDueDay(nextDue.get(course.id)!, profile.timezone) : null,
-    currentGrade: grades[course.id] ?? null,
+    currentGradePercent: grades[course.id] ?? null,
   }));
 
   return <CoursesView courses={cards} />;

@@ -13,5 +13,5 @@ export interface CourseCardDTO extends CourseScheduleDTO {
   instructor: string | null;
   openAssignments: number;
   nextDueLabel: string | null;
-  currentGrade: number | null;
+  currentGradePercent: number | null;
 }

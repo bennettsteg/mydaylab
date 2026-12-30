@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatNumber } from "@/lib/student/grades/format";
+import { formatUpToTwoDecimals } from "@/lib/student/grades/format";
 import { addGradeEntry, updateGradeEntry } from "@/server-actions/student/grade-actions";
 
 export interface EditableEntry {
@@ -79,8 +79,8 @@ export function EntryFormDialog({
           ? {
               name: entry.name,
               categoryId: entry.categoryId,
-              pointsEarned: formatNumber(entry.pointsEarned),
-              pointsPossible: formatNumber(entry.pointsPossible),
+              pointsEarned: formatUpToTwoDecimals(entry.pointsEarned),
+              pointsPossible: formatUpToTwoDecimals(entry.pointsPossible),
               date: entry.date ?? "",
             }
           : {

@@ -85,7 +85,7 @@ export default async function DashboardPage() {
           id: c.id,
           name: c.name,
           instructor: c.instructor,
-          currentGrade: grades[c.id] ?? null,
+          currentGradePercent: grades[c.id] ?? null,
         }))}
       />
     </div>
