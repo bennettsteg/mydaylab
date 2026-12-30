@@ -6,18 +6,17 @@ import {
   addExerciseToLog as addExerciseToLogRow,
   deleteLog as deleteLogRow,
   deleteSet as deleteSetRow,
-  getPreviousSets as getPreviousSetsRow,
   LOG_NOT_FOUND,
   LOG_OR_EXERCISE_NOT_FOUND,
   removeExerciseFromLog as removeExerciseFromLogRow,
   saveSet as saveSetRow,
   SET_NOT_FOUND,
   startLog as startLogRow,
+  type AddExerciseResult,
   type SaveSetResult,
   type StartLogResult,
 } from "@/lib/fitness/logs/store";
 import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
-import type { PreviousSet } from "@/lib/fitness/logs/prefill";
 import type { SetInput } from "@/lib/fitness/logs/validation";
 import { isId } from "@/lib/ids";
 import { requireUserId } from "@/lib/session";
@@ -31,22 +30,10 @@ export async function startLog(input: { date?: string; workoutId?: string }): Pr
   return result;
 }
 
-export type PreviousSetsResult =
-  | { ok: true; previous: PreviousSet[] }
-  | { ok: false; error: string };
-
-export async function getPreviousSets(
+export async function addExerciseToLog(
   logId: string,
   exerciseId: string,
-): Promise<PreviousSetsResult> {
-  const userId = await requireUserId();
-  if (!isId(logId) || !isId(exerciseId)) return LOG_OR_EXERCISE_NOT_FOUND;
-  const found = await getPreviousSetsRow(userId, logId, [exerciseId]);
-  if (!found) return LOG_OR_EXERCISE_NOT_FOUND;
-  return { ok: true, previous: found[exerciseId] ?? [] };
-}
-
-export async function addExerciseToLog(logId: string, exerciseId: string): Promise<ActionResult> {
+): Promise<AddExerciseResult> {
   const userId = await requireUserId();
   if (!isId(logId) || !isId(exerciseId)) return LOG_OR_EXERCISE_NOT_FOUND;
   const result = await addExerciseToLogRow(userId, logId, exerciseId);

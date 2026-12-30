@@ -154,6 +154,7 @@ model FitnessExercise {
   logExercises   FitnessLogExercise[]
   sets           FitnessSet[]
 
+  @@unique([id, userId])
   @@index([userId])
 }
 
@@ -170,19 +171,21 @@ model FitnessWorkoutLog {
   exercises FitnessLogExercise[]
   sets      FitnessSet[]
 
+  @@unique([id, userId])
   @@index([userId, localDate])
   @@index([workoutId])
 }
 
 model FitnessLogExercise {
   id         String   @id @default(cuid())
+  userId     String
   logId      String
   exerciseId String
   position   Int
   createdAt  DateTime @default(now())
 
-  log      FitnessWorkoutLog @relation(fields: [logId], references: [id], onDelete: Cascade)
-  exercise FitnessExercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  log      FitnessWorkoutLog @relation(fields: [logId, userId], references: [id, userId], onDelete: Cascade)
+  exercise FitnessExercise   @relation(fields: [exerciseId, userId], references: [id, userId], onDelete: Cascade)
 
   @@unique([logId, exerciseId])
   @@index([exerciseId])
@@ -190,6 +193,7 @@ model FitnessLogExercise {
 
 model FitnessSet {
   id         String   @id @default(cuid())
+  userId     String
   logId      String
   exerciseId String
   position   Int
@@ -197,8 +201,8 @@ model FitnessSet {
   reps       Int
   createdAt  DateTime @default(now())
 
-  log      FitnessWorkoutLog @relation(fields: [logId], references: [id], onDelete: Cascade)
-  exercise FitnessExercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  log      FitnessWorkoutLog @relation(fields: [logId, userId], references: [id, userId], onDelete: Cascade)
+  exercise FitnessExercise   @relation(fields: [exerciseId, userId], references: [id, userId], onDelete: Cascade)
 
   @@index([logId])
   @@index([exerciseId])
@@ -214,18 +218,20 @@ model FitnessWorkout {
   exercises FitnessWorkoutExercise[]
   logs      FitnessWorkoutLog[]
 
+  @@unique([id, userId])
   @@index([userId])
 }
 
 // One Exercise in a Workout, at `position` (0-based; gaps are fine, only the order matters).
 model FitnessWorkoutExercise {
   id         String @id @default(cuid())
+  userId     String
   workoutId  String
   exerciseId String
   position   Int
 
-  workout  FitnessWorkout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
-  exercise FitnessExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  workout  FitnessWorkout  @relation(fields: [workoutId, userId], references: [id, userId], onDelete: Cascade)
+  exercise FitnessExercise @relation(fields: [exerciseId, userId], references: [id, userId], onDelete: Cascade)
 
   @@unique([workoutId, exerciseId])
   @@index([exerciseId])

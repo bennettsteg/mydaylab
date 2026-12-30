@@ -25,6 +25,9 @@ export const SET_NOT_FOUND = { ok: false, error: "That set no longer exists." } 
 export const RECENT_LOG_LIMIT = 30;
 
 export type StartLogResult = { ok: true; logId: string } | { ok: false; error: string };
+export type AddExerciseResult =
+  | { ok: true; previous: PreviousSet[] }
+  | { ok: false; error: string };
 export type SaveSetResult = { ok: true; setId: string } | { ok: false; error: string };
 
 export interface LoggedSet {
@@ -197,7 +200,7 @@ export async function addExerciseToLog(
   userId: string,
   logId: string,
   exerciseId: string,
-): Promise<ActionResult> {
+): Promise<AddExerciseResult> {
   const [log, exercise] = await Promise.all([
     prisma.fitnessWorkoutLog.findFirst({ where: { id: logId, userId }, select: { id: true } }),
     prisma.fitnessExercise.findFirst({
@@ -209,10 +212,11 @@ export async function addExerciseToLog(
 
   const position = await prisma.fitnessLogExercise.count({ where: { logId } });
   await prisma.fitnessLogExercise.createMany({
-    data: [{ logId, exerciseId, position }],
+    data: [{ userId, logId, exerciseId, position }],
     skipDuplicates: true,
   });
-  return { ok: true };
+  const previous = await getPreviousSets(userId, logId, [exerciseId]);
+  return { ok: true, previous: previous?.[exerciseId] ?? [] };
 }
 
 export async function removeExerciseFromLog(
@@ -257,7 +261,7 @@ export async function saveSet(
   }
 
   const set = await prisma.fitnessSet.create({
-    data: { logId, exerciseId, ...parsed.value },
+    data: { userId, logId, exerciseId, ...parsed.value },
     select: { id: true },
   });
   return { ok: true, setId: set.id };

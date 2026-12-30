@@ -35,7 +35,7 @@ async function log(
   for (const e of exercises) {
     for (let position = 0; position < e.sets; position++) {
       await prisma.fitnessSet.create({
-        data: { logId: created.id, exerciseId: e.id, position, weight: 50, reps: 10 },
+        data: { userId, logId: created.id, exerciseId: e.id, position, weight: 50, reps: 10 },
       });
     }
   }

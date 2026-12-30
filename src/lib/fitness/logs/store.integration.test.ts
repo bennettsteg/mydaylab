@@ -117,8 +117,8 @@ describe("a Log's Exercises", () => {
     const squat = await exercise(USER_ID, "Squat");
     await prisma.fitnessExercise.update({ where: { id: squat }, data: { unit: "LB" } });
 
-    expect(await addExerciseToLog(USER_ID, logId, squat)).toEqual({ ok: true });
-    expect(await addExerciseToLog(USER_ID, logId, press)).toEqual({ ok: true });
+    expect(await addExerciseToLog(USER_ID, logId, squat)).toMatchObject({ ok: true });
+    expect(await addExerciseToLog(USER_ID, logId, press)).toMatchObject({ ok: true });
 
     expect((await getLog(USER_ID, logId))?.exercises).toEqual([
       { exerciseId: squat, name: "Squat", unit: "LB", archived: false, sets: [] },
@@ -131,7 +131,7 @@ describe("a Log's Exercises", () => {
     const press = await exercise(USER_ID, "Chest Press");
 
     await addExerciseToLog(USER_ID, logId, press);
-    expect(await addExerciseToLog(USER_ID, logId, press)).toEqual({ ok: true });
+    expect(await addExerciseToLog(USER_ID, logId, press)).toMatchObject({ ok: true });
 
     expect((await getLog(USER_ID, logId))?.exercises).toHaveLength(1);
   });
@@ -450,6 +450,29 @@ describe("getPreviousSets (prefill)", () => {
     return result;
   };
 
+  it("is returned by adding the Exercise to a Log, in row order", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const recent = await start({ date: "2026-12-20" });
+    await addExerciseToLog(USER_ID, recent, press);
+    await saved(recent, press, 52.5, 8, 1);
+    await saved(recent, press, 50, 10, 0);
+
+    const today = await start();
+    expect(await addExerciseToLog(USER_ID, today, press)).toEqual({
+      ok: true,
+      previous: [
+        { weight: 50, reps: 10 },
+        { weight: 52.5, reps: 8 },
+      ],
+    });
+  });
+
+  it("is empty when adding an Exercise never logged before", async () => {
+    const press = await exercise(USER_ID, "Chest Press");
+    const logId = await start();
+    expect(await addExerciseToLog(USER_ID, logId, press)).toEqual({ ok: true, previous: [] });
+  });
+
   it("is nothing for an Exercise never logged before", async () => {
     const press = await exercise(USER_ID, "Chest Press");
     const logId = await start();
@@ -560,7 +583,14 @@ describe("getPreviousSets (prefill)", () => {
       },
     });
     await prisma.fitnessSet.create({
-      data: { logId: theirLog.id, exerciseId: theirs, position: 0, weight: 99, reps: 9 },
+      data: {
+        userId: OTHER_USER_ID,
+        logId: theirLog.id,
+        exerciseId: theirs,
+        position: 0,
+        weight: 99,
+        reps: 9,
+      },
     });
 
     const today = await start();
@@ -611,7 +641,7 @@ describe("editing a past Log", () => {
     const { logId } = await pastLog();
     const squat = await exercise(USER_ID, "Squat");
 
-    expect(await addExerciseToLog(USER_ID, logId, squat)).toEqual({ ok: true });
+    expect(await addExerciseToLog(USER_ID, logId, squat)).toMatchObject({ ok: true });
     await saved(logId, squat, 100, 5);
 
     const page = await openLogPage(USER_ID, TUESDAY_10AM_CHICAGO);
