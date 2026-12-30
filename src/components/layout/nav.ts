@@ -5,7 +5,7 @@ export interface NavSection {
   label: string;
   icon: LucideIcon;
   phoneTab: boolean;
-  exact?: boolean;
+  exact: boolean;
 }
 
 export interface NavConfig {
@@ -22,7 +22,7 @@ export function moreSections(config: NavConfig): NavSection[] {
   return config.sections.filter((s) => !s.phoneTab);
 }
 
-export function isNavActive(pathname: string, href: string, exact = href === "/"): boolean {
+export function isNavActive(pathname: string, href: string, exact: boolean): boolean {
   if (exact) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }

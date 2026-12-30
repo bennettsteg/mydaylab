@@ -1,4 +1,4 @@
-import { localDate } from "@/lib/time";
+import { daysOfWeek, localDate, weekOf } from "@/lib/time";
 
 export interface SummaryStats {
   dueThisWeek: number;
@@ -15,17 +15,7 @@ export interface WeekDay {
   isToday: boolean;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-function weekDates(now: Date, timeZone: string): string[] {
-  const [year, month, day] = localDate(now, timeZone).split("-").map(Number);
-  const today = new Date(Date.UTC(year, month - 1, day));
-  const sinceMonday = (today.getUTCDay() + 6) % 7;
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.UTC(year, month - 1, day - sinceMonday + i));
-    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-  });
-}
+const weekDates = (now: Date, timeZone: string) => daysOfWeek(weekOf(now, timeZone));
 
 export function summaryStats(
   assignments: { courseId: string; dueAt: Date }[],

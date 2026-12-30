@@ -1,6 +1,5 @@
 import { isId } from "@/lib/ids";
-
-import { isCalendarDay } from "./plainDay";
+import { isCalendarDay } from "@/lib/time";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 

@@ -1,5 +1,4 @@
-import { utcMidnightOf } from "@/lib/fitness/plainDay";
-import { formatDueDay } from "@/lib/time";
+import { formatDueDay, utcMidnightOf } from "@/lib/time";
 
 export function formatLogDay(date: string): string {
   return formatDueDay(utcMidnightOf(date), "UTC");

@@ -1,5 +1,5 @@
 import { unitLabel, type ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { utcMidnightOf } from "@/lib/fitness/plainDay";
+import { utcMidnightOf } from "@/lib/time";
 
 export function formatWeight(weight: number, unit: ExerciseUnit): string {
   return `${weight} ${unitLabel(unit)}`;

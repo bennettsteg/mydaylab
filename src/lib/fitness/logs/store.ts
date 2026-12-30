@@ -1,11 +1,10 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
+import { dayOfUtcMidnight, localDate, utcMidnightOf, zonedTimeToInstant } from "@/lib/time";
 import { HAS_TICKED_SETS, NO_TICKED_SETS, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 import { isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
-import { localDate, zonedTimeToInstant } from "@/lib/time";
 
 import { latestLogPerExercise, type PreviousSet } from "./prefill";
 import {

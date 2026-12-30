@@ -1,4 +1,4 @@
-import { requireUserId } from "@/lib/session";
+import { requireSignedIn } from "@/lib/session";
 import { StudentMobileNav } from "@/components/student/layout/StudentMobileNav";
 import { StudentSidebar } from "@/components/student/layout/StudentSidebar";
 
@@ -7,7 +7,7 @@ export default async function StudentLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireUserId();
+  await requireSignedIn();
 
   return (
     <div className="flex flex-1 min-w-0">

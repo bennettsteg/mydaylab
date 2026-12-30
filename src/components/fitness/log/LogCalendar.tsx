@@ -2,15 +2,9 @@ import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
-import {
-  monthGrid,
-  monthOfDay,
-  monthParam,
-  monthTitle,
-  shiftMonth,
-  type YearMonth,
-} from "@/lib/fitness/calendar/month";
+import { monthParam } from "@/lib/fitness/calendar/month";
 import type { LogMonthDay } from "@/lib/fitness/calendar/store";
+import { monthGrid, monthOfDay, monthTitle, shiftMonth, type YearMonth } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

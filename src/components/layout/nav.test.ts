@@ -7,9 +7,9 @@ const fake: NavConfig = {
   brand: { name: "Fake", icon: Dumbbell },
   sections: [
     { href: "/fake", label: "Home", icon: Dumbbell, phoneTab: true, exact: true },
-    { href: "/fake/log", label: "Log", icon: ListChecks, phoneTab: true },
-    { href: "/fake/progress", label: "Progress", icon: TrendingUp, phoneTab: true },
-    { href: "/fake/settings", label: "Settings", icon: Settings, phoneTab: false },
+    { href: "/fake/log", label: "Log", icon: ListChecks, phoneTab: true, exact: false },
+    { href: "/fake/progress", label: "Progress", icon: TrendingUp, phoneTab: true, exact: false },
+    { href: "/fake/settings", label: "Settings", icon: Settings, phoneTab: false, exact: false },
   ],
   hub: { href: "/", label: "Hub", icon: LayoutGrid },
 };
@@ -36,18 +36,18 @@ describe("isMoreActive", () => {
 
 describe("isNavActive", () => {
   it("marks the root path active only on the root path", () => {
-    expect(isNavActive("/", "/")).toBe(true);
-    expect(isNavActive("/assignments", "/")).toBe(false);
+    expect(isNavActive("/", "/", true)).toBe(true);
+    expect(isNavActive("/assignments", "/", true)).toBe(false);
   });
 
   it("marks a section active on its own path and on nested paths", () => {
-    expect(isNavActive("/assignments", "/assignments")).toBe(true);
-    expect(isNavActive("/assignments/abc123", "/assignments")).toBe(true);
+    expect(isNavActive("/assignments", "/assignments", false)).toBe(true);
+    expect(isNavActive("/assignments/abc123", "/assignments", false)).toBe(true);
   });
 
   it("does not mark a section active for a path that merely shares a prefix", () => {
-    expect(isNavActive("/coursesfoo", "/courses")).toBe(false);
-    expect(isNavActive("/calendar", "/courses")).toBe(false);
+    expect(isNavActive("/coursesfoo", "/courses", false)).toBe(false);
+    expect(isNavActive("/calendar", "/courses", false)).toBe(false);
   });
 
   it("with exact, matches the path only, so a prefix-level home is not always lit", () => {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 
+import type { ActionResult } from "@/lib/actionResult";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { completeAssignment } from "@/server-actions/student/assignment-actions";
 
@@ -14,19 +14,14 @@ export function CompleteAssignmentDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
 
-  function confirmComplete() {
-    if (!assignment) return;
-    const id = assignment.id;
-    startTransition(async () => {
-      try {
-        await completeAssignment(id);
-      } finally {
-        onClose();
-        router.refresh();
-      }
-    });
+  async function confirmComplete(): Promise<ActionResult> {
+    if (!assignment) return { ok: true };
+    try {
+      return await completeAssignment(assignment.id);
+    } finally {
+      router.refresh();
+    }
   }
 
   return (
@@ -38,7 +33,6 @@ export function CompleteAssignmentDialog({
       title="Complete this assignment?"
       description={`"${assignment?.title ?? ""}" will be permanently deleted. This can't be undone.`}
       confirmLabel="Yes, complete"
-      pending={pending}
       onConfirm={confirmComplete}
     />
   );

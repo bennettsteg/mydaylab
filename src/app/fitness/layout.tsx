@@ -1,4 +1,4 @@
-import { requireUserId } from "@/lib/session";
+import { requireSignedIn } from "@/lib/session";
 import { FitnessMobileNav } from "@/components/fitness/layout/FitnessMobileNav";
 import { FitnessSidebar } from "@/components/fitness/layout/FitnessSidebar";
 
@@ -7,7 +7,7 @@ export default async function FitnessLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireUserId();
+  await requireSignedIn();
 
   return (
     <div className="fitness-theme flex min-w-0 flex-1 bg-background text-foreground">

@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { ActionResult } from "@/lib/actionResult";
 import type { ExerciseRow } from "@/lib/fitness/exercises/store";
 import { formatLogDay } from "@/lib/fitness/logs/format";
 import type { PreviousSet } from "@/lib/fitness/logs/prefill";
@@ -34,7 +35,6 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const inLogIds = new Set(inLog.map((e) => e.exerciseId));
@@ -76,19 +76,10 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
     setInLog((current) => current.filter((e) => e.exerciseId !== exerciseId));
   }
 
-  async function removeLog() {
-    setDeleting(true);
-    try {
-      const result = await deleteLog(log.id);
-      if (!result.ok) {
-        setError(result.error);
-        setConfirmDelete(false);
-        return;
-      }
-      router.push("/fitness/log");
-    } finally {
-      setDeleting(false);
-    }
+  async function removeLog(): Promise<ActionResult> {
+    const result = await deleteLog(log.id);
+    if (result.ok) router.push("/fitness/log");
+    return result;
   }
 
   return (
@@ -165,7 +156,6 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
         description="Its exercises and every set you ticked are deleted. This cannot be undone."
         confirmLabel="Delete"
         cancelLabel="Cancel"
-        pending={deleting}
         onConfirm={removeLog}
       />
     </div>

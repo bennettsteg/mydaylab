@@ -1,10 +1,9 @@
 import { prisma } from "@/lib/db";
-import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/fitness/plainDay";
+import { dayOfUtcMidnight, localDate, utcMidnightOf, weekOf } from "@/lib/time";
 import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
 import { getProfile } from "@/lib/profile/profile";
-import { localDate } from "@/lib/time";
 
-import { daysAgoLabel, daysSince, weekOf } from "./dates";
+import { daysAgoLabel, daysSince } from "./dates";
 
 export interface LastWorkout {
   id: string;

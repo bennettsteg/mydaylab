@@ -7,6 +7,7 @@ import { ClipboardList, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { ActionResult } from "@/lib/actionResult";
 import type { ExerciseRow } from "@/lib/fitness/exercises/store";
 import type { WorkoutRow } from "@/lib/fitness/workouts/store";
 import { deleteWorkout } from "@/server-actions/fitness/workout-actions";
@@ -73,8 +74,6 @@ export function WorkoutsView({
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<WorkoutRow | null>(null);
   const [deleting, setDeleting] = useState<WorkoutRow | null>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const refreshList = () => router.refresh();
 
@@ -88,18 +87,11 @@ export function WorkoutsView({
     setFormOpen(true);
   }
 
-  async function confirmDelete() {
-    if (!deleting) return;
-    setPending(true);
-    setError(null);
-    try {
-      const result = await deleteWorkout(deleting.id);
-      if (!result.ok) setError(result.error);
-      refreshList();
-      setDeleting(null);
-    } finally {
-      setPending(false);
-    }
+  async function confirmDelete(): Promise<ActionResult> {
+    if (!deleting) return { ok: true };
+    const result = await deleteWorkout(deleting.id);
+    refreshList();
+    return result;
   }
 
   return (
@@ -116,8 +108,6 @@ export function WorkoutsView({
           Add workout
         </Button>
       </div>
-
-      {error && <p className="text-sm text-destructive">{error}</p>}
 
       {workouts.length === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
@@ -165,7 +155,6 @@ export function WorkoutsView({
         description="This deletes the workout. Workout logs you have already recorded are not changed."
         confirmLabel="Delete workout"
         cancelLabel="Cancel"
-        pending={pending}
         onConfirm={confirmDelete}
       />
     </div>

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { dayOfUtcMidnight } from "@/lib/fitness/plainDay";
+import { dayOfUtcMidnight } from "@/lib/time";
 import { isId } from "@/lib/ids";
 
 import { buildProgression, type Progression } from "./progression";
