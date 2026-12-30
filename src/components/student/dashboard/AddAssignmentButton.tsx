@@ -10,8 +10,7 @@ import {
   type CourseOption,
 } from "@/components/student/assignments/AssignmentForm";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { DEFAULT_DUE_TIME } from "@/lib/student/assignments/list";
-import { localDate } from "@/lib/time";
+import { newAssignmentValues } from "@/lib/student/assignments/list";
 
 export function AddAssignmentButton({
   courses,
@@ -24,7 +23,9 @@ export function AddAssignmentButton({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [values, setValues] = useState<AssignmentFormValues>(blank(courses, timeZone));
+  const [values, setValues] = useState<AssignmentFormValues>(
+    newAssignmentValues(courses, null, new Date(), timeZone),
+  );
 
   if (courses.length === 0) {
     return (
@@ -41,7 +42,7 @@ export function AddAssignmentButton({
         size="lg"
         className="h-10 px-4 font-semibold"
         onClick={() => {
-          setValues(blank(courses, timeZone));
+          setValues(newAssignmentValues(courses, null, new Date(), timeZone));
           setOpen(true);
         }}
       >
@@ -58,14 +59,4 @@ export function AddAssignmentButton({
       />
     </>
   );
-}
-
-function blank(courses: CourseOption[], timeZone: string): AssignmentFormValues {
-  return {
-    title: "",
-    courseId: courses.length === 1 ? courses[0].id : "",
-    day: localDate(new Date(), timeZone),
-    time: DEFAULT_DUE_TIME,
-    notes: "",
-  };
 }

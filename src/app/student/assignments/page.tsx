@@ -19,15 +19,12 @@ export default async function AssignmentsPage({
     prisma.assignment.findMany({ where: { userId }, orderBy: { dueAt: "asc" } }),
   ]);
 
-  const courseFilter =
-    typeof course === "string" && courses.some((c) => c.id === course) ? course : null;
-
   return (
     <AssignmentsView
       timeZone={profile.timezone}
       showTimeZoneHint={profile.timezone === DEFAULT_TIMEZONE}
       courses={courses.map((c) => ({ id: c.id, name: c.name, color: c.color }))}
-      courseFilter={courseFilter}
+      courseFilter={knownCourseFilter(course, courses)}
       openAssignmentId={typeof openAssignment === "string" ? openAssignment : null}
       assignments={assignments.map((a) => ({
         id: a.id,
@@ -38,4 +35,11 @@ export default async function AssignmentsPage({
       }))}
     />
   );
+}
+
+function knownCourseFilter(
+  course: string | string[] | undefined,
+  courses: { id: string }[],
+): string | null {
+  return typeof course === "string" && courses.some((c) => c.id === course) ? course : null;
 }

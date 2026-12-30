@@ -4,14 +4,14 @@ export interface SummaryStats {
   dueThisWeek: number;
   nextDueAt: Date | null;
   openCount: number;
-  courseCount: number;
+  coursesWithOpenWork: number;
 }
 
 export interface WeekDay {
   date: string;
-  index: number;
-  day: number;
-  count: number;
+  mondayBasedWeekday: number;
+  dayOfMonth: number;
+  dueCount: number;
   isToday: boolean;
 }
 
@@ -43,7 +43,7 @@ export function summaryStats(
     dueThisWeek,
     nextDueAt,
     openCount: assignments.length,
-    courseCount: new Set(assignments.map((a) => a.courseId)).size,
+    coursesWithOpenWork: new Set(assignments.map((a) => a.courseId)).size,
   };
 }
 
@@ -58,11 +58,11 @@ export function weekStrip(
     const key = localDate(dueAt, timeZone);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  return weekDates(now, timeZone).map((date, index) => ({
+  return weekDates(now, timeZone).map((date, mondayBasedWeekday) => ({
     date,
-    index,
-    day: Number(date.slice(8)),
-    count: counts.get(date) ?? 0,
+    mondayBasedWeekday,
+    dayOfMonth: Number(date.slice(8)),
+    dueCount: counts.get(date) ?? 0,
     isToday: date === today,
   }));
 }

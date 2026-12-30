@@ -36,7 +36,7 @@ const input = (courseId: string, title = "Rewritten") => ({
   title,
   courseId,
   notes: null,
-  dueAt: "2027-01-15T12:00:00.000Z",
+  dueAtIso: "2027-01-15T12:00:00.000Z",
 });
 
 async function addAccount(userId: string, courseName: string, title: string) {
@@ -176,9 +176,9 @@ describe("what an account's pages show", () => {
   it("counts only its own Assignments on the Dashboard", async () => {
     const html = await rendered(DashboardPage());
 
-    expect(html).toContain('"openCount":1,"courseCount":1');
+    expect(html).toContain('"openCount":1,"coursesWithOpenWork":1');
     expect(html).toContain('"dueThisWeek":1');
-    expect(html).not.toContain('"count":2');
+    expect(html).not.toContain('"dueCount":2');
   });
 
   it("counts only its own Assignments on a Course card", async () => {

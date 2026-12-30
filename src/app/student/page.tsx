@@ -72,7 +72,7 @@ export default async function DashboardPage() {
         dueThisWeek={stats.dueThisWeek}
         nextDueLabel={stats.nextDueAt ? formatDueDay(stats.nextDueAt, timeZone) : null}
         openCount={stats.openCount}
-        courseCount={stats.courseCount}
+        coursesWithOpenWork={stats.coursesWithOpenWork}
       />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

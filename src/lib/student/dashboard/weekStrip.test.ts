@@ -30,8 +30,8 @@ describe("weekStrip", () => {
       "2026-10-31",
       "2026-11-01",
     ]);
-    expect(strip.map((d) => d.day)).toEqual([26, 27, 28, 29, 30, 31, 1]);
-    expect(strip.map((d) => d.count)).toEqual([0, 2, 0, 1, 2, 0, 0]);
+    expect(strip.map((d) => d.dayOfMonth)).toEqual([26, 27, 28, 29, 30, 31, 1]);
+    expect(strip.map((d) => d.dueCount)).toEqual([0, 2, 0, 1, 2, 0, 0]);
   });
 
   it("highlights today only", () => {
@@ -49,11 +49,11 @@ describe("weekStrip", () => {
     const now = new Date("2026-10-26T03:00:00Z");
     const strip = weekStrip([due("2026-10-26T03:30:00Z")], now, NY);
     expect(strip[0].date).toBe("2026-10-19");
-    expect(strip[6]).toMatchObject({ date: "2026-10-25", count: 1, isToday: true });
+    expect(strip[6]).toMatchObject({ date: "2026-10-25", dueCount: 1, isToday: true });
   });
 
   it("counts work already past due earlier today", () => {
     const strip = weekStrip([due("2026-10-26T08:00:00Z")], new Date("2026-10-26T12:00:00Z"), UTC);
-    expect(strip[0].count).toBe(1);
+    expect(strip[0].dueCount).toBe(1);
   });
 });

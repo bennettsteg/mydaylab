@@ -13,7 +13,7 @@ import { CompleteAssignmentDialog } from "@/components/student/assignments/Compl
 import { StatusBadge } from "@/components/student/assignments/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DEFAULT_DUE_TIME, visibleAssignments } from "@/lib/student/assignments/list";
+import { newAssignmentValues, visibleAssignments } from "@/lib/student/assignments/list";
 import { assignmentStatus } from "@/lib/student/assignments/status";
 import { formatDueDay, formatDueTime, localDate, localTimeOfDay } from "@/lib/time";
 
@@ -46,7 +46,7 @@ export function AssignmentsView({
   const target = openAssignmentId ? assignments.find((a) => a.id === openAssignmentId) : undefined;
   const [formOpen, setFormOpen] = useState(target !== undefined);
   const [formValues, setFormValues] = useState<AssignmentFormValues>(
-    target ? editValues(target) : emptyForm(courseFilter),
+    target ? editValues(target) : newAssignmentValues(courses, courseFilter, new Date(), timeZone),
   );
   const [completing, setCompleting] = useState<AssignmentDTO | null>(null);
 
@@ -54,18 +54,8 @@ export function AssignmentsView({
   const courseById = new Map(courses.map((course) => [course.id, course]));
   const rows = visibleAssignments(assignments, courseFilter);
 
-  function emptyForm(courseId: string | null): AssignmentFormValues {
-    return {
-      title: "",
-      courseId: courseId ?? (courses.length === 1 ? courses[0].id : ""),
-      day: localDate(new Date(), timeZone),
-      time: DEFAULT_DUE_TIME,
-      notes: "",
-    };
-  }
-
   function openAdd() {
-    setFormValues(emptyForm(courseFilter));
+    setFormValues(newAssignmentValues(courses, courseFilter, new Date(), timeZone));
     setFormOpen(true);
   }
 

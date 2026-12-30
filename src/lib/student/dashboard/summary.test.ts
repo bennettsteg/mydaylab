@@ -15,7 +15,7 @@ describe("summaryStats", () => {
       dueThisWeek: 0,
       nextDueAt: null,
       openCount: 0,
-      courseCount: 0,
+      coursesWithOpenWork: 0,
     });
   });
 
@@ -81,6 +81,6 @@ describe("summaryStats", () => {
       UTC,
     );
     expect(stats.openCount).toBe(3);
-    expect(stats.courseCount).toBe(2);
+    expect(stats.coursesWithOpenWork).toBe(2);
   });
 });

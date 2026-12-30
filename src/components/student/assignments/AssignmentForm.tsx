@@ -88,7 +88,7 @@ export function AssignmentForm({
         title: values.title,
         notes: values.notes.trim() || null,
         courseId: values.courseId,
-        dueAt: due.toISOString(),
+        dueAtIso: due.toISOString(),
       };
       if (isEdit && initialValues.id) {
         const result = await updateAssignment(initialValues.id, input);

@@ -8,7 +8,7 @@ describe("monthGrid", () => {
     expect(weeks).toHaveLength(5);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
     expect(weeks[0].map((cell) => cell?.day ?? null)).toEqual([null, null, null, null, 1, 2, 3]);
-    expect(weeks[0][4]?.key).toBe("2026-10-01");
+    expect(weeks[0][4]?.date).toBe("2026-10-01");
     expect(weeks[4].map((cell) => cell?.day ?? null)).toEqual([25, 26, 27, 28, 29, 30, 31]);
   });
 
@@ -27,7 +27,7 @@ describe("monthGrid", () => {
       .flat()
       .filter((cell) => cell !== null);
     expect(days).toHaveLength(29);
-    expect(days.at(-1)?.key).toBe("2028-02-29");
+    expect(days.at(-1)?.date).toBe("2028-02-29");
   });
 });
 
