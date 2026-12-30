@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 
 import { buildMorningReminderPayload as buildReminderPayload } from "./payload";
-import { sendPushToUser, type PushSender } from "./send";
+import { createPushSender, type PushServiceError, type PushTransport } from "./send";
 import { listSubscriptions, registerSubscription } from "./subscriptions";
 
 const RUN = `${process.pid}-${Date.now()}`;
@@ -18,7 +18,7 @@ const phone = device("phone");
 const laptop = device("laptop");
 const old = device("old");
 
-class PushServiceError extends Error {
+class FakePushServiceError extends Error implements PushServiceError {
   constructor(readonly statusCode: number) {
     super(`push service said ${statusCode}`);
   }
@@ -26,12 +26,12 @@ class PushServiceError extends Error {
 
 function fakePushService(failures: Record<string, number> = {}) {
   const delivered: { endpoint: string; body: string }[] = [];
-  const sender: PushSender = async (subscription, body) => {
+  const transport: PushTransport = async (subscription, body) => {
     const status = failures[subscription.endpoint];
-    if (status) throw new PushServiceError(status);
+    if (status) throw new FakePushServiceError(status);
     delivered.push({ endpoint: subscription.endpoint, body });
   };
-  return { sender, delivered };
+  return { sender: createPushSender({ transport }), delivered };
 }
 
 const endpointsOf = async () => (await listSubscriptions(USER_ID)).map((s) => s.endpoint).sort();
@@ -57,7 +57,7 @@ describe("sendPushToUser", () => {
     await registerSubscription(OTHER_USER_ID, device("strangers"));
     const { sender, delivered } = fakePushService();
 
-    const result = await sendPushToUser(USER_ID, buildReminderPayload(2), { sender });
+    const result = await sender.sendPushToUser(USER_ID, buildReminderPayload(2));
 
     expect(result).toEqual({ sent: 2, removed: 0, failed: 0 });
     expect(delivered.map((d) => d.endpoint).sort()).toEqual([laptop.endpoint, phone.endpoint].sort());
@@ -74,7 +74,7 @@ describe("sendPushToUser", () => {
     await resetDevices(phone, old);
     const { sender, delivered } = fakePushService({ [old.endpoint]: status });
 
-    const result = await sendPushToUser(USER_ID, buildReminderPayload(1), { sender });
+    const result = await sender.sendPushToUser(USER_ID, buildReminderPayload(1));
 
     expect(result).toEqual({ sent: 1, removed: 1, failed: 0 });
     expect(delivered.map((d) => d.endpoint)).toEqual([phone.endpoint]);
@@ -85,31 +85,18 @@ describe("sendPushToUser", () => {
     await resetDevices(phone, laptop);
     const { sender, delivered } = fakePushService({ [phone.endpoint]: 500 });
 
-    const result = await sendPushToUser(USER_ID, buildReminderPayload(1), { sender });
+    const result = await sender.sendPushToUser(USER_ID, buildReminderPayload(1));
 
     expect(result).toEqual({ sent: 1, removed: 0, failed: 1 });
     expect(delivered.map((d) => d.endpoint)).toEqual([laptop.endpoint]);
     expect(await endpointsOf()).toEqual([laptop.endpoint, phone.endpoint].sort());
   });
 
-  it("can target a single device (the Settings test push)", async () => {
-    await resetDevices(phone, laptop);
-    const { sender, delivered } = fakePushService();
-
-    const result = await sendPushToUser(USER_ID, buildReminderPayload(1), {
-      sender,
-      endpoint: laptop.endpoint,
-    });
-
-    expect(result).toEqual({ sent: 1, removed: 0, failed: 0 });
-    expect(delivered.map((d) => d.endpoint)).toEqual([laptop.endpoint]);
-  });
-
   it("does nothing for a user with no registered devices", async () => {
     await resetDevices();
     const { sender, delivered } = fakePushService();
 
-    expect(await sendPushToUser(USER_ID, buildReminderPayload(1), { sender })).toEqual({
+    expect(await sender.sendPushToUser(USER_ID, buildReminderPayload(1))).toEqual({
       sent: 0,
       removed: 0,
       failed: 0,
@@ -120,12 +107,64 @@ describe("sendPushToUser", () => {
   it("reports when push isn't configured on the server and sends nothing", async () => {
     await resetDevices(phone);
 
-    const result = await sendPushToUser(USER_ID, buildReminderPayload(1), {
+    const result = await createPushSender({
       env: { AUTH_URL: "http://localhost:3000" },
-    });
+    }).sendPushToUser(USER_ID, buildReminderPayload(1));
 
     expect(result).toMatchObject({ sent: 0, removed: 0, failed: 0 });
     expect(result.error).toMatch(/VAPID/);
     expect(await endpointsOf()).toEqual([phone.endpoint]);
+  });
+});
+
+describe("sendPushToDevice", () => {
+  it("sends to the one named device and no other of that user's", async () => {
+    await resetDevices(phone, laptop);
+    const { sender, delivered } = fakePushService();
+
+    const result = await sender.sendPushToDevice(USER_ID, laptop.endpoint, buildReminderPayload(1));
+
+    expect(result).toEqual({ sent: 1, removed: 0, failed: 0 });
+    expect(delivered.map((d) => d.endpoint)).toEqual([laptop.endpoint]);
+  });
+
+  it("deletes the device when the push service reports it gone", async () => {
+    await resetDevices(phone, old);
+    const { sender } = fakePushService({ [old.endpoint]: 410 });
+
+    const result = await sender.sendPushToDevice(USER_ID, old.endpoint, buildReminderPayload(1));
+
+    expect(result).toEqual({ sent: 0, removed: 1, failed: 0 });
+    expect(await endpointsOf()).toEqual([phone.endpoint]);
+  });
+
+  it("sends nothing for an endpoint this user hasn't registered, even another user's", async () => {
+    await resetDevices(phone, laptop);
+    await registerSubscription(OTHER_USER_ID, device("strangers"));
+    const { sender, delivered } = fakePushService();
+
+    for (const endpoint of [device("strangers").endpoint, device("unknown").endpoint]) {
+      expect(await sender.sendPushToDevice(USER_ID, endpoint, buildReminderPayload(1))).toEqual({
+        sent: 0,
+        removed: 0,
+        failed: 0,
+      });
+    }
+    expect(delivered).toEqual([]);
+  });
+
+  it("never widens to every device on a missing or malformed endpoint", async () => {
+    await resetDevices(phone, laptop);
+    const { sender, delivered } = fakePushService();
+
+    for (const endpoint of [undefined, "", { not: "" }, { contains: "" }, null]) {
+      const result = await sender.sendPushToDevice(
+        USER_ID,
+        endpoint as unknown as string,
+        buildReminderPayload(1),
+      );
+      expect(result).toEqual({ sent: 0, removed: 0, failed: 0 });
+    }
+    expect(delivered).toEqual([]);
   });
 });

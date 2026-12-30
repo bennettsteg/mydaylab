@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
-import type { PushSender } from "@/lib/push/send";
+import type { PushTransport } from "@/lib/push/send";
 
 import { runReminderTick } from "./tick";
 
@@ -25,7 +25,7 @@ let courseId: string;
 
 function fakeSender(failWith: Record<string, number> = {}) {
   const calls: { endpoint: string; body: { title: string; body: string; url: string } }[] = [];
-  const sender: PushSender = async (subscription, body) => {
+  const sender: PushTransport = async (subscription, body) => {
     const status = failWith[subscription.endpoint];
     if (status) throw Object.assign(new Error("push service said no"), { statusCode: status });
     calls.push({ endpoint: subscription.endpoint, body: JSON.parse(body) });
