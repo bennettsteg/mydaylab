@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { asIsoInstant } from "@/lib/time";
+
 import { DEFAULT_DUE_TIME, newAssignmentValues, visibleAssignments } from "./list";
 
-const row = (title: string, courseId: string, dueAt: string) => ({ title, courseId, dueAt });
+const row = (title: string, courseId: string, dueAt: string) => ({
+  title,
+  courseId,
+  dueAt: asIsoInstant(dueAt),
+});
 
 describe("visibleAssignments", () => {
   const rows = [

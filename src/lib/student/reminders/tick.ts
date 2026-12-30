@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { isDueToday } from "@/lib/student/assignments/status";
-import { localDate } from "@/lib/time";
+import { asLocalDate, asTimeOfDay, localDate } from "@/lib/time";
 import {
   buildLastChanceReminderPayload,
   buildMorningReminderPayload,
@@ -107,11 +107,12 @@ async function remindUser(
   const dueTodayCount = once(() => countDueToday(user.id, now, user.timezone));
 
   for (const kind of REMINDER_KINDS) {
+    const lastSentLocalDate = user.reminderState?.[kind.sentDateField];
     const pending = {
       remindersEnabled: true,
-      reminderTime: user[kind.reminderTimeField],
+      reminderTime: asTimeOfDay(user[kind.reminderTimeField]),
       timeZone: user.timezone,
-      lastSentLocalDate: user.reminderState?.[kind.sentDateField] ?? null,
+      lastSentLocalDate: lastSentLocalDate ? asLocalDate(lastSentLocalDate) : null,
       lastFailedAt: user.reminderState?.[kind.failedAtField] ?? null,
       now,
     };

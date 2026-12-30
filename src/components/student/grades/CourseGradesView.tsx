@@ -12,6 +12,8 @@ import { deleteGradeEntry } from "@/server-actions/student/grade-actions";
 
 import { CategoryDeleteDialog } from "./CategoryDeleteDialog";
 import { CategoryFormDialog, type EditableCategory } from "./CategoryFormDialog";
+import type { LocalDate } from "@/lib/time";
+
 import { EntryFormDialog, type EditableEntry } from "./EntryFormDialog";
 
 export interface GradeEntryDTO {
@@ -20,7 +22,7 @@ export interface GradeEntryDTO {
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  date: string | null;
+  date: LocalDate | null;
 }
 
 export interface GradeCategoryDTO {

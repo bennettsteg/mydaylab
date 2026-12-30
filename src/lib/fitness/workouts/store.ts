@@ -1,5 +1,6 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
+import type { Id } from "@/lib/ids";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
 import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
 
@@ -50,7 +51,7 @@ export async function listWorkouts(userId: string): Promise<WorkoutRow[]> {
     );
 }
 
-async function areOwnUnarchivedExercises(userId: string, exerciseIds: string[]): Promise<boolean> {
+async function areOwnUnarchivedExercises(userId: string, exerciseIds: Id[]): Promise<boolean> {
   if (exerciseIds.length === 0) return true;
   const count = await prisma.fitnessExercise.count({
     where: { id: { in: exerciseIds }, userId, archivedAt: null },
@@ -77,7 +78,7 @@ export async function createWorkout(userId: string, input: WorkoutInput): Promis
 
 export async function updateWorkout(
   userId: string,
-  id: string,
+  id: Id,
   input: WorkoutInput,
 ): Promise<ActionResult> {
   const parsed = parseWorkoutInput(input);
@@ -100,7 +101,7 @@ export async function updateWorkout(
   });
 }
 
-export async function deleteWorkout(userId: string, id: string): Promise<ActionResult> {
+export async function deleteWorkout(userId: string, id: Id): Promise<ActionResult> {
   const { count } = await prisma.fitnessWorkout.deleteMany({ where: { id, userId } });
   return count > 0 ? { ok: true } : WORKOUT_NOT_FOUND;
 }

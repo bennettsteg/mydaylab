@@ -8,6 +8,8 @@ import { assignmentStatus, type AssignmentStatus } from "@/lib/student/assignmen
 import { groupByDueDay, monthOf } from "@/lib/student/calendar/month";
 import {
   formatDueTime,
+  instantOf,
+  type IsoInstant,
   localDate,
   monthGrid,
   monthTitle,
@@ -20,7 +22,7 @@ import { cn } from "@/lib/utils";
 export interface CalendarAssignmentDTO {
   id: string;
   title: string;
-  dueAt: string;
+  dueAt: IsoInstant;
   courseName: string;
 }
 
@@ -137,7 +139,7 @@ export function CalendarMonth({
   const byDay = useMemo(
     () =>
       groupByDueDay(
-        assignments.map((a) => ({ ...a, dueAt: new Date(a.dueAt) })),
+        assignments.map((a) => ({ ...a, dueAt: instantOf(a.dueAt) })),
         timeZone,
       ),
     [assignments, timeZone],

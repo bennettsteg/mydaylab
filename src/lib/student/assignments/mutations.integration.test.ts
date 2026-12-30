@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId } from "@/lib/ids";
 
 import { completeAssignment, createAssignment, updateAssignment } from "./mutations";
 
@@ -90,7 +91,7 @@ describe("updateAssignment", () => {
       data: { userId: OTHER, courseId: theirCourse, title: "Theirs", dueAt: new Date(due) },
     });
     expect(
-      await updateAssignment(ME, theirs.id, { title: "Hacked", courseId: myCourse, dueAtIso: due }),
+      await updateAssignment(ME, asId(theirs.id), { title: "Hacked", courseId: myCourse, dueAtIso: due }),
     ).toBe(false);
     expect((await prisma.assignment.findUniqueOrThrow({ where: { id: theirs.id } })).title).toBe(
       "Theirs",
@@ -109,7 +110,7 @@ describe("completeAssignment", () => {
     const theirs = await prisma.assignment.create({
       data: { userId: OTHER, courseId: theirCourse, title: "Theirs 2", dueAt: new Date(due) },
     });
-    expect(await completeAssignment(ME, theirs.id)).toBe(false);
+    expect(await completeAssignment(ME, asId(theirs.id))).toBe(false);
     expect(await prisma.assignment.findUnique({ where: { id: theirs.id } })).not.toBeNull();
   });
 });

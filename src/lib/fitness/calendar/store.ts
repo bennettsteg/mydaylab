@@ -1,12 +1,12 @@
 import { prisma } from "@/lib/db";
 import type { LogDetail } from "@/lib/fitness/logs/store";
-import { dayOfUtcMidnight, monthBounds, type YearMonth, utcMidnightOf } from "@/lib/time";
+import { dayOfUtcMidnight, type LocalDate, monthBounds, type YearMonth, utcMidnightOf } from "@/lib/time";
 import { HAS_TICKED_SETS } from "@/lib/fitness/shared";
 
-import { groupLogsByDay, parseDayParam, parseYearMonth } from "./month";
+import { groupLogsByDay, parseYearMonth } from "./month";
 
 export interface LogMonthDay {
-  date: string;
+  date: LocalDate;
   logCount: number;
 }
 
@@ -40,10 +40,7 @@ export async function getLogMonth(userId: string, value: YearMonth): Promise<Log
   };
 }
 
-export async function getLogDay(userId: string, date: string): Promise<LogDetail[]> {
-  const day = parseDayParam(date);
-  if (!day) return [];
-
+export async function getLogDay(userId: string, day: LocalDate): Promise<LogDetail[]> {
   const logs = await prisma.fitnessWorkoutLog.findMany({
     where: { userId, localDate: utcMidnightOf(day), ...HAS_TICKED_SETS },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],

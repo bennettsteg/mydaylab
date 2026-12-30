@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
+import type { Id } from "@/lib/ids";
 
 import { exerciseIdsWithSets } from "./usage";
 import {
@@ -77,7 +78,7 @@ export async function createExercise(userId: string, input: ExerciseInput): Prom
 
 export async function updateExercise(
   userId: string,
-  id: string,
+  id: Id,
   input: ExerciseInput,
 ): Promise<ActionResult> {
   const parsed = parseExerciseInput(input);
@@ -100,15 +101,15 @@ export async function updateExercise(
   return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
-async function ownsExercise(userId: string, id: string): Promise<boolean> {
+async function ownsExercise(userId: string, id: Id): Promise<boolean> {
   return (await prisma.fitnessExercise.count({ where: { id, userId } })) > 0;
 }
 
-function removeFromEveryWorkout(tx: Prisma.TransactionClient, userId: string, id: string) {
+function removeFromEveryWorkout(tx: Prisma.TransactionClient, userId: string, id: Id) {
   return tx.fitnessWorkoutExercise.deleteMany({ where: { exerciseId: id, workout: { userId } } });
 }
 
-export async function archiveExercise(userId: string, id: string): Promise<ActionResult> {
+export async function archiveExercise(userId: string, id: Id): Promise<ActionResult> {
   const archivedNow = await prisma.$transaction(async (tx) => {
     const { count } = await tx.fitnessExercise.updateMany({
       where: { id, userId, archivedAt: null },
@@ -120,7 +121,7 @@ export async function archiveExercise(userId: string, id: string): Promise<Actio
   return archivedNow || (await ownsExercise(userId, id)) ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
-export async function unarchiveExercise(userId: string, id: string): Promise<ActionResult> {
+export async function unarchiveExercise(userId: string, id: Id): Promise<ActionResult> {
   const { count } = await prisma.fitnessExercise.updateMany({
     where: { id, userId },
     data: { archivedAt: null },
@@ -128,7 +129,7 @@ export async function unarchiveExercise(userId: string, id: string): Promise<Act
   return count > 0 ? { ok: true } : EXERCISE_NOT_FOUND;
 }
 
-export async function deleteExercise(userId: string, id: string): Promise<DeleteExerciseResult> {
+export async function deleteExercise(userId: string, id: Id): Promise<DeleteExerciseResult> {
   if (!(await ownsExercise(userId, id))) return EXERCISE_NOT_FOUND;
   if ((await exerciseIdsWithSets(userId, [id])).has(id)) return HAS_SETS;
 

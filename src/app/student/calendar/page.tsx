@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getProfile } from "@/lib/profile/profile";
 import { requireUserId } from "@/lib/session";
+import { formatIsoInstant } from "@/lib/time";
 import { CalendarMonth } from "@/components/student/calendar/CalendarMonth";
 
 export default async function CalendarPage() {
@@ -22,7 +23,7 @@ export default async function CalendarPage() {
         assignments={assignments.map((a) => ({
           id: a.id,
           title: a.title,
-          dueAt: a.dueAt.toISOString(),
+          dueAt: formatIsoInstant(a.dueAt),
           courseName: a.course.name,
         }))}
       />

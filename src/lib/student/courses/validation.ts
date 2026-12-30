@@ -1,13 +1,18 @@
-import { isValidTimeOfDay } from "@/lib/profile/validation";
 import { formatTimeOfDay } from "@/lib/student/schedule/layout";
-import { minutesSinceMidnight } from "@/lib/student/timeOfDay";
+import { compareTimesOfDay, parseTimeOfDay, type TimeOfDay } from "@/lib/time";
 
 import { inWeekOrder, isWeekday, weekdayShortLabel, type Weekday } from "./weekday";
 
-export interface CourseSchedule {
+export interface CourseScheduleInput {
   days: Weekday[];
   start: string;
   end: string;
+}
+
+export interface CourseSchedule {
+  days: Weekday[];
+  start: TimeOfDay;
+  end: TimeOfDay;
 }
 
 export interface CourseInput {
@@ -15,7 +20,7 @@ export interface CourseInput {
   code?: string | null;
   instructor?: string | null;
   location?: string | null;
-  schedule: CourseSchedule | null;
+  schedule: CourseScheduleInput | null;
 }
 
 export interface ParsedCourse {
@@ -35,7 +40,7 @@ function cleanText(value: string | null | undefined): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-function parseSchedule(schedule: CourseSchedule | null): ParseScheduleResult {
+function parseSchedule(schedule: CourseScheduleInput | null): ParseScheduleResult {
   if (!schedule) return { ok: true, value: null };
   if (!schedule.days.every(isWeekday)) {
     return { ok: false, error: "Meeting days must be Monday to Friday." };
@@ -43,11 +48,12 @@ function parseSchedule(schedule: CourseSchedule | null): ParseScheduleResult {
   const days = inWeekOrder(schedule.days);
   if (days.length === 0) return { ok: true, value: null };
 
-  const { start, end } = schedule;
-  if (!isValidTimeOfDay(start) || !isValidTimeOfDay(end)) {
+  const start = parseTimeOfDay(schedule.start);
+  const end = parseTimeOfDay(schedule.end);
+  if (!start || !end) {
     return { ok: false, error: "Enter a start and end time for the meeting days." };
   }
-  if (minutesSinceMidnight(end) <= minutesSinceMidnight(start)) {
+  if (compareTimesOfDay(end, start) <= 0) {
     return { ok: false, error: "End time must be after start time." };
   }
   return { ok: true, value: { days, start, end } };
@@ -72,7 +78,7 @@ export function parseCourseInput(input: CourseInput): ParseCourseResult {
   };
 }
 
-export function meetingSummary(daysOfWeek: Weekday[], startTime: string): string | null {
+export function meetingSummary(daysOfWeek: Weekday[], startTime: TimeOfDay | null): string | null {
   if (daysOfWeek.length === 0 || !startTime) return null;
   const days = daysOfWeek.map(weekdayShortLabel).join(" / ");
   return `${days}, ${formatTimeOfDay(startTime)}`;

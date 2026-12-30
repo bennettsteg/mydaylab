@@ -1,6 +1,8 @@
 import { cachedZonedFormatter } from "./formatters";
+import { asLocalDate, type LocalDate } from "./plainDay";
+import { asTimeOfDay, type TimeOfDay } from "./timeOfDay";
 
-export function localDate(instant: Date, timeZone: string): string {
+export function localDate(instant: Date, timeZone: string): LocalDate {
   const parts = cachedZonedFormatter("en-US", timeZone, {
     year: "numeric",
     month: "2-digit",
@@ -8,15 +10,17 @@ export function localDate(instant: Date, timeZone: string): string {
   }).formatToParts(instant);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((candidate) => candidate.type === type)?.value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return asLocalDate(`${part("year")}-${part("month")}-${part("day")}`);
 }
 
-export function localTimeOfDay(instant: Date, timeZone: string): string {
-  return cachedZonedFormatter("en-GB", timeZone, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(instant);
+export function localTimeOfDay(instant: Date, timeZone: string): TimeOfDay {
+  return asTimeOfDay(
+    cachedZonedFormatter("en-GB", timeZone, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(instant),
+  );
 }
 
 export function localHour(instant: Date, timeZone: string): number {

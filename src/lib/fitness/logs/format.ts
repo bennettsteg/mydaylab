@@ -1,6 +1,6 @@
-import { formatDueDay, utcMidnightOf } from "@/lib/time";
+import { formatDueDay, type LocalDate, utcMidnightOf } from "@/lib/time";
 
-export function formatLogDay(date: string): string {
+export function formatLogDay(date: LocalDate): string {
   return formatDueDay(utcMidnightOf(date), "UTC");
 }
 

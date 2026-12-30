@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { deleteWorkout, updateWorkout } from "@/lib/fitness/workouts/store";
+import { asId, type Id } from "@/lib/ids";
 
 import {
   addExerciseToLog,
@@ -24,11 +25,11 @@ const TUESDAY_10AM_CHICAGO = new Date("2026-12-29T16:00:00Z");
 const TODAY = "2026-12-29";
 
 const exercise = async (userId: string, name: string, extra: { archived?: boolean } = {}) =>
-  (
+  asId((
     await prisma.fitnessExercise.create({
       data: { userId, name, archivedAt: extra.archived ? new Date() : null },
     })
-  ).id;
+  ).id);
 
 const start = async (input: { date?: string } = {}, now = TUESDAY_10AM_CHICAGO) => {
   const result = await startLog(USER_ID, input, now);
@@ -42,7 +43,7 @@ const setOf = (weight: string | number, reps: string | number, position = 0) => 
   position,
 });
 
-const saved = async (logId: string, exerciseId: string, weight: number, reps: number, at = 0) => {
+const saved = async (logId: Id, exerciseId: Id, weight: number, reps: number, at = 0) => {
   const result = await saveSet(USER_ID, logId, exerciseId, setOf(weight, reps, at));
   if (!result.ok) throw new Error(result.error);
   return result.setId;
@@ -252,7 +253,7 @@ describe("deleteLog", () => {
   });
 
   it("answers a Log that is gone as not found", async () => {
-    expect(await deleteLog(USER_ID, "nope")).toEqual(LOG_NOT_FOUND);
+    expect(await deleteLog(USER_ID, asId("nope"))).toEqual(LOG_NOT_FOUND);
   });
 });
 
@@ -348,7 +349,7 @@ describe("openLogPage", () => {
 });
 
 const workout = async (userId: string, name: string, exerciseIds: string[]) =>
-  (
+  asId((
     await prisma.fitnessWorkout.create({
       data: {
         userId,
@@ -356,7 +357,7 @@ const workout = async (userId: string, name: string, exerciseIds: string[]) =>
         exercises: { create: exerciseIds.map((exerciseId, position) => ({ exerciseId, position })) },
       },
     })
-  ).id;
+  ).id);
 
 const startFrom = async (workoutId: string, input: { date?: string } = {}, now = TUESDAY_10AM_CHICAGO) => {
   const result = await startLog(USER_ID, { ...input, workoutId }, now);
@@ -444,7 +445,7 @@ describe("startLog from a Workout", () => {
 });
 
 describe("getPreviousSets (prefill)", () => {
-  const previous = async (logId: string, ...exerciseIds: string[]) => {
+  const previous = async (logId: Id, ...exerciseIds: Id[]) => {
     const result = await getPreviousSets(USER_ID, logId, exerciseIds);
     if (!result) throw new Error("log not found");
     return result;
@@ -598,8 +599,8 @@ describe("getPreviousSets (prefill)", () => {
     expect(await previous(today, mine)).toEqual({ [mine]: [] });
     expect(await getPreviousSets(USER_ID, today, [theirs])).toBeNull();
     expect(await getPreviousSets(USER_ID, today, [mine, theirs])).toBeNull();
-    expect(await getPreviousSets(USER_ID, theirLog.id, [mine])).toBeNull();
-    expect(await getPreviousSets(USER_ID, "no-such-log", [mine])).toBeNull();
+    expect(await getPreviousSets(USER_ID, asId(theirLog.id), [mine])).toBeNull();
+    expect(await getPreviousSets(USER_ID, asId("no-such-log"), [mine])).toBeNull();
   });
 });
 

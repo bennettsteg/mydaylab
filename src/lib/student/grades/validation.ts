@@ -1,5 +1,5 @@
-import { isId } from "@/lib/ids";
-import { isCalendarDay } from "@/lib/time";
+import { type Id, isId } from "@/lib/ids";
+import { type LocalDate, parseLocalDate } from "@/lib/time";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -18,10 +18,10 @@ export interface EntryInput {
 
 export interface ParsedEntry {
   name: string;
-  categoryId: string;
+  categoryId: Id;
   pointsEarned: number;
   pointsPossible: number;
-  date: string | null;
+  date: LocalDate | null;
 }
 
 export function parseCategoryInput(input: CategoryInput): Parsed<CategoryInput> {
@@ -43,8 +43,8 @@ export function parseEntryInput(input: EntryInput): Parsed<ParsedEntry> {
   if (!Number.isFinite(input.pointsPossible) || input.pointsPossible <= 0) {
     return { ok: false, error: "Points possible must be greater than 0." };
   }
-  const date = input.date || null;
-  if (date !== null && !isCalendarDay(date)) return { ok: false, error: "Enter a valid date." };
+  const date = input.date ? parseLocalDate(input.date) : null;
+  if (input.date && !date) return { ok: false, error: "Enter a valid date." };
   return {
     ok: true,
     value: {

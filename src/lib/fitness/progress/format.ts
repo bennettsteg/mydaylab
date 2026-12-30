@@ -1,5 +1,5 @@
 import { unitLabel, type ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { utcMidnightOf } from "@/lib/time";
+import { type LocalDate, utcMidnightOf } from "@/lib/time";
 
 export function formatWeight(weight: number, unit: ExerciseUnit): string {
   return `${weight} ${unitLabel(unit)}`;
@@ -15,7 +15,7 @@ const axisFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-export function formatAxisDay(day: string, withYear: boolean): string {
+export function formatAxisDay(day: LocalDate, withYear: boolean): string {
   const label = axisFormatter.format(utcMidnightOf(day));
   return withYear ? `${label} ’${day.slice(2, 4)}` : label;
 }

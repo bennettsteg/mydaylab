@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { groupByDueDay, monthOf } from "./month";
+import { asLocalDate } from "@/lib/time";
 
 describe("monthOf", () => {
   it("reads the month an instant falls in for the given timezone", () => {
@@ -22,14 +23,14 @@ describe("groupByDueDay", () => {
       ],
       "UTC",
     );
-    expect(grouped.get("2026-10-27")?.map((a) => a.id)).toEqual(["early", "late"]);
-    expect(grouped.get("2026-10-29")?.map((a) => a.id)).toEqual(["other-day"]);
+    expect(grouped.get(asLocalDate("2026-10-27"))?.map((a) => a.id)).toEqual(["early", "late"]);
+    expect(grouped.get(asLocalDate("2026-10-29"))?.map((a) => a.id)).toEqual(["other-day"]);
     expect(grouped.size).toBe(2);
   });
 
   it("puts an 11:59 PM New York deadline on its own local day, not the UTC day", () => {
     const due = item("a", "2026-10-28T03:59:00Z");
-    expect(groupByDueDay([due], "America/New_York").has("2026-10-27")).toBe(true);
-    expect(groupByDueDay([due], "UTC").has("2026-10-28")).toBe(true);
+    expect(groupByDueDay([due], "America/New_York").has(asLocalDate("2026-10-27"))).toBe(true);
+    expect(groupByDueDay([due], "UTC").has(asLocalDate("2026-10-28"))).toBe(true);
   });
 });

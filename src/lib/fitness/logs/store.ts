@@ -1,9 +1,16 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
-import { dayOfUtcMidnight, localDate, utcMidnightOf, zonedTimeToInstant } from "@/lib/time";
+import {
+  dayOfUtcMidnight,
+  type LocalDate,
+  localDate,
+  MIDNIGHT,
+  utcMidnightOf,
+  zonedTimeToInstant,
+} from "@/lib/time";
 import { HAS_TICKED_SETS, NO_TICKED_SETS, WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
-import { isId } from "@/lib/ids";
+import { asId, type Id, isId } from "@/lib/ids";
 import { getProfile } from "@/lib/profile/profile";
 
 import { latestLogPerExercise, type PreviousSet } from "./prefill";
@@ -23,11 +30,11 @@ export const SET_NOT_FOUND = { ok: false, error: "That set no longer exists." } 
 
 export const RECENT_LOG_LIMIT = 30;
 
-export type StartLogResult = { ok: true; logId: string } | { ok: false; error: string };
+export type StartLogResult = { ok: true; logId: Id } | { ok: false; error: string };
 export type AddExerciseResult =
   | { ok: true; previous: PreviousSet[] }
   | { ok: false; error: string };
-export type SaveSetResult = { ok: true; setId: string } | { ok: false; error: string };
+export type SaveSetResult = { ok: true; setId: Id } | { ok: false; error: string };
 
 export interface LoggedSet {
   id: string;
@@ -45,28 +52,28 @@ export interface LogExerciseDetail {
 
 export interface LogDetail {
   id: string;
-  date: string;
+  date: LocalDate;
   workoutName: string | null;
   exercises: LogExerciseDetail[];
 }
 
 export interface LogSummary {
   id: string;
-  date: string;
+  date: LocalDate;
   workoutName: string | null;
   exerciseNames: string[];
   setCount: number;
 }
 
 export interface LogPageData {
-  today: string;
+  today: LocalDate;
   timeZone: string;
   inProgress: LogSummary[];
   recent: LogSummary[];
 }
 
 async function deleteStaleEmptyLogs(userId: string, timeZone: string, now: Date): Promise<void> {
-  const startOfToday = zonedTimeToInstant(localDate(now, timeZone), "00:00", timeZone);
+  const startOfToday = zonedTimeToInstant(localDate(now, timeZone), MIDNIGHT, timeZone);
   await prisma.fitnessWorkoutLog.deleteMany({
     where: { userId, createdAt: { lt: startOfToday }, ...NO_TICKED_SETS },
   });
@@ -119,12 +126,12 @@ export async function startLog(
     },
     select: { id: true },
   });
-  return { ok: true, logId: log.id };
+  return { ok: true, logId: asId(log.id) };
 }
 
 export async function getPreviousSets(
   userId: string,
-  logId: string,
+  logId: Id,
   exerciseIds: string[],
 ): Promise<Record<string, PreviousSet[]> | null> {
   const wanted = [...new Set(exerciseIds)];
@@ -168,8 +175,7 @@ export async function getPreviousSets(
   return result;
 }
 
-export async function getLog(userId: string, logId: string): Promise<LogDetail | null> {
-  if (!isId(logId)) return null;
+export async function getLog(userId: string, logId: Id): Promise<LogDetail | null> {
   const log = await prisma.fitnessWorkoutLog.findFirst({
     where: { id: logId, userId },
     include: {
@@ -197,8 +203,8 @@ export async function getLog(userId: string, logId: string): Promise<LogDetail |
 
 export async function addExerciseToLog(
   userId: string,
-  logId: string,
-  exerciseId: string,
+  logId: Id,
+  exerciseId: Id,
 ): Promise<AddExerciseResult> {
   const [log, exercise] = await Promise.all([
     prisma.fitnessWorkoutLog.findFirst({ where: { id: logId, userId }, select: { id: true } }),
@@ -220,8 +226,8 @@ export async function addExerciseToLog(
 
 export async function removeExerciseFromLog(
   userId: string,
-  logId: string,
-  exerciseId: string,
+  logId: Id,
+  exerciseId: Id,
 ): Promise<ActionResult> {
   const log = await prisma.fitnessWorkoutLog.findFirst({
     where: { id: logId, userId },
@@ -238,8 +244,8 @@ export async function removeExerciseFromLog(
 
 export async function saveSet(
   userId: string,
-  logId: string,
-  exerciseId: string,
+  logId: Id,
+  exerciseId: Id,
   input: SetInput,
 ): Promise<SaveSetResult> {
   const parsed = parseSetInput(input);
@@ -263,15 +269,15 @@ export async function saveSet(
     data: { userId, logId, exerciseId, ...parsed.value },
     select: { id: true },
   });
-  return { ok: true, setId: set.id };
+  return { ok: true, setId: asId(set.id) };
 }
 
-export async function deleteSet(userId: string, setId: string): Promise<ActionResult> {
+export async function deleteSet(userId: string, setId: Id): Promise<ActionResult> {
   const { count } = await prisma.fitnessSet.deleteMany({ where: { id: setId, log: { userId } } });
   return count > 0 ? { ok: true } : SET_NOT_FOUND;
 }
 
-export async function deleteLog(userId: string, logId: string): Promise<ActionResult> {
+export async function deleteLog(userId: string, logId: Id): Promise<ActionResult> {
   const { count } = await prisma.fitnessWorkoutLog.deleteMany({ where: { id: logId, userId } });
   return count > 0 ? { ok: true } : LOG_NOT_FOUND;
 }

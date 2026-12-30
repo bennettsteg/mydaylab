@@ -1,13 +1,18 @@
-import { minutesSinceMidnight } from "@/lib/student/timeOfDay";
-import { localDate, localTimeOfDay } from "@/lib/time";
+import {
+  hasReachedTimeOfDay,
+  type LocalDate,
+  localDate,
+  localTimeOfDay,
+  type TimeOfDay,
+} from "@/lib/time";
 
 export const REMINDER_RETRY_MS = 15 * 60 * 1000;
 
 export interface ReminderPendingInput {
   remindersEnabled: boolean;
-  reminderTime: string;
+  reminderTime: TimeOfDay;
   timeZone: string;
-  lastSentLocalDate: string | null;
+  lastSentLocalDate: LocalDate | null;
   lastFailedAt?: Date | null;
   now: Date;
 }
@@ -27,7 +32,7 @@ export function reminderPending({
   if (!remindersEnabled) return false;
   if (localDate(now, timeZone) === lastSentLocalDate) return false;
   if (lastFailedAt && now.getTime() - lastFailedAt.getTime() < REMINDER_RETRY_MS) return false;
-  return minutesSinceMidnight(localTimeOfDay(now, timeZone)) >= minutesSinceMidnight(reminderTime);
+  return hasReachedTimeOfDay(localTimeOfDay(now, timeZone), reminderTime);
 }
 
 export function reminderDue(input: ReminderGuardInput): boolean {

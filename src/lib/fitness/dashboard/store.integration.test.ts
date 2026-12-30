@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
-import { utcMidnightOf } from "@/lib/time";
+import { asLocalDate, type LocalDate, utcMidnightOf } from "@/lib/time";
 
 import { getFitnessDashboard } from "./store";
 
@@ -19,7 +19,7 @@ const exercise = async (userId: string, name: string, archived = false) =>
 
 async function log(
   userId: string,
-  date: string,
+  date: LocalDate,
   exercises: { id: string; sets: number }[] = [],
   extra: { workoutName?: string; createdAt?: Date } = {},
 ) {
@@ -95,10 +95,10 @@ describe("getFitnessDashboard", () => {
   it("describes the most recent Log with Sets: how long ago, what it was, how many Sets", async () => {
     const squat = await exercise(USER_ID, "Squat");
     const press = await exercise(USER_ID, "Press");
-    await log(USER_ID, "2026-12-20", [{ id: press, sets: 1 }]);
+    await log(USER_ID, asLocalDate("2026-12-20"), [{ id: press, sets: 1 }]);
     const latest = await log(
       USER_ID,
-      "2026-12-26",
+      asLocalDate("2026-12-26"),
       [
         { id: squat, sets: 3 },
         { id: press, sets: 0 },
@@ -120,13 +120,13 @@ describe("getFitnessDashboard", () => {
 
   it("says Today for a Log dated today and Yesterday for the day before", async () => {
     const squat = await exercise(USER_ID, "Squat");
-    await log(USER_ID, "2026-12-28", [{ id: squat, sets: 1 }]);
+    await log(USER_ID, asLocalDate("2026-12-28"), [{ id: squat, sets: 1 }]);
     expect((await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO)).lastWorkout).toMatchObject({
       daysAgo: 1,
       daysAgoLabel: "Yesterday",
     });
 
-    await log(USER_ID, "2026-12-29", [{ id: squat, sets: 1 }]);
+    await log(USER_ID, asLocalDate("2026-12-29"), [{ id: squat, sets: 1 }]);
     expect((await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO)).lastWorkout).toMatchObject({
       daysAgo: 0,
       daysAgoLabel: "Today",
@@ -135,11 +135,11 @@ describe("getFitnessDashboard", () => {
 
   it("prefers the later-created Log when two share the latest day", async () => {
     const squat = await exercise(USER_ID, "Squat");
-    await log(USER_ID, "2026-12-27", [{ id: squat, sets: 1 }], {
+    await log(USER_ID, asLocalDate("2026-12-27"), [{ id: squat, sets: 1 }], {
       workoutName: "Morning",
       createdAt: new Date("2026-12-27T14:00:00Z"),
     });
-    await log(USER_ID, "2026-12-27", [{ id: squat, sets: 1 }], {
+    await log(USER_ID, asLocalDate("2026-12-27"), [{ id: squat, sets: 1 }], {
       workoutName: "Evening",
       createdAt: new Date("2026-12-28T01:00:00Z"),
     });
@@ -151,9 +151,9 @@ describe("getFitnessDashboard", () => {
 
   it("ignores Logs with no Sets, in progress or abandoned", async () => {
     const squat = await exercise(USER_ID, "Squat");
-    const real = await log(USER_ID, "2026-12-24", [{ id: squat, sets: 2 }]);
-    await log(USER_ID, "2026-12-29", [{ id: squat, sets: 0 }]);
-    await log(USER_ID, "2026-12-28");
+    const real = await log(USER_ID, asLocalDate("2026-12-24"), [{ id: squat, sets: 2 }]);
+    await log(USER_ID, asLocalDate("2026-12-29"), [{ id: squat, sets: 0 }]);
+    await log(USER_ID, asLocalDate("2026-12-28"));
 
     const dashboard = await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO);
     expect(dashboard.lastWorkout).toMatchObject({ id: real, daysAgo: 5 });
@@ -163,10 +163,10 @@ describe("getFitnessDashboard", () => {
   it("counts the Logs with Sets in the current Monday-to-Sunday week", async () => {
     const squat = await exercise(USER_ID, "Squat");
     const one = [{ id: squat, sets: 1 }];
-    const sundayLastWeek = "2026-12-27";
-    const monday = "2026-12-28";
-    const tuesday = "2026-12-29";
-    const wednesday = "2026-12-30";
+    const sundayLastWeek = asLocalDate("2026-12-27");
+    const monday = asLocalDate("2026-12-28");
+    const tuesday = asLocalDate("2026-12-29");
+    const wednesday = asLocalDate("2026-12-30");
     await log(USER_ID, sundayLastWeek, one);
     await log(USER_ID, monday, one);
     await log(USER_ID, tuesday, one);
@@ -181,7 +181,7 @@ describe("getFitnessDashboard", () => {
 
   it("decides today and the week in the Account's timezone", async () => {
     const squat = await exercise(USER_ID, "Squat");
-    await log(USER_ID, "2026-12-28", [{ id: squat, sets: 1 }]);
+    await log(USER_ID, asLocalDate("2026-12-28"), [{ id: squat, sets: 1 }]);
     const sundayEveningChicagoMondayNoonTokyo = new Date("2026-12-28T03:00:00Z");
 
     expect(await getFitnessDashboard(USER_ID, sundayEveningChicagoMondayNoonTokyo)).toMatchObject({
@@ -201,7 +201,7 @@ describe("getFitnessDashboard", () => {
 
   it("leaves a Log on the day it was recorded when the timezone changes later", async () => {
     const squat = await exercise(USER_ID, "Squat");
-    await log(USER_ID, "2026-12-26", [{ id: squat, sets: 1 }]);
+    await log(USER_ID, asLocalDate("2026-12-26"), [{ id: squat, sets: 1 }]);
     await prisma.user.update({ where: { id: USER_ID }, data: { timezone: "Pacific/Auckland" } });
 
     expect((await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO)).lastWorkout).toMatchObject({
@@ -212,7 +212,7 @@ describe("getFitnessDashboard", () => {
 
   it("never reads another Account's Logs, Exercises or Workouts", async () => {
     const theirs = await exercise(OTHER_USER_ID, "Theirs");
-    await log(OTHER_USER_ID, "2026-12-29", [{ id: theirs, sets: 2 }]);
+    await log(OTHER_USER_ID, asLocalDate("2026-12-29"), [{ id: theirs, sets: 2 }]);
     await prisma.fitnessWorkout.create({
       data: { userId: OTHER_USER_ID, name: "Theirs", exercises: { create: { exerciseId: theirs, position: 0 } } },
     });

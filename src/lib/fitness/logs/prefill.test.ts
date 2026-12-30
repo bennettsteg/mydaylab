@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { asLocalDate } from "@/lib/time";
+
 import { formatPrevious, latestLogPerExercise, type PrefillCandidate } from "./prefill";
 
 const at = (exerciseId: string, logId: string, localDate: string, created: string): PrefillCandidate => ({
   exerciseId,
   logId,
-  localDate,
+  localDate: asLocalDate(localDate),
   createdAt: new Date(created),
 });
 

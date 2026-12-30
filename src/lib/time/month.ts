@@ -1,16 +1,16 @@
+import { type LocalDate, localDateOf } from "./plainDay";
+
 export interface YearMonth {
   year: number;
   month: number;
 }
 
 export interface DayCell {
-  date: string;
+  date: LocalDate;
   day: number;
 }
 
 const DAYS_IN_WEEK = 7;
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export function monthGrid({ year, month }: YearMonth): (DayCell | null)[][] {
   const leading = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
@@ -18,7 +18,7 @@ export function monthGrid({ year, month }: YearMonth): (DayCell | null)[][] {
 
   const cells: (DayCell | null)[] = Array.from({ length: leading }, () => null);
   for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ date: `${year}-${pad(month)}-${pad(day)}`, day });
+    cells.push({ date: localDateOf(year, month, day), day });
   }
   while (cells.length % DAYS_IN_WEEK !== 0) cells.push(null);
 
@@ -32,15 +32,15 @@ export function shiftMonth({ year, month }: YearMonth, delta: number): YearMonth
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
 
-export function monthOfDay(day: string): YearMonth {
+export function monthOfDay(day: LocalDate): YearMonth {
   return { year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) };
 }
 
-export function monthBounds(value: YearMonth): { from: string; before: string } {
+export function monthBounds(value: YearMonth): { from: LocalDate; before: LocalDate } {
   const next = shiftMonth(value, 1);
   return {
-    from: `${value.year}-${pad(value.month)}-01`,
-    before: `${next.year}-${pad(next.month)}-01`,
+    from: localDateOf(value.year, value.month, 1),
+    before: localDateOf(next.year, next.month, 1),
   };
 }
 

@@ -1,4 +1,4 @@
-import { daysOfWeek, localDate, weekOf } from "@/lib/time";
+import { daysOfWeek, type LocalDate, localDate, weekOf } from "@/lib/time";
 
 export interface SummaryStats {
   dueThisWeek: number;
@@ -8,7 +8,7 @@ export interface SummaryStats {
 }
 
 export interface WeekDay {
-  date: string;
+  date: LocalDate;
   mondayBasedWeekday: number;
   dayOfMonth: number;
   dueCount: number;
@@ -43,7 +43,7 @@ export function weekStrip(
   timeZone: string,
 ): WeekDay[] {
   const today = localDate(now, timeZone);
-  const counts = new Map<string, number>();
+  const counts = new Map<LocalDate, number>();
   for (const { dueAt } of assignments) {
     const key = localDate(dueAt, timeZone);
     counts.set(key, (counts.get(key) ?? 0) + 1);

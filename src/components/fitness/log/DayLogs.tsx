@@ -4,8 +4,9 @@ import { ChevronRight } from "lucide-react";
 import { dayLogLabel, formatSetLine } from "@/lib/fitness/calendar/format";
 import { formatLogDay } from "@/lib/fitness/logs/format";
 import type { LogDetail } from "@/lib/fitness/logs/store";
+import type { LocalDate } from "@/lib/time";
 
-export function DayLogs({ day, logs }: { day: string; logs: LogDetail[] }) {
+export function DayLogs({ day, logs }: { day: LocalDate; logs: LogDetail[] }) {
   return (
     <section id="day-logs" className="flex scroll-mt-4 flex-col gap-2" aria-label={formatLogDay(day)}>
       <h2 className="text-sm font-semibold text-muted-foreground">{formatLogDay(day)}</h2>

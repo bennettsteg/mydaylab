@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TimeInput } from "@/components/ui/time-input";
 import { WEEKDAYS, inWeekOrder, weekdayShortLabel, type Weekday } from "@/lib/student/courses/weekday";
+import { compareTimesOfDay, parseTimeOfDay } from "@/lib/time";
 import { createCourse, updateCourse } from "@/server-actions/student/course-actions";
 
 import type { CourseCardDTO } from "./types";
@@ -51,8 +52,8 @@ function toValues(course: CourseCardDTO | null): CourseFormValues {
     instructor: course.instructor ?? "",
     location: course.location ?? "",
     daysOfWeek: course.daysOfWeek,
-    startTime: course.startTime || PREFILL_START_TIME,
-    endTime: course.endTime || PREFILL_END_TIME,
+    startTime: course.startTime ?? PREFILL_START_TIME,
+    endTime: course.endTime ?? PREFILL_END_TIME,
   };
 }
 
@@ -89,7 +90,9 @@ export function CourseFormDialog({ open, onOpenChange, course, onSaved }: Course
       setError("Enter a course name.");
       return;
     }
-    if (scheduled && values.endTime <= values.startTime) {
+    const start = parseTimeOfDay(values.startTime);
+    const end = parseTimeOfDay(values.endTime);
+    if (scheduled && start && end && compareTimesOfDay(end, start) <= 0) {
       setError("End time must be after start time.");
       return;
     }

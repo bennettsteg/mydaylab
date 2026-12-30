@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { isId } from "@/lib/ids";
+import type { Id } from "@/lib/ids";
 
 export interface PushSubscriptionInput {
   endpoint: string;
@@ -63,8 +63,7 @@ export async function registerSubscription(
     : { ok: false, error: HELD_BY_ANOTHER, heldByAnotherAccount: true };
 }
 
-export async function removeSubscription(userId: string, endpoint: string): Promise<void> {
-  if (!isId(endpoint)) return;
+export async function removeSubscription(userId: string, endpoint: Id): Promise<void> {
   await prisma.pushSubscription.deleteMany({ where: { userId, endpoint } });
 }
 

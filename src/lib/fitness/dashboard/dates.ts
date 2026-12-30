@@ -1,6 +1,6 @@
-import { dayNumber } from "@/lib/time";
+import { dayNumber, type LocalDate } from "@/lib/time";
 
-export function daysSince(day: string, today: string): number {
+export function daysSince(day: LocalDate, today: LocalDate): number {
   return dayNumber(today) - dayNumber(day);
 }
 

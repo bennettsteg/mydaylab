@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { asLocalDate } from "@/lib/time";
+
 import { buildProgression, type ProgressionSet } from "./progression";
 
 let n = 0;
@@ -12,7 +14,7 @@ const set = (
 ): ProgressionSet => ({
   id: `s${n++}`,
   logId,
-  logDate: date,
+  logDate: asLocalDate(date),
   logCreatedAt: new Date(created),
   weight,
   reps,

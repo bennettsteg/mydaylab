@@ -1,9 +1,11 @@
+import { compareLocalDates, type LocalDate } from "@/lib/time";
+
 import { round2 } from "./rounding";
 
 export interface ProgressionSet {
   id: string;
   logId: string;
-  logDate: string;
+  logDate: LocalDate;
   logCreatedAt: Date;
   weight: number;
   reps: number;
@@ -11,7 +13,7 @@ export interface ProgressionSet {
 
 export interface ProgressionPoint {
   logId: string;
-  date: string;
+  date: LocalDate;
   weight: number;
   reps: number;
 }
@@ -29,7 +31,7 @@ export interface Progression {
 }
 
 interface HeaviestSet {
-  date: string;
+  date: LocalDate;
   createdAt: number;
   weight: number;
   reps: number;
@@ -59,7 +61,7 @@ export function buildProgression(sets: ProgressionSet[]): Progression {
   const points = [...heaviestSetPerLog(sets).entries()]
     .sort(
       ([idA, a], [idB, b]) =>
-        a.date.localeCompare(b.date) || a.createdAt - b.createdAt || idA.localeCompare(idB),
+        compareLocalDates(a.date, b.date) || a.createdAt - b.createdAt || idA.localeCompare(idB),
     )
     .map(([logId, top]) => ({ logId, date: top.date, weight: top.weight, reps: top.reps }));
 

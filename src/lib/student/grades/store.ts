@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
-import { dayOfUtcMidnight, utcMidnightOf } from "@/lib/time";
+import type { Id } from "@/lib/ids";
+import { dayOfUtcMidnight, type LocalDate, utcMidnightOf } from "@/lib/time";
 
 import { currentGrade } from "./currentGrade";
 import type { CategoryInput, ParsedEntry } from "./validation";
@@ -10,7 +11,7 @@ export interface GradeEntryRow {
   name: string;
   pointsEarned: number;
   pointsPossible: number;
-  date: string | null;
+  date: LocalDate | null;
 }
 
 export interface GradeCategoryRow {
@@ -25,7 +26,7 @@ export interface CourseGrades {
   categories: GradeCategoryRow[];
 }
 
-export async function courseGrades(userId: string, courseId: string): Promise<CourseGrades | null> {
+export async function courseGrades(userId: string, courseId: Id): Promise<CourseGrades | null> {
   const course = await prisma.course.findFirst({
     where: { id: courseId, userId },
     select: {
@@ -88,7 +89,7 @@ export async function currentGradesByCourse(
   return grades;
 }
 
-export async function addCategory(userId: string, courseId: string, input: CategoryInput) {
+export async function addCategory(userId: string, courseId: Id, input: CategoryInput) {
   const course = await prisma.course.findFirst({ where: { id: courseId, userId }, select: { id: true } });
   if (!course) return null;
   return prisma.gradeCategory.create({ data: { courseId, name: input.name, weight: input.weight } });
@@ -96,7 +97,7 @@ export async function addCategory(userId: string, courseId: string, input: Categ
 
 export async function updateCategory(
   userId: string,
-  categoryId: string,
+  categoryId: Id,
   input: CategoryInput,
 ): Promise<boolean> {
   const { count } = await prisma.gradeCategory.updateMany({
@@ -108,7 +109,7 @@ export async function updateCategory(
 
 export async function categoryDeleteImpact(
   userId: string,
-  categoryId: string,
+  categoryId: Id,
 ): Promise<{ entries: number } | null> {
   const category = await prisma.gradeCategory.findFirst({
     where: { id: categoryId, course: { userId } },
@@ -117,14 +118,14 @@ export async function categoryDeleteImpact(
   return category ? { entries: category._count.entries } : null;
 }
 
-export async function deleteCategory(userId: string, categoryId: string): Promise<boolean> {
+export async function deleteCategory(userId: string, categoryId: Id): Promise<boolean> {
   const { count } = await prisma.gradeCategory.deleteMany({
     where: { id: categoryId, course: { userId } },
   });
   return count > 0;
 }
 
-async function categoryInUsersCourse(userId: string, courseId: string, categoryId: string) {
+async function categoryInUsersCourse(userId: string, courseId: string, categoryId: Id) {
   const category = await prisma.gradeCategory.findFirst({
     where: { id: categoryId, courseId, course: { userId } },
     select: { id: true },
@@ -138,7 +139,7 @@ function entryData(input: ParsedEntry) {
 
 export async function addEntry(
   userId: string,
-  courseId: string,
+  courseId: Id,
   input: ParsedEntry,
 ): Promise<boolean> {
   if (!(await categoryInUsersCourse(userId, courseId, input.categoryId))) return false;
@@ -148,7 +149,7 @@ export async function addEntry(
 
 export async function updateEntry(
   userId: string,
-  entryId: string,
+  entryId: Id,
   input: ParsedEntry,
 ): Promise<boolean> {
   const existing = await prisma.gradeEntry.findFirst({
@@ -164,7 +165,7 @@ export async function updateEntry(
   return count > 0;
 }
 
-export async function deleteEntry(userId: string, entryId: string): Promise<boolean> {
+export async function deleteEntry(userId: string, entryId: Id): Promise<boolean> {
   const { count } = await prisma.gradeEntry.deleteMany({
     where: { id: entryId, course: { userId } },
   });

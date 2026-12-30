@@ -1,4 +1,5 @@
 import { WEEKDAYS, weekdayLabel, weekdayShortLabel } from "@/lib/student/courses/weekday";
+import { compareTimesOfDay } from "@/lib/time";
 import {
   SCHEDULE_END_HOUR,
   SCHEDULE_START_HOUR,
@@ -30,7 +31,7 @@ export function ScheduleGrid({ courses }: { courses: CourseScheduleDTO[] }) {
         {WEEKDAYS.map((day) => {
           const dayCourses = courses
             .filter((course) => course.daysOfWeek.includes(day))
-            .sort((a, b) => a.startTime.localeCompare(b.startTime));
+            .sort((a, b) => compareTimesOfDay(a.startTime, b.startTime));
           return (
             <section key={day} className="rounded-xl border border-border bg-card p-3">
               <h2 className="mb-2 text-sm font-semibold">{weekdayLabel(day)}</h2>

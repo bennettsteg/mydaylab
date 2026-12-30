@@ -8,6 +8,7 @@ import {
   updateExercise,
 } from "@/lib/fitness/exercises/store";
 import { WORKOUT_NOT_FOUND } from "@/lib/fitness/shared";
+import { asId, type Id } from "@/lib/ids";
 
 import {
   createWorkout,
@@ -23,20 +24,20 @@ const OTHER_USER_ID = `fitness-workout-other-${process.pid}-${Date.now()}`;
 const MISSING = { ok: false, error: WORKOUT_EXERCISE_MISSING_MESSAGE };
 
 const addExercise = async (userId: string, name: string, unit: "KG" | "LB" = "KG") =>
-  (await prisma.fitnessExercise.create({ data: { userId, name, unit } })).id;
+  asId((await prisma.fitnessExercise.create({ data: { userId, name, unit } })).id);
 
 const workoutNamed = async (userId: string, name: string) => {
   const found = (await listWorkouts(userId)).find((w) => w.name === name);
   if (!found) throw new Error(`no workout ${name}`);
-  return found;
+  return { ...found, id: asId(found.id) };
 };
 
 const exerciseNames = async (userId: string, workoutName: string) =>
   (await workoutNamed(userId, workoutName)).exercises.map((e) => e.name);
 
-let bench: string;
-let squat: string;
-let row: string;
+let bench: Id;
+let squat: Id;
+let row: Id;
 
 beforeAll(async () => {
   await prisma.user.createMany({ data: [{ id: USER_ID }, { id: OTHER_USER_ID }] });
@@ -175,7 +176,7 @@ describe("updateWorkout", () => {
     expect(await updateWorkout(OTHER_USER_ID, id, { name: "Mine now", exerciseIds: [] })).toEqual(
       WORKOUT_NOT_FOUND,
     );
-    expect(await updateWorkout(USER_ID, "no-such-id", { name: "x", exerciseIds: [] })).toEqual(
+    expect(await updateWorkout(USER_ID, asId("no-such-id"), { name: "x", exerciseIds: [] })).toEqual(
       WORKOUT_NOT_FOUND,
     );
     expect(await exerciseNames(USER_ID, "Push day")).toEqual(["Bench Press", "Squat", "Row"]);
@@ -201,7 +202,7 @@ describe("deleteWorkout", () => {
     const { id } = await workoutNamed(USER_ID, "Push day");
 
     expect(await deleteWorkout(OTHER_USER_ID, id)).toEqual(WORKOUT_NOT_FOUND);
-    expect(await deleteWorkout(USER_ID, "no-such-id")).toEqual(WORKOUT_NOT_FOUND);
+    expect(await deleteWorkout(USER_ID, asId("no-such-id"))).toEqual(WORKOUT_NOT_FOUND);
     expect(await listWorkouts(USER_ID)).toHaveLength(1);
 
     expect(await deleteWorkout(USER_ID, id)).toEqual({ ok: true });

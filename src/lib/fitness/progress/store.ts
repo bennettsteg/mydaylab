@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import type { ExerciseUnit } from "@/lib/fitness/exercises/validation";
 import { dayOfUtcMidnight } from "@/lib/time";
-import { isId } from "@/lib/ids";
+import type { Id } from "@/lib/ids";
 
 import { buildProgression, type Progression } from "./progression";
 
@@ -18,10 +18,8 @@ export interface ExerciseProgression extends Progression {
 
 export async function getProgression(
   userId: string,
-  exerciseId: string,
+  exerciseId: Id,
 ): Promise<ExerciseProgression | null> {
-  if (!isId(exerciseId)) return null;
-
   const exercise = await prisma.fitnessExercise.findFirst({ where: { id: exerciseId, userId } });
   if (!exercise) return null;
 

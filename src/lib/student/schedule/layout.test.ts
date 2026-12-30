@@ -1,52 +1,57 @@
 import { describe, expect, it } from "vitest";
 
 import { formatHourLabel, formatTimeOfDay, layoutDay, placeBlock } from "./layout";
+import { asTimeOfDay } from "@/lib/time";
 
 const PX_PER_HOUR = 48;
 const MIN_BLOCK_HEIGHT_PX = 20;
 
 describe("placeBlock", () => {
   it("positions a class from the 7 AM top of the grid", () => {
-    expect(placeBlock("09:00", "10:30", PX_PER_HOUR)).toEqual({
+    expect(placeBlock(asTimeOfDay("09:00"), asTimeOfDay("10:30"), PX_PER_HOUR)).toEqual({
       top: 2 * PX_PER_HOUR,
       height: 1.5 * PX_PER_HOUR,
     });
   });
 
   it("puts a 7 AM class at the very top", () => {
-    expect(placeBlock("07:00", "08:00", PX_PER_HOUR)).toEqual({ top: 0, height: PX_PER_HOUR });
+    expect(placeBlock(asTimeOfDay("07:00"), asTimeOfDay("08:00"), PX_PER_HOUR)).toEqual({ top: 0, height: PX_PER_HOUR });
   });
 
   it("clips a class that starts before 7 AM", () => {
-    expect(placeBlock("06:00", "08:00", PX_PER_HOUR)).toEqual({ top: 0, height: PX_PER_HOUR });
+    expect(placeBlock(asTimeOfDay("06:00"), asTimeOfDay("08:00"), PX_PER_HOUR)).toEqual({ top: 0, height: PX_PER_HOUR });
   });
 
   it("clips a class that runs past 10 PM", () => {
-    expect(placeBlock("21:00", "23:00", PX_PER_HOUR)).toEqual({
+    expect(placeBlock(asTimeOfDay("21:00"), asTimeOfDay("23:00"), PX_PER_HOUR)).toEqual({
       top: (21 - 7) * PX_PER_HOUR,
       height: PX_PER_HOUR,
     });
   });
 
   it("gives a very short class a readable minimum height", () => {
-    expect(placeBlock("08:00", "08:10", PX_PER_HOUR)).toEqual({
+    expect(placeBlock(asTimeOfDay("08:00"), asTimeOfDay("08:10"), PX_PER_HOUR)).toEqual({
       top: PX_PER_HOUR,
       height: MIN_BLOCK_HEIGHT_PX,
     });
   });
 
   it("omits a class that lies entirely outside 7 AM-10 PM", () => {
-    expect(placeBlock("05:00", "06:30", PX_PER_HOUR)).toBeNull();
-    expect(placeBlock("22:00", "23:00", PX_PER_HOUR)).toBeNull();
+    expect(placeBlock(asTimeOfDay("05:00"), asTimeOfDay("06:30"), PX_PER_HOUR)).toBeNull();
+    expect(placeBlock(asTimeOfDay("22:00"), asTimeOfDay("23:00"), PX_PER_HOUR)).toBeNull();
   });
 
   it("omits a class that ends before it starts", () => {
-    expect(placeBlock("10:00", "09:00", PX_PER_HOUR)).toBeNull();
+    expect(placeBlock(asTimeOfDay("10:00"), asTimeOfDay("09:00"), PX_PER_HOUR)).toBeNull();
   });
 });
 
 describe("layoutDay", () => {
-  const course = (id: string, startTime: string, endTime: string) => ({ id, startTime, endTime });
+  const course = (id: string, startTime: string, endTime: string) => ({
+    id,
+    startTime: asTimeOfDay(startTime),
+    endTime: asTimeOfDay(endTime),
+  });
 
   it("gives non-overlapping classes the full column width", () => {
     const blocks = layoutDay(
@@ -84,8 +89,8 @@ describe("labels", () => {
   });
 
   it("formats a class time of day", () => {
-    expect(formatTimeOfDay("09:05")).toBe("9:05 AM");
-    expect(formatTimeOfDay("00:30")).toBe("12:30 AM");
-    expect(formatTimeOfDay("13:45")).toBe("1:45 PM");
+    expect(formatTimeOfDay(asTimeOfDay("09:05"))).toBe("9:05 AM");
+    expect(formatTimeOfDay(asTimeOfDay("00:30"))).toBe("12:30 AM");
+    expect(formatTimeOfDay(asTimeOfDay("13:45"))).toBe("1:45 PM");
   });
 });

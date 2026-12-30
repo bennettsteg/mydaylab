@@ -3,7 +3,7 @@ import { earliestDueByCourse } from "@/lib/student/courses/nextDue";
 import { currentGradesByCourse } from "@/lib/student/grades/store";
 import { getProfile } from "@/lib/profile/profile";
 import { requireUserId } from "@/lib/session";
-import { formatDueDay } from "@/lib/time";
+import { formatDueDay, parseTimeOfDay } from "@/lib/time";
 import { CoursesView } from "@/components/student/courses/CoursesView";
 import type { CourseCardDTO } from "@/components/student/courses/types";
 
@@ -30,8 +30,8 @@ export default async function CoursesPage() {
     instructor: course.instructor,
     location: course.location,
     daysOfWeek: course.daysOfWeek,
-    startTime: course.startTime,
-    endTime: course.endTime,
+    startTime: parseTimeOfDay(course.startTime),
+    endTime: parseTimeOfDay(course.endTime),
     color: course.color,
     openAssignments: course._count.assignments,
     nextDueLabel: nextDue.has(course.id) ? formatDueDay(nextDue.get(course.id)!, profile.timezone) : null,

@@ -1,4 +1,4 @@
-import { localDate } from "@/lib/time";
+import { type IsoInstant, localDate } from "@/lib/time";
 
 export const DEFAULT_DUE_TIME = "23:59";
 
@@ -17,7 +17,7 @@ export function newAssignmentValues(
   };
 }
 
-export function visibleAssignments<T extends { title: string; courseId: string; dueAt: string | Date }>(
+export function visibleAssignments<T extends { title: string; courseId: string; dueAt: IsoInstant | Date }>(
   assignments: T[],
   courseId: string | null,
 ): T[] {

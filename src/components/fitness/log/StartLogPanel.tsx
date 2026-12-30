@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MIN_LOG_YEAR } from "@/lib/fitness/logs/validation";
+import type { LocalDate } from "@/lib/time";
 import { startLog } from "@/server-actions/fitness/log-actions";
 
 export interface StartableWorkout {
@@ -20,11 +21,11 @@ export function StartLogPanel({
   today,
   workouts,
 }: {
-  today: string;
+  today: LocalDate;
   workouts: StartableWorkout[];
 }) {
   const router = useRouter();
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState<string>(today);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 

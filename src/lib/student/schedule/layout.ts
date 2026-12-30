@@ -1,4 +1,4 @@
-import { minutesSinceMidnight } from "@/lib/student/timeOfDay";
+import { minutesSinceMidnight, type TimeOfDay } from "@/lib/time";
 
 export const SCHEDULE_START_HOUR = 7;
 export const SCHEDULE_END_HOUR = 22;
@@ -12,8 +12,8 @@ export interface Placement {
 
 export interface MeetingTime {
   id: string;
-  startTime: string;
-  endTime: string;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
 }
 
 export interface DayBlock extends Placement {
@@ -29,8 +29,8 @@ interface Span {
 }
 
 function clipToVisibleHours(
-  startTime: string,
-  endTime: string,
+  startTime: TimeOfDay,
+  endTime: TimeOfDay,
 ): { start: number; end: number } | null {
   const start = Math.max(minutesSinceMidnight(startTime), SCHEDULE_START_HOUR * 60);
   const end = Math.min(minutesSinceMidnight(endTime), SCHEDULE_END_HOUR * 60);
@@ -45,7 +45,7 @@ function toPlacement(start: number, end: number, pxPerHour: number): Placement {
   };
 }
 
-export function placeBlock(startTime: string, endTime: string, pxPerHour: number): Placement | null {
+export function placeBlock(startTime: TimeOfDay, endTime: TimeOfDay, pxPerHour: number): Placement | null {
   const span = clipToVisibleHours(startTime, endTime);
   return span ? toPlacement(span.start, span.end, pxPerHour) : null;
 }
@@ -100,7 +100,7 @@ export function formatHourLabel(hour: number): string {
   return `${display} ${period}`;
 }
 
-export function formatTimeOfDay(time: string): string {
+export function formatTimeOfDay(time: TimeOfDay): string {
   const [hours, minutes] = time.split(":").map(Number);
   const period = hours < 12 ? "AM" : "PM";
   const display = hours % 12 === 0 ? 12 : hours % 12;

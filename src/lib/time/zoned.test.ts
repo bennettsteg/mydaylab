@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { zonedTimeToInstant } from "./zoned";
+import { asLocalDate } from "./plainDay";
+import { asTimeOfDay } from "./timeOfDay";
 
 const NY = "America/New_York";
 
 function iso(day: string, time: string, timeZone: string): string {
-  return zonedTimeToInstant(day, time, timeZone).toISOString();
+  return zonedTimeToInstant(asLocalDate(day), asTimeOfDay(time), timeZone).toISOString();
 }
 
 describe("zonedTimeToInstant", () => {
@@ -38,8 +40,8 @@ describe("zonedTimeToInstant", () => {
   });
 
   it("rejects malformed days and times", () => {
-    expect(() => zonedTimeToInstant("10/27/2026", "23:59", NY)).toThrow(RangeError);
-    expect(() => zonedTimeToInstant("2026-10-27", "25:00", NY)).toThrow(RangeError);
-    expect(() => zonedTimeToInstant("2026-10-27", "", NY)).toThrow(RangeError);
+    expect(() => zonedTimeToInstant(asLocalDate("10/27/2026"), asTimeOfDay("23:59"), NY)).toThrow(RangeError);
+    expect(() => zonedTimeToInstant(asLocalDate("2026-10-27"), asTimeOfDay("25:00"), NY)).toThrow(RangeError);
+    expect(() => zonedTimeToInstant(asLocalDate("2026-10-27"), asTimeOfDay(""), NY)).toThrow(RangeError);
   });
 });
