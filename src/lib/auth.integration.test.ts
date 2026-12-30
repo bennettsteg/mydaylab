@@ -207,7 +207,7 @@ describe("limiting login attempts", () => {
     // Auth.js logs the failure as an error; that is the expected path here.
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const down = vi
-      .spyOn(prisma.loginFailure, "findMany")
+      .spyOn(prisma, "$transaction")
       .mockRejectedValue(new Error("database unreachable"));
     try {
       expect(await submitForm(DISABLED, "correct horse", newIp())).toBe(
