@@ -50,14 +50,14 @@ function CourseCard({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <span
-            className={`mr-1 text-2xl font-bold ${course.currentGrade === null ? "text-muted-foreground" : ""}`}
+            className={`mr-1 text-2xl font-bold ${course.currentGradePercent === null ? "text-muted-foreground" : ""}`}
             aria-label={
-              course.currentGrade === null
+              course.currentGradePercent === null
                 ? "No current grade yet"
-                : `Current grade ${formatPercent(course.currentGrade)}`
+                : `Current grade ${formatPercent(course.currentGradePercent)}`
             }
           >
-            {formatPercent(course.currentGrade)}
+            {formatPercent(course.currentGradePercent)}
           </span>
           <Button
             type="button"
@@ -81,10 +81,10 @@ function CourseCard({
       </header>
 
       <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-        {course.currentGrade !== null && (
+        {course.currentGradePercent !== null && (
           <div
             className="h-full rounded-full bg-highlight"
-            style={{ width: `${Math.min(Math.max(course.currentGrade, 0), 100)}%` }}
+            style={{ width: `${Math.min(Math.max(course.currentGradePercent, 0), 100)}%` }}
           />
         )}
       </div>
@@ -160,7 +160,7 @@ export function CoursesView({ courses }: { courses: CourseCardDTO[] }) {
       <CourseDropDialog
         course={dropping}
         onClose={() => setDropping(null)}
-        onDropped={() => router.refresh()}
+        refreshCourses={() => router.refresh()}
       />
     </div>
   );

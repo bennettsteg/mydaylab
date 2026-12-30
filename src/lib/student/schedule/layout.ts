@@ -1,7 +1,9 @@
+import { minutesSinceMidnight } from "@/lib/student/timeOfDay";
+
 export const SCHEDULE_START_HOUR = 7;
 export const SCHEDULE_END_HOUR = 22;
 
-const MIN_BLOCK_HEIGHT = 20;
+const MIN_BLOCK_HEIGHT_PX = 20;
 
 export interface Placement {
   top: number;
@@ -16,13 +18,8 @@ export interface MeetingTime {
 
 export interface DayBlock extends Placement {
   id: string;
-  column: number;
-  columns: number;
-}
-
-function toMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
+  overlapColumn: number;
+  overlapColumnCount: number;
 }
 
 interface Span {
@@ -31,9 +28,12 @@ interface Span {
   end: number;
 }
 
-function clip(startTime: string, endTime: string): { start: number; end: number } | null {
-  const start = Math.max(toMinutes(startTime), SCHEDULE_START_HOUR * 60);
-  const end = Math.min(toMinutes(endTime), SCHEDULE_END_HOUR * 60);
+function clipToVisibleHours(
+  startTime: string,
+  endTime: string,
+): { start: number; end: number } | null {
+  const start = Math.max(minutesSinceMidnight(startTime), SCHEDULE_START_HOUR * 60);
+  const end = Math.min(minutesSinceMidnight(endTime), SCHEDULE_END_HOUR * 60);
   if (!(end > start)) return null;
   return { start, end };
 }
@@ -41,19 +41,19 @@ function clip(startTime: string, endTime: string): { start: number; end: number 
 function toPlacement(start: number, end: number, pxPerHour: number): Placement {
   return {
     top: ((start - SCHEDULE_START_HOUR * 60) / 60) * pxPerHour,
-    height: Math.max(((end - start) / 60) * pxPerHour, MIN_BLOCK_HEIGHT),
+    height: Math.max(((end - start) / 60) * pxPerHour, MIN_BLOCK_HEIGHT_PX),
   };
 }
 
 export function placeBlock(startTime: string, endTime: string, pxPerHour: number): Placement | null {
-  const span = clip(startTime, endTime);
+  const span = clipToVisibleHours(startTime, endTime);
   return span ? toPlacement(span.start, span.end, pxPerHour) : null;
 }
 
 export function layoutDay(meetings: MeetingTime[], pxPerHour: number): DayBlock[] {
   const spans: Span[] = [];
   for (const meeting of meetings) {
-    const span = clip(meeting.startTime, meeting.endTime);
+    const span = clipToVisibleHours(meeting.startTime, meeting.endTime);
     if (span) spans.push({ id: meeting.id, ...span });
   }
   spans.sort((a, b) => a.start - b.start || a.end - b.end);
@@ -69,8 +69,8 @@ export function layoutDay(meetings: MeetingTime[], pxPerHour: number): DayBlock[
       blocks.push({
         id: span.id,
         ...toPlacement(span.start, span.end, pxPerHour),
-        column,
-        columns,
+        overlapColumn: column,
+        overlapColumnCount: columns,
       });
     }
     cluster = [];

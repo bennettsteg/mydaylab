@@ -5,10 +5,10 @@ export interface AssignmentInput {
   title: string;
   notes?: string | null;
   courseId: string;
-  dueAt: string;
+  dueAtIso: string;
 }
 
-async function validate(userId: string, input: AssignmentInput) {
+async function resolveAssignmentInput(userId: string, input: AssignmentInput) {
   if (!input.title.trim()) {
     throw new Error("Give this assignment a title.");
   }
@@ -18,7 +18,7 @@ async function validate(userId: string, input: AssignmentInput) {
   if (!course) {
     throw new Error("Choose a course for this assignment.");
   }
-  const dueAt = new Date(input.dueAt);
+  const dueAt = new Date(input.dueAtIso);
   if (Number.isNaN(dueAt.getTime())) {
     throw new Error("Choose a due date and time.");
   }
@@ -26,7 +26,7 @@ async function validate(userId: string, input: AssignmentInput) {
 }
 
 export async function createAssignment(userId: string, input: AssignmentInput): Promise<string> {
-  const data = await validate(userId, input);
+  const data = await resolveAssignmentInput(userId, input);
   const created = await prisma.assignment.create({ data: { ...data, userId } });
   return created.id;
 }
@@ -36,7 +36,7 @@ export async function updateAssignment(
   id: string,
   input: AssignmentInput,
 ): Promise<boolean> {
-  const data = await validate(userId, input);
+  const data = await resolveAssignmentInput(userId, input);
   const { count } = await prisma.assignment.updateMany({ where: { id, userId }, data });
   return count > 0;
 }

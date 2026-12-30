@@ -30,7 +30,7 @@ describe("createAssignment", () => {
     const id = await createAssignment(ME, {
       title: "  Responsive layout lab ",
       courseId: myCourse,
-      dueAt: due,
+      dueAtIso: due,
       notes: "Bring laptop",
     });
 
@@ -46,29 +46,29 @@ describe("createAssignment", () => {
 
   it("refuses a Course the student does not own, and a missing one", async () => {
     await expect(
-      createAssignment(ME, { title: "Sneaky", courseId: theirCourse, dueAt: due }),
+      createAssignment(ME, { title: "Sneaky", courseId: theirCourse, dueAtIso: due }),
     ).rejects.toThrow(/course/i);
     await expect(
-      createAssignment(ME, { title: "Orphan", courseId: "", dueAt: due }),
+      createAssignment(ME, { title: "Orphan", courseId: "", dueAtIso: due }),
     ).rejects.toThrow(/course/i);
     expect(await prisma.assignment.count({ where: { title: { in: ["Sneaky", "Orphan"] } } })).toBe(0);
   });
 
   it("refuses a blank title", async () => {
     await expect(
-      createAssignment(ME, { title: "   ", courseId: myCourse, dueAt: due }),
+      createAssignment(ME, { title: "   ", courseId: myCourse, dueAtIso: due }),
     ).rejects.toThrow(/title/i);
   });
 });
 
 describe("updateAssignment", () => {
   it("changes the title, Course, due time and notes", async () => {
-    const id = await createAssignment(ME, { title: "Draft", courseId: myCourse, dueAt: due });
+    const id = await createAssignment(ME, { title: "Draft", courseId: myCourse, dueAtIso: due });
 
     await updateAssignment(ME, id, {
       title: "Final",
       courseId: myOtherCourse,
-      dueAt: "2026-11-02T04:59:00.000Z",
+      dueAtIso: "2026-11-02T04:59:00.000Z",
       notes: null,
     });
 
@@ -78,9 +78,9 @@ describe("updateAssignment", () => {
   });
 
   it("cannot move an Assignment into another student's Course", async () => {
-    const id = await createAssignment(ME, { title: "Stay", courseId: myCourse, dueAt: due });
+    const id = await createAssignment(ME, { title: "Stay", courseId: myCourse, dueAtIso: due });
     await expect(
-      updateAssignment(ME, id, { title: "Stay", courseId: theirCourse, dueAt: due }),
+      updateAssignment(ME, id, { title: "Stay", courseId: theirCourse, dueAtIso: due }),
     ).rejects.toThrow(/course/i);
     expect((await prisma.assignment.findUniqueOrThrow({ where: { id } })).courseId).toBe(myCourse);
   });
@@ -90,7 +90,7 @@ describe("updateAssignment", () => {
       data: { userId: OTHER, courseId: theirCourse, title: "Theirs", dueAt: new Date(due) },
     });
     expect(
-      await updateAssignment(ME, theirs.id, { title: "Hacked", courseId: myCourse, dueAt: due }),
+      await updateAssignment(ME, theirs.id, { title: "Hacked", courseId: myCourse, dueAtIso: due }),
     ).toBe(false);
     expect((await prisma.assignment.findUniqueOrThrow({ where: { id: theirs.id } })).title).toBe(
       "Theirs",
@@ -100,7 +100,7 @@ describe("updateAssignment", () => {
 
 describe("completeAssignment", () => {
   it("permanently deletes the Assignment", async () => {
-    const id = await createAssignment(ME, { title: "Done soon", courseId: myCourse, dueAt: due });
+    const id = await createAssignment(ME, { title: "Done soon", courseId: myCourse, dueAtIso: due });
     await completeAssignment(ME, id);
     expect(await prisma.assignment.findUnique({ where: { id } })).toBeNull();
   });

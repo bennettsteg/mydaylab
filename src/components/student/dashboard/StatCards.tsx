@@ -20,12 +20,12 @@ export function StatCards({
   dueThisWeek,
   nextDueLabel,
   openCount,
-  courseCount,
+  coursesWithOpenWork,
 }: {
   dueThisWeek: number;
   nextDueLabel: string | null;
   openCount: number;
-  courseCount: number;
+  coursesWithOpenWork: number;
 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -37,7 +37,7 @@ export function StatCards({
       <StatCard
         label="Open assignments"
         value={openCount}
-        detail={`Across ${courseCount} ${courseCount === 1 ? "course" : "courses"}`}
+        detail={`Across ${coursesWithOpenWork} ${coursesWithOpenWork === 1 ? "course" : "courses"}`}
       />
     </div>
   );

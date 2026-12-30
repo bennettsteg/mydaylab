@@ -13,17 +13,17 @@ export function ThisWeekStrip({ days }: { days: WeekDay[] }) {
           <li
             key={d.date}
             aria-current={d.isToday ? "date" : undefined}
-            aria-label={`${DAY_LABELS[d.index]} ${d.day}: ${d.count} due`}
+            aria-label={`${DAY_LABELS[d.mondayBasedWeekday]} ${d.dayOfMonth}: ${d.dueCount} due`}
             className={`flex flex-col items-center gap-1 rounded-lg px-0.5 py-2.5 ${
               d.isToday ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"
             }`}
           >
-            <span className="text-[11px] font-semibold">{DAY_LABELS[d.index]}</span>
-            <span className="text-lg leading-none font-bold">{d.day}</span>
+            <span className="text-[11px] font-semibold">{DAY_LABELS[d.mondayBasedWeekday]}</span>
+            <span className="text-lg leading-none font-bold">{d.dayOfMonth}</span>
             <span
               className={`text-xs ${d.isToday ? "text-primary-foreground" : "text-muted-foreground"}`}
             >
-              {d.count}
+              {d.dueCount}
             </span>
           </li>
         ))}

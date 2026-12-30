@@ -60,7 +60,7 @@ const entryInput = (categoryId: string, name = "Rewritten") => ({
   pointsPossible: 100,
 });
 
-const addCourse =(userId: string, name: string) =>
+const addCourse = (userId: string, name: string) =>
   prisma.course.create({
     data: { userId, name, daysOfWeek: [1], startTime: "09:00", endTime: "10:00" },
   });
@@ -83,7 +83,10 @@ async function addAccount(userId: string, label: string, points: number): Promis
   return { course: course.id, category: category.id, entry: entry.id };
 }
 
-const everything = (userId: string) =>
+const ALPHA_MIDTERM_POINTS = 61;
+const BRAVO_MIDTERM_POINTS = 87;
+
+const snapshotOf = (userId: string) =>
   prisma.course.findMany({
     where: { userId },
     orderBy: { id: "asc" },
@@ -95,8 +98,8 @@ const everything = (userId: string) =>
 
 beforeEach(async () => {
   await prisma.user.deleteMany({ where: { id: { in: [A, B] } } });
-  a = await addAccount(A, "Alpha", 61);
-  b = await addAccount(B, "Bravo", 87);
+  a = await addAccount(A, "Alpha", ALPHA_MIDTERM_POINTS);
+  b = await addAccount(B, "Bravo", BRAVO_MIDTERM_POINTS);
   actAs(B);
 });
 
@@ -105,7 +108,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-const CRAFTED = [undefined, null, {}, { not: "" }];
+const FORGED_ACTION_ARGUMENTS = [undefined, null, {}, { not: "" }];
 
 describe("a Course id that isn't a string", () => {
   beforeEach(async () => {
@@ -113,15 +116,15 @@ describe("a Course id that isn't a string", () => {
     actAs(A);
   });
 
-  it.each(CRAFTED)("%j matches none of the caller's own Courses", async (crafted) => {
-    const before = await everything(A);
-    const id = crafted as unknown as string;
+  it.each(FORGED_ACTION_ARGUMENTS)("%j matches none of the caller's own Courses", async (forged) => {
+    const before = await snapshotOf(A);
+    const id = forged as unknown as string;
 
     expect(await getCourseDropImpact(id)).toBeNull();
     expect(await updateCourse(id, courseInput())).toEqual(NO_COURSE);
     expect(await deleteCourse(id)).toEqual(NO_COURSE);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
   });
 });
 
@@ -142,9 +145,9 @@ describe("a Grade id that isn't a string", () => {
     actAs(A);
   });
 
-  it.each(CRAFTED)("%j matches none of the caller's own rows", async (crafted) => {
-    const before = await everything(A);
-    const id = crafted as unknown as string;
+  it.each(FORGED_ACTION_ARGUMENTS)("%j matches none of the caller's own rows", async (forged) => {
+    const before = await snapshotOf(A);
+    const id = forged as unknown as string;
 
     expect(await getGradeCategoryDeleteImpact(id)).toBeNull();
     expect(await addGradeCategory(id, categoryInput)).toEqual(NO_ITEM);
@@ -154,18 +157,18 @@ describe("a Grade id that isn't a string", () => {
     expect(await updateGradeEntry(id, entryInput(a.category))).toEqual(NO_ITEM);
     expect(await deleteGradeEntry(id)).toEqual(NO_ITEM);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
   });
 
-  it.each([{}, { not: "" }])("%j is not a Category an entry can be filed under", async (crafted) => {
-    const before = await everything(A);
-    const input = entryInput(crafted as unknown as string);
+  it.each([{}, { not: "" }])("%j is not a Category an entry can be filed under", async (forged) => {
+    const before = await snapshotOf(A);
+    const input = entryInput(forged as unknown as string);
     const refusal = { ok: false, error: "Choose a category." };
 
     expect(await addGradeEntry(a.course, input)).toEqual(refusal);
     expect(await updateGradeEntry(a.entry, input)).toEqual(refusal);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
   });
 });
 
@@ -175,12 +178,12 @@ describe("another account's Course, by id", () => {
     ["dropped", (id: string) => deleteCourse(id), NO_COURSE],
     ["inspected before dropping", (id: string) => getCourseDropImpact(id), null],
   ])("can't be %s, and answers as a nonexistent id does", async (_name, attempt, answer) => {
-    const before = await everything(A);
+    const before = await snapshotOf(A);
 
     expect(await attempt(a.course)).toEqual(answer);
     expect(await attempt(NO_SUCH_ID)).toEqual(answer);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
   });
 
   it("is still the owner's to inspect, update and drop", async () => {
@@ -193,7 +196,7 @@ describe("another account's Course, by id", () => {
     });
     expect(await updateCourse(a.course, courseInput())).toEqual({ ok: true });
     expect(await deleteCourse(a.course)).toEqual({ ok: true });
-    expect(await everything(A)).toEqual([]);
+    expect(await snapshotOf(A)).toEqual([]);
   });
 });
 
@@ -242,12 +245,12 @@ describe("another account's Grade Categories and Grade Entries, by id", () => {
       answer: NO_ITEM,
     },
   ])("$name answers as a nonexistent id does, and changes nothing", async (c) => {
-    const before = await everything(A);
+    const before = await snapshotOf(A);
 
     expect(await c.attempt(c.theirs())).toEqual(c.answer);
     expect(await c.attempt(NO_SUCH_ID)).toEqual(c.answer);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
   });
 
   it("are still the owner's to inspect, add, update and delete", async () => {
@@ -269,17 +272,17 @@ describe("another account's Grade Categories and Grade Entries, by id", () => {
 });
 
 describe("another account's ids inside the input", () => {
-  const everythingOfBoth = async () => [await everything(A), await everything(B)];
+  const snapshotOfBoth = async () => [await snapshotOf(A), await snapshotOf(B)];
 
   it.each([
     ["adding an entry to its own Course", () => addGradeEntry(b.course, entryInput(a.category))],
     ["moving its own entry", () => updateGradeEntry(b.entry, entryInput(a.category))],
   ])("refuses %s under another account's Category", async (_name, attempt) => {
-    const before = await everythingOfBoth();
+    const before = await snapshotOfBoth();
 
     expect(await attempt()).toEqual(NO_ITEM);
 
-    expect(await everythingOfBoth()).toEqual(before);
+    expect(await snapshotOfBoth()).toEqual(before);
   });
 
   it("ignores a userId, so a Course can't be planted on or handed to another account", async () => {
@@ -293,7 +296,7 @@ describe("another account's ids inside the input", () => {
   });
 
   it("ignores a courseId, so no Category or entry lands on another account's Course", async () => {
-    const before = await everything(A);
+    const before = await snapshotOf(A);
     const category = { ...categoryInput, courseId: a.course };
     const entry = { ...entryInput(b.category, "Planted"), courseId: a.course };
 
@@ -302,7 +305,7 @@ describe("another account's ids inside the input", () => {
     await addGradeEntry(b.course, entry);
     await updateGradeEntry(b.entry, entry);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await snapshotOf(A)).toEqual(before);
     expect(await prisma.gradeCategory.count({ where: { courseId: b.course } })).toBe(2);
     expect(await prisma.gradeEntry.count({ where: { courseId: b.course, name: "Planted" } })).toBe(
       2,
@@ -310,7 +313,7 @@ describe("another account's ids inside the input", () => {
   });
 });
 
-const rendered = async (page: Promise<unknown>) => JSON.stringify(await page);
+const serializedPageProps = async (page: Promise<unknown>) => JSON.stringify(await page);
 const courseDetail = (courseId: string) =>
   CourseDetailPage({ params: Promise.resolve({ courseId }) });
 // What Next's notFound() throws.
@@ -323,11 +326,11 @@ describe("what an account's pages show", () => {
   });
 
   it("shows only its own Grade Scheme and entries on its Course detail page", async () => {
-    const html = await rendered(courseDetail(b.course));
+    const serialized = await serializedPageProps(courseDetail(b.course));
 
-    expect(html).toContain("Bravo midterm");
-    expect(html).toContain('"pointsEarned":87');
-    expect(html).not.toContain("Alpha");
+    expect(serialized).toContain("Bravo midterm");
+    expect(serialized).toContain(`"pointsEarned":${BRAVO_MIDTERM_POINTS}`);
+    expect(serialized).not.toContain("Alpha");
   });
 
   it.each([
@@ -335,20 +338,20 @@ describe("what an account's pages show", () => {
     ["Schedule", () => SchedulePage()],
     ["the Dashboard", () => DashboardPage()],
   ])("%s has nothing of another account's", async (_name, page) => {
-    const html = await rendered(page());
+    const serialized = await serializedPageProps(page());
 
-    expect(html).toContain("Bravo Course");
-    expect(html).not.toContain("Alpha");
-    expect(html).not.toContain(a.course);
+    expect(serialized).toContain("Bravo Course");
+    expect(serialized).not.toContain("Alpha");
+    expect(serialized).not.toContain(a.course);
   });
 
   it.each([
     ["Courses", () => CoursesPage()],
     ["the Dashboard", () => DashboardPage()],
   ])("computes Current Grade on %s from its own entries only", async (_name, page) => {
-    const html = await rendered(page());
+    const serialized = await serializedPageProps(page());
 
-    expect(html).toContain('"currentGrade":87');
-    expect(html).not.toContain('"currentGrade":61');
+    expect(serialized).toContain(`"currentGradePercent":${BRAVO_MIDTERM_POINTS}`);
+    expect(serialized).not.toContain(`"currentGradePercent":${ALPHA_MIDTERM_POINTS}`);
   });
 });
