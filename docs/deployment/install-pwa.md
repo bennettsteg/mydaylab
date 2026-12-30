@@ -47,7 +47,7 @@ The app is online-only. The service worker caches only that one offline screen. 
 
 ## Updating the service worker
 
-`/sw.js` is served with `Cache-Control: no-cache`, so browsers pick up a new version on the next visit. If you change `public/offline.html`, bump `OFFLINE_CACHE` in `public/sw.js` (it is `mydaylab-offline-v3` now) so installed copies drop the old page.
+`/sw.js` is served with `Cache-Control: no-cache`, so browsers pick up a new version on the next visit. If you change `public/offline.html`, bump `OFFLINE_CACHE` in `public/sw.js` (it is `mydaylab-offline-v3` now) so installed copies drop the old page. `src/lib/pwa/service-worker.test.ts` fails until you do, and tells you which pin to update.
 
 ## Regenerating the icons
 
