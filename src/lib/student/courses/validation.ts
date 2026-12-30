@@ -1,5 +1,6 @@
 import { isValidTimeOfDay } from "@/lib/profile/validation";
 import { formatTimeOfDay } from "@/lib/student/schedule/layout";
+import { minutesSinceMidnight } from "@/lib/student/timeOfDay";
 
 export interface CourseInput {
   name: string;
@@ -23,7 +24,13 @@ export interface ParsedCourse {
 
 export type ParseCourseResult = { ok: true; value: ParsedCourse } | { ok: false; error: string };
 
-const DAY_ABBREVIATIONS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ISO_WEEKDAY_ABBREVIATIONS: Record<number, string> = {
+  1: "Mon",
+  2: "Tue",
+  3: "Wed",
+  4: "Thu",
+  5: "Fri",
+};
 
 function cleanText(value: string | null | undefined): string | null {
   const trimmed = (value ?? "").trim();
@@ -45,7 +52,7 @@ export function parseCourseInput(input: CourseInput): ParseCourseResult {
     if (!isValidTimeOfDay(input.startTime) || !isValidTimeOfDay(input.endTime)) {
       return { ok: false, error: "Enter a start and end time for the meeting days." };
     }
-    if (input.endTime <= input.startTime) {
+    if (minutesSinceMidnight(input.endTime) <= minutesSinceMidnight(input.startTime)) {
       return { ok: false, error: "End time must be after start time." };
     }
     startTime = input.startTime;
@@ -68,5 +75,5 @@ export function parseCourseInput(input: CourseInput): ParseCourseResult {
 
 export function meetingSummary(daysOfWeek: number[], startTime: string): string | null {
   if (daysOfWeek.length === 0 || !startTime) return null;
-  return `${daysOfWeek.map((d) => DAY_ABBREVIATIONS[d]).join(" / ")}, ${formatTimeOfDay(startTime)}`;
+  return `${daysOfWeek.map((d) => ISO_WEEKDAY_ABBREVIATIONS[d]).join(" / ")}, ${formatTimeOfDay(startTime)}`;
 }

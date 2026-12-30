@@ -21,7 +21,7 @@ function guardedTick(name: string, run: () => Promise<string>) {
 
 const reminderTick = guardedTick("reminder", async () => {
   const r = await runReminderTick();
-  return `${r.checked} user(s) checked, ${r.due} due, ${r.delivered} delivered, ${r.errors} error(s)`;
+  return `${r.usersChecked} user(s) checked, ${r.remindersDue} due, ${r.remindersDelivered} delivered, ${r.failures} error(s)`;
 });
 
 const pruneTick = guardedTick("login-failure prune", async () => {

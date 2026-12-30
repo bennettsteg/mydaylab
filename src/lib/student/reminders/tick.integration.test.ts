@@ -11,11 +11,15 @@ const OTHER = `reminder-tick-other-${RUN}`;
 const ENDPOINT_A = `https://push.example/${RUN}/a`;
 const ENDPOINT_B = `https://push.example/${RUN}/b`;
 
-const EIGHT_AM = new Date("2026-10-26T12:00:00Z");
-const SEVEN_AM = new Date("2026-10-26T11:00:00Z");
-const NOON = new Date("2026-10-26T16:00:00Z");
-const ELEVEN_THIRTY_PM = new Date("2026-10-27T03:30:00Z");
-const NEXT_DAY_NINE_AM = new Date("2026-10-27T13:00:00Z");
+const EIGHT_AM = new Date("2026-10-26T08:00:00-04:00");
+const SEVEN_AM = new Date("2026-10-26T07:00:00-04:00");
+const NOON = new Date("2026-10-26T12:00:00-04:00");
+const ELEVEN_THIRTY_PM = new Date("2026-10-26T23:30:00-04:00");
+const NEXT_DAY_EIGHT_AM = new Date("2026-10-27T08:00:00-04:00");
+const NEXT_DAY_NINE_AM = new Date("2026-10-27T09:00:00-04:00");
+const NEXT_DAY_ELEVEN_THIRTY_PM = new Date("2026-10-27T23:30:00-04:00");
+
+const MORNING_TIME_AFTER_LAST_CHANCE = "23:59";
 
 let courseId: string;
 
@@ -81,7 +85,7 @@ beforeEach(async () => {
       disabled: false,
     },
   });
-  await addAssignment("2026-10-27T03:59:00Z");
+  await addAssignment("2026-10-26T23:59:00-04:00");
   await addDevice(ENDPOINT_A);
   await addDevice(ENDPOINT_B);
 });
@@ -99,9 +103,9 @@ describe("runReminderTick", () => {
   });
 
   it("counts only the Assignments due today in the student's timezone, and never shows titles", async () => {
-    await addAssignment("2026-10-26T14:00:00Z", "Quiz: secret title");
-    await addAssignment("2026-10-27T04:30:00Z", "Tomorrow's lab");
-    await addAssignment("2026-10-26T03:00:00Z", "Yesterday's lab");
+    await addAssignment("2026-10-26T10:00:00-04:00", "Quiz: secret title");
+    await addAssignment("2026-10-27T00:30:00-04:00", "Tomorrow's lab");
+    await addAssignment("2026-10-25T23:00:00-04:00", "Yesterday's lab");
 
     const { calls } = await tick(EIGHT_AM);
 
@@ -129,7 +133,7 @@ describe("runReminderTick", () => {
 
   it("sends again the next local day when something is due then", async () => {
     await tick(EIGHT_AM);
-    await addAssignment("2026-10-28T03:59:00Z");
+    await addAssignment("2026-10-27T23:59:00-04:00");
 
     const next = await tick(NEXT_DAY_NINE_AM);
 
@@ -139,7 +143,7 @@ describe("runReminderTick", () => {
 
   it("sends nothing on a day with nothing due, and records nothing", async () => {
     await prisma.assignment.deleteMany({ where: { userId: USER } });
-    await addAssignment("2026-10-28T03:59:00Z");
+    await addAssignment("2026-10-27T23:59:00-04:00");
 
     const { calls } = await tick(EIGHT_AM);
 
@@ -223,8 +227,7 @@ describe("runReminderTick", () => {
     await tick(EIGHT_AM, { [ENDPOINT_A]: 500, [ENDPOINT_B]: 503 });
     expect(await lastMorningSent()).toBeNull();
 
-    const nextDay = new Date("2026-10-27T12:00:00Z");
-    expect((await tick(nextDay)).calls).toHaveLength(0);
+    expect((await tick(NEXT_DAY_EIGHT_AM)).calls).toHaveLength(0);
   });
 
   it("does not resend to the devices that got it when another device fails", async () => {
@@ -240,7 +243,7 @@ describe("runReminderTick", () => {
       deps: { now: () => EIGHT_AM, env: {} },
     });
 
-    expect(result.errors).toBeGreaterThanOrEqual(1);
+    expect(result.failures).toBeGreaterThanOrEqual(1);
     expect(await lastMorningSent()).toBeNull();
   });
 
@@ -273,7 +276,7 @@ describe("runReminderTick", () => {
     });
 
     it("fires even when the Morning Reminder's own time hasn't been reached yet that day", async () => {
-      await prisma.user.update({ where: { id: USER }, data: { morningReminderTime: "23:45" } });
+      await prisma.user.update({ where: { id: USER }, data: { morningReminderTime: MORNING_TIME_AFTER_LAST_CHANCE } });
 
       const { calls } = await tick(ELEVEN_THIRTY_PM);
 
@@ -304,11 +307,14 @@ describe("runReminderTick", () => {
     });
 
     it("sends again the next local day when something is due then", async () => {
-      await prisma.user.update({ where: { id: USER }, data: { morningReminderTime: "23:59" } });
+      await prisma.user.update({
+      where: { id: USER },
+      data: { morningReminderTime: MORNING_TIME_AFTER_LAST_CHANCE },
+    });
       await tick(ELEVEN_THIRTY_PM);
-      await addAssignment("2026-10-28T03:30:00Z");
+      await addAssignment(NEXT_DAY_ELEVEN_THIRTY_PM.toISOString());
 
-      const next = await tick(new Date("2026-10-28T03:30:00Z"));
+      const next = await tick(NEXT_DAY_ELEVEN_THIRTY_PM);
 
       expect(next.calls).toHaveLength(2);
       expect(await lastChanceSent()).toBe("2026-10-27");
