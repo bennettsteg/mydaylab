@@ -1,6 +1,6 @@
 # Push notifications (Reminders)
 
-StudyDesk sends Reminders with Web Push, from your own server, to the devices you enable in Settings. This page covers the one-time server setup and enabling a device. This covers the delivery plumbing and the Settings test push; when the daily Reminders (a Morning Reminder and a Last-chance Reminder) are sent is described in [worker.md](worker.md).
+MyDayLab sends Reminders with Web Push, from your own server, to the devices you enable in Settings. This page covers the one-time server setup and enabling a device. This covers the delivery plumbing and the Settings test push; when the daily Reminders (a Morning Reminder and a Last-chance Reminder) are sent is described in [worker.md](worker.md).
 
 Push needs the app's HTTPS address ([production.md](production.md)) and, on iPhone, the installed app from [install-pwa.md](install-pwa.md).
 
@@ -36,9 +36,9 @@ In local development, without keys the app still works; Settings says push isn't
 
 ## 2. Enable a device
 
-1. Open StudyDesk on the device. On iPhone and iPad this must be the **installed Home Screen app**, not a Safari tab (iOS 16.4 or later).
+1. Open MyDayLab on the device. On iPhone and iPad this must be the **installed Home Screen app**, not a Safari tab (iOS 16.4 or later).
 2. Settings, **Reminders on this device**, **Enable reminders on this device**. Allow notifications when asked. The prompt only appears from this button press.
-3. Press **Send test push**. A "StudyDesk: Test reminder" notification arrives; tapping it opens Assignments.
+3. Press **Send test push**. A "MyDayLab: Test reminder" notification arrives; tapping it opens Assignments.
 
 Each device is separate: enable it on the phone and on the laptop if you want both. **Turn off on this device** removes only that device. The Reminders checkbox in the profile section is the overall switch and keeps your device registrations.
 
@@ -53,7 +53,7 @@ If a device cannot receive pushes, Settings explains why:
 | Reminders need the secure HTTPS address | Opened over plain http. Use the app's `https://` address. |
 | Only work from the installed app | iPhone/iPad Safari tab. Share, Add to Home Screen, open from the Home Screen. |
 | This browser can't receive push notifications | Browser without Web Push (or iOS older than 16.4). |
-| Notifications are blocked | Permission was denied. iPhone: Settings, Notifications, StudyDesk. Desktop: site settings next to the address bar. Reload afterwards. |
+| Notifications are blocked | Permission was denied. iPhone: Settings, Notifications, MyDayLab. Desktop: site settings next to the address bar. Reload afterwards. |
 | Push isn't set up on the server | VAPID keys are missing or the subject is invalid (step 1). |
 
 ## Brave desktop (optional)
@@ -66,7 +66,7 @@ When a push service answers 404 or 410 (the device uninstalled the app, revoked 
 
 ## Sending from code
 
-The worker's daily Reminders (and the Settings test push) use `sendPushToUser(userId, payload, options?)` in `src/lib/push/send.ts`. It pushes to every device the user enabled, deletes the ones the push service reports gone, never throws for a delivery problem, and returns `{ sent, removed, failed, error? }`. Build the payload with `buildMorningReminderPayload(count)` or `buildLastChanceReminderPayload(count)` from `src/lib/push/payload.ts`: generic and count-only, so no assignment titles pass through Apple's relay, and tapping opens `/assignments`.
+The worker's daily Reminders use `sendPushToUser(userId, payload)` and the Settings test push uses `sendPushToDevice(userId, endpoint, payload)`, both in `src/lib/push/send.ts`. The first pushes to every device the user enabled, deletes the ones the push service reports gone, never throws for a delivery problem, and returns `{ sent, removed, failed, error? }`. Build the payload with `buildMorningReminderPayload(count)` or `buildLastChanceReminderPayload(count)` from `src/lib/push/payload.ts`: generic and count-only, so no assignment titles pass through Apple's relay, and tapping opens `/student/assignments`.
 
 ## Manual verification checklist
 

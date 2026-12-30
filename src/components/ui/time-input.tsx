@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 
 export interface TimeInputProps {
   id?: string;
-  value: string; // 24-hour "HH:mm"
+  value: string;
   onChange: (value: string) => void;
   required?: boolean;
   disabled?: boolean;

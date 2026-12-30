@@ -1,22 +1,14 @@
 import type { SendResult } from "./send";
 
-/**
- * Whether this device can receive Reminders, and the plain-language reason when it can't
- * (Settings, "Enable reminders on this device"). Pure: the client component gathers the facts
- * from the browser and this decides what to show.
- */
 export interface DeviceFacts {
-  /** The server has VAPID keys configured. */
   serverConfigured: boolean;
   isSecureContext: boolean;
   hasServiceWorker: boolean;
   hasPushManager: boolean;
   hasNotification: boolean;
   isIos: boolean;
-  /** Running as an installed app (display-mode standalone / iOS navigator.standalone). */
   isStandalone: boolean;
   permission: "default" | "granted" | "denied";
-  /** This browser already holds a push subscription. */
   subscribed: boolean;
 }
 
@@ -38,7 +30,7 @@ export function describeDeviceSupport(facts: DeviceFacts): DeviceSupport {
     return {
       status: "insecure",
       message:
-        "Reminders need the secure HTTPS address of StudyDesk, not plain http.",
+        "Reminders need the secure HTTPS address of MyDayLab, not plain http.",
     };
   }
   // iPhone and iPad only expose push to an installed Home Screen app, so a Safari tab lacks the
@@ -47,7 +39,7 @@ export function describeDeviceSupport(facts: DeviceFacts): DeviceSupport {
     return {
       status: "not-installed",
       message:
-        "On iPhone and iPad, reminders only work from the installed app. In Safari tap Share, then Add to Home Screen, then open StudyDesk from the Home Screen and come back here.",
+        "On iPhone and iPad, reminders only work from the installed app. In Safari tap Share, then Add to Home Screen, then open MyDayLab from the Home Screen and come back here.",
     };
   }
   if (!facts.hasServiceWorker || !facts.hasPushManager || !facts.hasNotification) {
@@ -61,7 +53,7 @@ export function describeDeviceSupport(facts: DeviceFacts): DeviceSupport {
     return {
       status: "denied",
       message:
-        "Notifications are blocked for StudyDesk on this device. Allow them in the device's settings (iPhone: Settings, Notifications, StudyDesk; computer: the site settings next to the address bar), then reload this page.",
+        "Notifications are blocked for MyDayLab on this device. Allow them in the device's settings (iPhone: Settings, Notifications, MyDayLab; computer: the site settings next to the address bar), then reload this page.",
     };
   }
   if (!facts.serverConfigured) {
@@ -74,7 +66,6 @@ export function describeDeviceSupport(facts: DeviceFacts): DeviceSupport {
   return facts.subscribed ? { status: "enabled" } : { status: "can-enable" };
 }
 
-/** The Settings message after "Send test push" for the current device. */
 export function describeTestPushResult(result: SendResult): { ok: boolean; text: string } {
   if (result.error) return { ok: false, text: result.error };
   if (result.sent > 0) {
@@ -95,11 +86,10 @@ export function describeTestPushResult(result: SendResult): { ok: boolean; text:
   };
 }
 
-/** A friendly message for a failed `pushManager.subscribe()` / permission request. */
 export function describeSubscribeError(error: unknown): string {
   const name = error instanceof Error ? error.name : "";
   if (name === "NotAllowedError") {
-    return "Notifications are blocked for StudyDesk on this device. Allow them in the device's settings, then try again.";
+    return "Notifications are blocked for MyDayLab on this device. Allow them in the device's settings, then try again.";
   }
   if (name === "AbortError") {
     return "The browser couldn't reach its push service. In Brave, turn on Settings, Privacy and security, Use Google services for push messaging, then restart Brave and try again.";

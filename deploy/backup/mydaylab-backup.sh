@@ -1,5 +1,5 @@
 #!/bin/sh
-# The nightly StudyDesk backup: dump the database to a staging file, send the file to the restic
+# The nightly MyDayLab backup: dump the database to a staging file, send the file to the restic
 # repository, delete it. Installed as /usr/local/sbin/mydaylab-backup and run by
 # mydaylab-backup.service; see docs/deployment/backups.md.
 #

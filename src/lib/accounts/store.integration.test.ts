@@ -5,9 +5,6 @@ import { prisma } from "@/lib/db";
 import { verifyPassword } from "./password";
 import { bootstrapOwner, createAccount, disableAccount, enableAccount, isBootstrapped, setPassword } from "./store";
 
-// Live-database tests: the single User row this app expects is created fresh in beforeEach
-// and removed in afterAll, since bootstrap state is global (not scoped to one test user id).
-
 const RUN = `${process.pid}-${Date.now()}`;
 const USER_ID = `account-store-test-${RUN}`;
 
@@ -34,7 +31,6 @@ describe("bootstrapOwner", () => {
   });
 
   it("picks the row that holds the dashboard's data when there is more than one", async () => {
-    // Sorts before USER_ID, so choosing by id alone would take it.
     const emptyId = `aaa-account-store-empty-${RUN}`;
     await prisma.user.create({ data: { id: emptyId } });
     await prisma.course.create({

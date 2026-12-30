@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isValidTimeOfDay, isValidTimeZone, parseProfileInput } from "./validation";
+import { isValidTimeZone, parseProfileInput } from "./validation";
 
 describe("isValidTimeZone", () => {
   it.each(["America/New_York", "Europe/London", "Asia/Kolkata", "UTC"])(
@@ -14,19 +14,6 @@ describe("isValidTimeZone", () => {
     "rejects %j",
     (name) => {
       expect(isValidTimeZone(name)).toBe(false);
-    },
-  );
-});
-
-describe("isValidTimeOfDay", () => {
-  it.each(["00:00", "08:00", "07:05", "23:59"])("accepts %s", (value) => {
-    expect(isValidTimeOfDay(value)).toBe(true);
-  });
-
-  it.each(["", "8:00", "24:00", "12:60", "12:5", "12:00:00", "ab:cd", "1200"])(
-    "rejects %j",
-    (value) => {
-      expect(isValidTimeOfDay(value)).toBe(false);
     },
   );
 });

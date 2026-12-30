@@ -1,0 +1,258 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import AssignmentsPage from "@/app/student/assignments/page";
+import CalendarPage from "@/app/student/calendar/page";
+import CoursesPage from "@/app/student/courses/page";
+import DashboardPage from "@/app/student/page";
+import { prisma } from "@/lib/db";
+import { runReminderTick } from "@/lib/student/reminders/tick";
+import {
+  completeAssignment,
+  createAssignment,
+  updateAssignment,
+} from "@/server-actions/student/assignment-actions";
+import { deleteCourse, getCourseDropImpact } from "@/server-actions/student/course-actions";
+
+const acting = vi.hoisted(() => ({ userId: "" }));
+vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+
+const RUN = `${process.pid}-${Date.now()}`;
+const A = `isolation-a-${RUN}`;
+const B = `isolation-b-${RUN}`;
+const NO_SUCH_ID = `no-such-id-${RUN}`;
+const NOT_FOUND = { ok: false, error: "That assignment no longer exists." };
+const FORGED_ACTION_ARGUMENTS = [undefined, null, {}, { not: "" }];
+
+let aCourse: string;
+let bCourse: string;
+let aAssignment: string;
+let bAssignment: string;
+
+const actAs = (userId: string) => {
+  acting.userId = userId;
+};
+const row = (id: string) => prisma.assignment.findUnique({ where: { id } });
+const input = (courseId: string, title = "Rewritten") => ({
+  title,
+  courseId,
+  notes: null,
+  dueAtIso: "2027-01-15T12:00:00.000Z",
+});
+
+async function addAccount(userId: string, courseName: string, title: string) {
+  await prisma.user.create({ data: { id: userId } });
+  const course = await prisma.course.create({
+    data: { userId, name: courseName, daysOfWeek: [], startTime: "", endTime: "" },
+  });
+  const assignment = await prisma.assignment.create({
+    data: { userId, courseId: course.id, title, notes: `${title} notes`, dueAt: new Date() },
+  });
+  return [course.id, assignment.id];
+}
+
+beforeEach(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [A, B] } } });
+  [aCourse, aAssignment] = await addAccount(A, "Alpha Course", "Alpha essay");
+  [bCourse, bAssignment] = await addAccount(B, "Bravo Course", "Bravo lab");
+  actAs(B);
+});
+
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [A, B] } } });
+  await prisma.$disconnect();
+});
+
+describe("another account's Assignment, by id", () => {
+  it("can't be updated, and answers as a nonexistent id does", async () => {
+    const before = await row(aAssignment);
+
+    expect(await updateAssignment(aAssignment, input(bCourse))).toEqual(NOT_FOUND);
+    expect(await updateAssignment(NO_SUCH_ID, input(bCourse))).toEqual(NOT_FOUND);
+
+    expect(await row(aAssignment)).toEqual(before);
+  });
+
+  it("can't be completed (deleted), and answers as a nonexistent id does", async () => {
+    const before = await row(aAssignment);
+
+    expect(await completeAssignment(aAssignment)).toEqual(NOT_FOUND);
+    expect(await completeAssignment(NO_SUCH_ID)).toEqual(NOT_FOUND);
+
+    expect(await row(aAssignment)).toEqual(before);
+  });
+
+  it("is still the owner's to update and complete", async () => {
+    actAs(A);
+
+    expect(await updateAssignment(aAssignment, input(aCourse))).toEqual({ ok: true });
+    expect(await row(aAssignment)).toMatchObject({ userId: A, title: "Rewritten" });
+    expect(await completeAssignment(aAssignment)).toEqual({ ok: true });
+    expect(await row(aAssignment)).toBeNull();
+  });
+});
+
+describe("an id that isn't a string", () => {
+  const ownAssignments = () =>
+    prisma.assignment.findMany({ where: { userId: A }, orderBy: { id: "asc" } });
+
+  beforeEach(async () => {
+    await prisma.assignment.create({
+      data: { userId: A, courseId: aCourse, title: "Alpha quiz", dueAt: new Date() },
+    });
+    actAs(A);
+  });
+
+  it.each(FORGED_ACTION_ARGUMENTS)(
+    "%j completes and updates none of the caller's own rows",
+    async (forged) => {
+      const before = await ownAssignments();
+      const id = forged as unknown as string;
+
+      expect(await completeAssignment(id)).toEqual(NOT_FOUND);
+      expect(await updateAssignment(id, input(aCourse))).toEqual(NOT_FOUND);
+
+      expect(await ownAssignments()).toEqual(before);
+    },
+  );
+});
+
+describe("another account's ids inside the input", () => {
+  const assignmentsOfBoth = () =>
+    prisma.assignment.findMany({ where: { userId: { in: [A, B] } }, orderBy: { id: "asc" } });
+
+  it.each([
+    ["creating on", (courseId: string) => createAssignment(input(courseId))],
+    ["moving onto", (courseId: string) => updateAssignment(bAssignment, input(courseId))],
+  ])("refuses %s its Course, as for a nonexistent Course", async (_name, attempt) => {
+    const before = await assignmentsOfBoth();
+    const refusal = "Choose a course for this assignment.";
+
+    await expect(attempt(aCourse)).rejects.toThrow(refusal);
+    await expect(attempt(NO_SUCH_ID)).rejects.toThrow(refusal);
+
+    expect(await assignmentsOfBoth()).toEqual(before);
+  });
+
+  it.each([{}, { not: "" }])("%j is not taken for a Course", async (forged) => {
+    const before = await assignmentsOfBoth();
+
+    await expect(createAssignment(input(forged as unknown as string))).rejects.toThrow(
+      "Choose a course for this assignment.",
+    );
+
+    expect(await assignmentsOfBoth()).toEqual(before);
+  });
+
+  it("ignores a userId, so an Assignment can't be planted on or handed to another account", async () => {
+    const smuggled = { ...input(bCourse, "Planted"), userId: A };
+
+    await createAssignment(smuggled);
+    await updateAssignment(bAssignment, smuggled);
+
+    expect(await prisma.assignment.count({ where: { userId: A } })).toBe(1);
+    expect(await prisma.assignment.count({ where: { userId: B, title: "Planted" } })).toBe(2);
+  });
+});
+
+const serializedPageProps = async (page: Promise<unknown>) => JSON.stringify(await page);
+const assignmentsPage = (query: Record<string, string> = {}) =>
+  AssignmentsPage({ searchParams: Promise.resolve(query) });
+
+describe("what an account's pages show", () => {
+  it.each([
+    ["the Dashboard", () => DashboardPage()],
+    ["Assignments", () => assignmentsPage()],
+    ["the Calendar", () => CalendarPage()],
+    ["Courses", () => CoursesPage()],
+  ])("%s has nothing of another account's", async (_name, page) => {
+    const serialized = await serializedPageProps(page());
+
+    expect(serialized).toContain("Bravo");
+    expect(serialized).not.toContain("Alpha");
+    expect(serialized).not.toContain(aAssignment);
+    expect(serialized).not.toContain(aCourse);
+  });
+
+  it("counts only its own Assignments on the Dashboard", async () => {
+    const serialized = await serializedPageProps(DashboardPage());
+
+    expect(serialized).toContain('"openCount":1,"coursesWithOpenWork":1');
+    expect(serialized).toContain('"dueThisWeek":1');
+    expect(serialized).not.toContain('"dueCount":2');
+  });
+
+  it("counts only its own Assignments on a Course card", async () => {
+    expect(await serializedPageProps(CoursesPage())).toContain('"openAssignments":1');
+  });
+
+  it("opens and filters nothing for another account's ids in the Assignments URL", async () => {
+    const serialized = await serializedPageProps(
+      assignmentsPage({ course: aCourse, assignment: aAssignment }),
+    );
+
+    expect(serialized).toContain('"courseFilter":null');
+    expect(serialized).toContain("Bravo lab");
+    expect(serialized).not.toContain("Alpha");
+  });
+});
+
+describe("dropping a Course", () => {
+  it("neither reports nor deletes another account's Assignments", async () => {
+    expect(await getCourseDropImpact(aCourse)).toBeNull();
+    expect(await getCourseDropImpact(NO_SUCH_ID)).toBeNull();
+
+    await deleteCourse(aCourse);
+
+    expect(await row(aAssignment)).not.toBeNull();
+    expect(await getCourseDropImpact(bCourse)).toMatchObject({ assignments: 1 });
+  });
+});
+
+describe("Reminders", () => {
+  const now = new Date("2027-01-15T15:00:00Z");
+  const dueToday = new Date("2027-01-15T22:00:00Z");
+
+  async function remind() {
+    const bodies: Record<string, string> = {};
+    await runReminderTick({
+      deps: {
+        now: () => now,
+        push: {
+          sender: async ({ endpoint }, body) => {
+            if (endpoint.includes(RUN)) bodies[endpoint.split("/").pop()!] = JSON.parse(body).body;
+          },
+        },
+      },
+    });
+    return bodies;
+  }
+
+  beforeEach(async () => {
+    for (const [userId, device] of [
+      [A, "a"],
+      [B, "b"],
+    ]) {
+      await prisma.user.update({ where: { id: userId }, data: { remindersEnabled: true } });
+      await prisma.pushSubscription.create({
+        data: { userId, endpoint: `https://push.example/${RUN}/${device}`, p256dh: "p", auth: "a" },
+      });
+    }
+    await prisma.assignment.updateMany({ where: { userId: A }, data: { dueAt: dueToday } });
+    await prisma.assignment.create({
+      data: { userId: A, courseId: aCourse, title: "Alpha quiz", dueAt: dueToday },
+    });
+  });
+
+  it("counts each account's own Assignments, for its own devices", async () => {
+    await prisma.assignment.updateMany({ where: { userId: B }, data: { dueAt: dueToday } });
+
+    expect(await remind()).toEqual({ a: "2 assignments due today", b: "1 assignment due today" });
+  });
+
+  it("sends nothing to an account with nothing due, whatever others have", async () => {
+    await prisma.assignment.deleteMany({ where: { userId: B } });
+
+    expect(await remind()).toEqual({ a: "2 assignments due today" });
+  });
+});

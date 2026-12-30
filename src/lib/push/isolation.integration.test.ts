@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import SettingsPage from "@/app/(dashboard)/settings/page";
+import { SettingsView } from "@/components/settings/SettingsView";
 import { prisma } from "@/lib/db";
 import { logout } from "@/server-actions/auth-actions";
 import { disableDevicePush, enableDevicePush, sendTestPush } from "@/server-actions/push-actions";
@@ -8,11 +8,6 @@ import { disableDevicePush, enableDevicePush, sendTestPush } from "@/server-acti
 import { enableThisDevice, type BrowserPushManager } from "./enableThisDevice";
 import { buildTestPayload } from "./payload";
 import { sendPushToUser } from "./send";
-
-// Live-database tests that one account can't reach another's registered devices, through the
-// server actions and the Settings page themselves. Two accounts, A (the owner of what is
-// attacked) and B. Only the session is stood in for: session.integration.test.ts proves who
-// requireUserId() answers with. The push service is the other thing faked.
 
 const acting = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/session", () => ({ requireUserId: async () => acting.userId }));
@@ -41,13 +36,11 @@ const actAs = (userId: string) => {
 const addDevice = (userId: string, { endpoint, keys }: ReturnType<typeof device>) =>
   prisma.pushSubscription.create({ data: { userId, endpoint, ...keys } });
 
-/** Every device of an account, for "nothing changed". */
-const everything = (userId: string) =>
+const devicesOf = (userId: string) =>
   prisma.pushSubscription.findMany({ where: { userId }, orderBy: { endpoint: "asc" } });
 
-const endpointsOf = async (userId: string) => (await everything(userId)).map((s) => s.endpoint);
+const endpointsOf = async (userId: string) => (await devicesOf(userId)).map((s) => s.endpoint);
 
-/** The endpoints the push service was asked to deliver to. */
 const pushedTo = () => pushService.sendNotification.mock.calls.map(([to]) => to.endpoint);
 
 const NOT_REGISTERED = {
@@ -83,18 +76,17 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// Server action arguments are whatever the client sends, whatever their TypeScript types say.
 const CRAFTED = [undefined, null, "", {}, { not: "" }];
 
 describe("an endpoint that isn't a string", () => {
   beforeEach(() => actAs(A));
 
   it.each(CRAFTED)("%j turns off none of the caller's own devices", async (crafted) => {
-    const before = await everything(A);
+    const before = await devicesOf(A);
 
     await disableDevicePush(crafted as unknown as string);
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
   });
 
   it.each(CRAFTED)("%j sends a test push to none of the caller's devices", async (crafted) => {
@@ -106,12 +98,12 @@ describe("an endpoint that isn't a string", () => {
 
 describe("another account's device, by endpoint", () => {
   it("can't be turned off, and answers as an unknown endpoint does", async () => {
-    const before = await everything(A);
+    const before = await devicesOf(A);
 
     expect(await disableDevicePush(aPhone.endpoint)).toBeUndefined();
     expect(await disableDevicePush(NOWHERE)).toBeUndefined();
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
   });
 
   it("can't be pushed to, and answers as an unknown endpoint does", async () => {
@@ -135,22 +127,20 @@ describe("another account's device, by endpoint", () => {
 
 describe("another account's id inside the input", () => {
   it("ignores a userId and a row id, so a device can't be planted on or over another account's", async () => {
-    const before = await everything(A);
+    const before = await devicesOf(A);
     const added = device("b-tablet");
     const smuggled = { ...added, userId: A, id: before[0].id };
 
     expect(await enableDevicePush(smuggled)).toEqual({ ok: true });
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
     expect(await endpointsOf(B)).toContain(added.endpoint);
   });
 });
 
-// A page is an async function returning elements; everything it hands to the browser is in
-// their props, so the serialised tree is what the account gets to see.
 describe("what an account's Settings page shows", () => {
   it("lists and counts only its own devices, and no keys", async () => {
-    const html = JSON.stringify(await SettingsPage());
+    const html = JSON.stringify(await SettingsView({ userId: acting.userId }));
 
     expect(html).toContain(bPhone.endpoint);
     expect(html).toContain("1 device is enabled.");
@@ -161,20 +151,18 @@ describe("what an account's Settings page shows", () => {
   });
 });
 
-// One browser has one subscription per site, so a second account signing in on it is handed the
-// endpoint and keys the first account registered.
 describe("registering an endpoint another account holds", () => {
   it.each([
     ["the browser's own keys (same browser, different login)", aPhone.keys],
     ["other keys (only the endpoint is known)", bPhone.keys],
   ])("is refused with %s, and changes neither account", async (_case, keys) => {
-    const before = await everything(A);
-    const mine = await everything(B);
+    const before = await devicesOf(A);
+    const mine = await devicesOf(B);
 
     expect(await enableDevicePush({ endpoint: aPhone.endpoint, keys })).toEqual(HELD_BY_ANOTHER);
 
-    expect(await everything(A)).toEqual(before);
-    expect(await everything(B)).toEqual(mine);
+    expect(await devicesOf(A)).toEqual(before);
+    expect(await devicesOf(B)).toEqual(mine);
   });
 
   it("works once the holder has turned that device off", async () => {
@@ -189,7 +177,6 @@ describe("registering an endpoint another account holds", () => {
   });
 });
 
-/** A browser holding A's phone subscription; once that is dropped, subscribing gives `next`. */
 function sharedBrowser(next: ReturnType<typeof device>): BrowserPushManager {
   let current = aPhone;
   const manager: BrowserPushManager = {
@@ -221,34 +208,30 @@ describe("signing out", () => {
   });
 
   it("removes nothing without this account's endpoint", async () => {
-    const [aBefore, bBefore] = [await everything(A), await everything(B)];
+    const [aBefore, bBefore] = [await devicesOf(A), await devicesOf(B)];
 
-    // Whatever the client sends, whatever the type says.
     for (const endpoint of [undefined, bPhone.endpoint, { not: "" } as unknown as string]) {
       await logout(endpoint);
     }
 
-    expect(await everything(A)).toEqual(aBefore);
-    expect(await everything(B)).toEqual(bBefore);
+    expect(await devicesOf(A)).toEqual(aBefore);
+    expect(await devicesOf(B)).toEqual(bBefore);
   });
 });
 
 describe("one browser, two accounts", () => {
-  // The first account's session ended without signing out (it expired or was revoked by
-  // AUTH_SECRET), so its registration is still there.
   it("gives the second account a new subscription, and the old one is tidied away when next sent to", async () => {
     const fresh = device("shared-browser-again");
     actAs(B);
-    const before = await everything(A);
+    const before = await devicesOf(A);
 
     expect(await enableThisDevice(sharedBrowser(fresh), {}, enableDevicePush)).toEqual({
       ok: true,
     });
 
-    expect(await everything(A)).toEqual(before);
+    expect(await devicesOf(A)).toEqual(before);
     expect(await endpointsOf(B)).toEqual([bPhone.endpoint, fresh.endpoint]);
 
-    // The push service now reports the dropped endpoint gone.
     pushService.sendNotification.mockImplementation(async (to) => {
       if (to.endpoint === aPhone.endpoint) throw Object.assign(new Error(), { statusCode: 410 });
     });

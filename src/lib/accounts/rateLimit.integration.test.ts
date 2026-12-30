@@ -6,9 +6,6 @@ import { prisma } from "@/lib/db";
 
 import { createLoginLimiter, pruneLoginFailures } from "./rateLimit";
 
-// Live-database tests of the attempt limiter, on a clock the test moves by hand. Every test uses
-// its own IPs and usernames, so counters never carry over from one to another.
-
 const RUN = `rl-${process.pid}-${Date.now()}`;
 let sequence = 0;
 const newIp = () => `${RUN}-ip-${++sequence}`;
@@ -25,19 +22,17 @@ function startClock() {
 
 type Clock = ReturnType<typeof startClock>;
 
-/** `count` admitted attempts from one IP, each against a different username. */
 async function failFromIp({ limiter }: Clock, ip: string, count: number) {
   for (let i = 0; i < count; i++) {
-    expect(await limiter.admit(ip, newUsername())).toBe(true);
+    expect(await limiter.admitAndRecordFailure(ip, newUsername())).toBe(true);
   }
 }
 
-/** Asserts the IP may try again after exactly `delay`, and uses that attempt up as a failure. */
-async function expectBackoff(clock: Clock, ip: string, delay: number) {
+async function expectBackoffThenFail(clock: Clock, ip: string, delay: number) {
   clock.advance(delay - 1);
-  expect(await clock.limiter.admit(ip, newUsername())).toBe(false);
+  expect(await clock.limiter.admitAndRecordFailure(ip, newUsername())).toBe(false);
   clock.advance(1);
-  expect(await clock.limiter.admit(ip, newUsername())).toBe(true);
+  expect(await clock.limiter.admitAndRecordFailure(ip, newUsername())).toBe(true);
 }
 
 afterAll(async () => {
@@ -52,7 +47,7 @@ describe("per-IP backoff", () => {
     await failFromIp(clock, ip, 5);
 
     for (const seconds of [1, 2, 4, 8, 16, 32, 64, 128, 256, 300]) {
-      await expectBackoff(clock, ip, seconds * SECOND);
+      await expectBackoffThenFail(clock, ip, seconds * SECOND);
     }
   });
 
@@ -61,13 +56,12 @@ describe("per-IP backoff", () => {
     const ip = newIp();
     await failFromIp(clock, ip, 5);
     for (const seconds of [1, 2, 4, 8, 16, 32, 64, 128, 256]) {
-      await expectBackoff(clock, ip, seconds * SECOND);
+      await expectBackoffThenFail(clock, ip, seconds * SECOND);
     }
 
-    // Well over the 15 minutes and the hour after which the first failures stop counting.
     for (let i = 0; i < 30; i++) {
       await pruneLoginFailures(clock.now());
-      await expectBackoff(clock, ip, 5 * MINUTE);
+      await expectBackoffThenFail(clock, ip, 5 * MINUTE);
     }
   });
 
@@ -75,11 +69,11 @@ describe("per-IP backoff", () => {
     const clock = startClock();
     const ip = newIp();
     await failFromIp(clock, ip, 5);
-    await expectBackoff(clock, ip, 1 * SECOND);
+    await expectBackoffThenFail(clock, ip, 1 * SECOND);
     clock.advance(15 * MINUTE);
 
     await failFromIp(clock, ip, 5);
-    await expectBackoff(clock, ip, 1 * SECOND);
+    await expectBackoffThenFail(clock, ip, 1 * SECOND);
   });
 
   it("leaves other IPs alone", async () => {
@@ -95,16 +89,14 @@ describe("per-IP backoff", () => {
     await failFromIp(clock, ip, 4);
     clock.advance(15 * MINUTE);
 
-    // The four are too old to join these: five more attempts before any wait.
     await failFromIp(clock, ip, 5);
-    await expectBackoff(clock, ip, 1 * SECOND);
+    await expectBackoffThenFail(clock, ip, 1 * SECOND);
   });
 });
 
-/** `count` admitted attempts at one username, each from a different IP. */
 async function failForUsername({ limiter }: Clock, username: string, count: number) {
   for (let i = 0; i < count; i++) {
-    expect(await limiter.admit(newIp(), username)).toBe(true);
+    expect(await limiter.admitAndRecordFailure(newIp(), username)).toBe(true);
   }
 }
 
@@ -114,11 +106,11 @@ describe("per-username deny window", () => {
     const username = newUsername();
     await failForUsername(clock, username, 20);
 
-    expect(await clock.limiter.admit(newIp(), username)).toBe(false);
+    expect(await clock.limiter.admitAndRecordFailure(newIp(), username)).toBe(false);
     clock.advance(15 * MINUTE - 1);
-    expect(await clock.limiter.admit(newIp(), username)).toBe(false);
+    expect(await clock.limiter.admitAndRecordFailure(newIp(), username)).toBe(false);
     clock.advance(1);
-    expect(await clock.limiter.admit(newIp(), username)).toBe(true);
+    expect(await clock.limiter.admitAndRecordFailure(newIp(), username)).toBe(true);
   });
 
   it("reopens on a further failure within the hour", async () => {
@@ -128,7 +120,7 @@ describe("per-username deny window", () => {
     clock.advance(15 * MINUTE);
     await failForUsername(clock, username, 1);
 
-    expect(await clock.limiter.admit(newIp(), username)).toBe(false);
+    expect(await clock.limiter.admitAndRecordFailure(newIp(), username)).toBe(false);
   });
 
   it("is for that username only", async () => {
@@ -146,10 +138,9 @@ describe("per-username deny window", () => {
     await failForUsername(clock, username, 18);
     clock.advance(30 * MINUTE);
 
-    // The first is now an hour old, so this is the 19th failure within the hour, not the 20th.
     await failForUsername(clock, username, 1);
     await failForUsername(clock, username, 1);
-    expect(await clock.limiter.admit(newIp(), username)).toBe(false);
+    expect(await clock.limiter.admitAndRecordFailure(newIp(), username)).toBe(false);
   });
 });
 
@@ -160,11 +151,11 @@ describe("an attempt the limiter refuses", () => {
     await failFromIp(clock, ip, 5);
 
     for (let i = 0; i < 30; i++) {
-      expect(await clock.limiter.admit(ip, newUsername())).toBe(false);
+      expect(await clock.limiter.admitAndRecordFailure(ip, newUsername())).toBe(false);
     }
 
-    await expectBackoff(clock, ip, 1 * SECOND);
-    await expectBackoff(clock, ip, 2 * SECOND);
+    await expectBackoffThenFail(clock, ip, 1 * SECOND);
+    await expectBackoffThenFail(clock, ip, 2 * SECOND);
   });
 
   it("doesn't count toward the username when the IP's backoff refused it", async () => {
@@ -173,7 +164,7 @@ describe("an attempt the limiter refuses", () => {
     const username = newUsername();
     await failFromIp(clock, ip, 5);
 
-    for (let i = 0; i < 30; i++) await clock.limiter.admit(ip, username);
+    for (let i = 0; i < 30; i++) await clock.limiter.admitAndRecordFailure(ip, username);
 
     await failForUsername(clock, username, 20);
   });
@@ -186,7 +177,7 @@ describe("an attempt the limiter refuses", () => {
 
     clock.advance(10 * MINUTE);
     for (let i = 0; i < 30; i++) {
-      expect(await clock.limiter.admit(ip, username)).toBe(false);
+      expect(await clock.limiter.admitAndRecordFailure(ip, username)).toBe(false);
     }
 
     await failFromIp(clock, ip, 5);
@@ -203,23 +194,51 @@ describe("a simultaneous burst", () => {
     const ip = newIp();
 
     const answers = await Promise.all(
-      Array.from({ length: 40 }, () => limiter.admit(ip, newUsername())),
+      Array.from({ length: 40 }, () => limiter.admitAndRecordFailure(ip, newUsername())),
     );
 
     expect(admitted(answers)).toBe(5);
   });
 
   it("gets no more than 20 attempts at one username, even across limiter instances", async () => {
-    // The login form and the Auth.js route can each hold their own copy of the module.
     const first = startClock().limiter;
     const second = startClock().limiter;
     const username = newUsername();
 
     const answers = await Promise.all(
-      Array.from({ length: 60 }, (_, i) => (i % 2 ? first : second).admit(newIp(), username)),
+      Array.from({ length: 60 }, (_, i) =>
+        (i % 2 ? first : second).admitAndRecordFailure(newIp(), username),
+      ),
     );
 
     expect(admitted(answers)).toBe(20);
+  });
+});
+
+describe("a simultaneous burst across separate database connection pools", () => {
+  function newPool() {
+    return new PrismaClient({
+      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 4 }),
+    });
+  }
+
+  it("gets no more than 5 attempts out of one IP, as with several app processes", async () => {
+    const pools = [newPool(), newPool(), newPool()];
+    try {
+      const frozen = new Date();
+      const limiters = pools.map((pool) => createLoginLimiter(() => frozen, pool));
+      const ip = newIp();
+
+      const answers = await Promise.all(
+        Array.from({ length: 30 }, (_, i) =>
+          limiters[i % limiters.length].admitAndRecordFailure(ip, newUsername()),
+        ),
+      );
+
+      expect(answers.filter(Boolean)).toHaveLength(5);
+    } finally {
+      await Promise.all(pools.map((pool) => pool.$disconnect()));
+    }
   });
 });
 
@@ -230,18 +249,15 @@ describe("pruning", () => {
     const clock = startClock();
     const ip = newIp();
     const username = newUsername();
-    // 19 failures, then the 20th 59 minutes on: it opens a deny window that still rests on the
-    // first 19 when they are 74 minutes old.
-    for (let i = 0; i < 19; i++) await clock.limiter.admit(newIp(), username);
+    for (let i = 0; i < 19; i++) await clock.limiter.admitAndRecordFailure(newIp(), username);
     clock.advance(59 * MINUTE);
-    expect(await clock.limiter.admit(ip, username)).toBe(true);
+    expect(await clock.limiter.admitAndRecordFailure(ip, username)).toBe(true);
     clock.advance(15 * MINUTE - 1);
 
     await pruneLoginFailures(clock.now());
 
-    expect(await clock.limiter.admit(newIp(), username)).toBe(false);
+    expect(await clock.limiter.admitAndRecordFailure(newIp(), username)).toBe(false);
 
-    // 75 minutes after that 20th failure, nothing can depend on it.
     clock.advance(60 * MINUTE + 1);
     await pruneLoginFailures(clock.now());
 
@@ -250,16 +266,26 @@ describe("pruning", () => {
 });
 
 describe("when the limiter's storage is unavailable", () => {
-  it("admits nothing: the attempt fails instead", async () => {
+  async function attemptWithStorageDown() {
     const unreachable = new PrismaClient({
       adapter: new PrismaPg({ connectionString: "postgresql://nobody:x@127.0.0.1:1/none" }),
     });
-    const down = createLoginLimiter(() => new Date(), unreachable);
+    try {
+      const down = createLoginLimiter(() => new Date(), unreachable);
+      return await down.admitAndRecordFailure(newIp(), newUsername());
+    } finally {
+      await unreachable.$disconnect();
+    }
+  }
 
-    await expect(down.admit(newIp(), newUsername())).rejects.toThrow();
-    // And the failure doesn't jam the queue for later attempts.
-    expect(await startClock().limiter.admit(newIp(), newUsername())).toBe(true);
-    await unreachable.$disconnect();
+  it("admits nothing: the attempt fails instead", async () => {
+    await expect(attemptWithStorageDown()).rejects.toThrow();
+  });
+
+  it("doesn't jam the admission queue for the attempts after it", async () => {
+    await expect(attemptWithStorageDown()).rejects.toThrow();
+
+    expect(await startClock().limiter.admitAndRecordFailure(newIp(), newUsername())).toBe(true);
   });
 });
 
@@ -268,14 +294,14 @@ describe("a successful login", () => {
     const clock = startClock();
     const ip = newIp();
     const username = newUsername();
-    for (let i = 0; i < 5; i++) await clock.limiter.admit(ip, username);
+    for (let i = 0; i < 5; i++) await clock.limiter.admitAndRecordFailure(ip, username);
     clock.advance(1 * SECOND);
-    expect(await clock.limiter.admit(ip, username)).toBe(true);
+    expect(await clock.limiter.admitAndRecordFailure(ip, username)).toBe(true);
 
-    await clock.limiter.succeeded(ip, username);
+    await clock.limiter.forgiveFailures(ip, username);
 
     await failFromIp(clock, ip, 5);
-    await expectBackoff(clock, ip, 1 * SECOND);
+    await expectBackoffThenFail(clock, ip, 1 * SECOND);
   });
 
   it("keeps the IP's failures against other usernames", async () => {
@@ -284,11 +310,10 @@ describe("a successful login", () => {
     const own = newUsername();
     await failFromIp(clock, ip, 4);
 
-    // Signing into an account of one's own must not buy more guesses at others.
-    expect(await clock.limiter.admit(ip, own)).toBe(true);
-    await clock.limiter.succeeded(ip, own);
+    expect(await clock.limiter.admitAndRecordFailure(ip, own)).toBe(true);
+    await clock.limiter.forgiveFailures(ip, own);
 
     await failFromIp(clock, ip, 1);
-    expect(await clock.limiter.admit(ip, newUsername())).toBe(false);
+    expect(await clock.limiter.admitAndRecordFailure(ip, newUsername())).toBe(false);
   });
 });

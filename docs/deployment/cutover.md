@@ -66,7 +66,9 @@ The newest applied migration says how far the upgrade has to go. The steps are t
 | Older than `20261026000000_assignment_model` | From before the overhaul | Converts calendar events to Assignments and **drops the rest** ([assignment-migration.md](assignment-migration.md)), then everything below |
 | `20261026000000…` to `20261123000000…` | `main`, or an earlier point of the overhaul | Adds logins and the `app_runtime` database user, and **purges mail data** |
 | `20261204000000…` to `20261204000200…` | `mydaylab-overhaul`, or an earlier point of the hardening | **Purges mail data**; may already have a username (step 8) |
-| `20261204000300…` or newer | Already hardened | Nothing destructive |
+| `20261204000300…` to `20261209000000…` | Already hardened | **Drops the unused tables and columns, converts three columns and deletes any Fitness row naming another account's Exercise** ([schema-cleanup.md](schema-cleanup.md)) |
+| `20261210000000…` to `20261210000400…` | Partly cleaned up | **Deletes any Fitness row naming another account's Exercise** ([schema-cleanup.md](schema-cleanup.md)) |
+| `20261211000000…` or newer | Already cleaned up | Nothing destructive |
 
 ## 4. Dump the database
 
@@ -86,7 +88,7 @@ Then list what has to survive, to compare against in step 10. The same query wor
 
 ```bash
 cat > inventory.sql <<'SQL'
-SELECT 'SELECT ''course'', c."name", c."code", coalesce(to_jsonb(c)->>''daysOfWeek'', ''[]''), coalesce(to_jsonb(c)->>''startTime'', ''''), coalesce(to_jsonb(c)->>''endTime'', ''''), to_jsonb(c)->>''location'' FROM "Course" c'
+SELECT 'SELECT ''course'', c."name", c."code", (SELECT coalesce(string_agg(CASE "day" WHEN ''1'' THEN ''MONDAY'' WHEN ''2'' THEN ''TUESDAY'' WHEN ''3'' THEN ''WEDNESDAY'' WHEN ''4'' THEN ''THURSDAY'' WHEN ''5'' THEN ''FRIDAY'' ELSE "day" END, '','' ORDER BY "position"), '''') FROM jsonb_array_elements_text(coalesce(to_jsonb(c)->''daysOfWeek'', ''[]'')) WITH ORDINALITY AS "meeting"("day", "position")), coalesce(to_jsonb(c)->>''startTime'', ''''), coalesce(to_jsonb(c)->>''endTime'', ''''), to_jsonb(c)->>''location'' FROM "Course" c'
 \gexec
 SELECT 'SELECT ''assignment'', c."name", a."title", a."dueAt", md5(coalesce(a."notes", '''')) FROM "Assignment" a JOIN "Course" c ON c."id" = a."courseId"'
 WHERE to_regclass('public."Assignment"') IS NOT NULL
@@ -154,10 +156,12 @@ docker compose logs role-password      # "app_runtime password set."
 docker compose ps -a                   # mydaylab and mydaylab-db healthy, worker up, the two one-shot steps Exited (0)
 ```
 
-Check the purge; both counts must be 0:
+Check that the purge left nothing: the mail tables are emptied by one migration and dropped by a later one in the same `up`, so the count must be 0:
 
 ```bash
-docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SELECT count(*) AS leftover_mail_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('Account', 'NotificationItem', 'MailSyncState');
+SQL
 ```
 
 If the app's address changed (it did, if you reached the old one over Tailscale), forget the devices registered for the old one, so they stop receiving Reminders that link nowhere. You enable them again afterwards:

@@ -1,9 +1,11 @@
 import type { ActionResult } from "@/lib/actionResult";
 import { prisma } from "@/lib/db";
 
-import { parseProfileInput, type ProfileInput } from "./validation";
+import { asTimeOfDay } from "@/lib/time";
 
-export async function getProfile(userId: string): Promise<ProfileInput> {
+import { parseProfileInput, type Profile, type ProfileInput } from "./validation";
+
+export async function getProfile(userId: string): Promise<Profile> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -16,10 +18,13 @@ export async function getProfile(userId: string): Promise<ProfileInput> {
       remindersEnabled: true,
     },
   });
-  return user;
+  return {
+    ...user,
+    morningReminderTime: asTimeOfDay(user.morningReminderTime),
+    lastChanceReminderTime: asTimeOfDay(user.lastChanceReminderTime),
+  };
 }
 
-/** Validates and saves the Settings profile and reminder preferences. */
 export async function updateProfile(
   userId: string,
   input: ProfileInput,

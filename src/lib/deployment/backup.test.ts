@@ -5,17 +5,11 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-// The nightly backup script (issue #32), run as it ships with stand-ins for `docker` and `restic`.
-// Whether the real tools behave as the stand-ins do can only be checked with Docker; see
-// docs/deployment/backups.md.
-
 const root = path.resolve(__dirname, "../../..");
 const script = path.join(root, "deploy/backup/mydaylab-backup.sh").replaceAll("\\", "/");
 
-// Linux and Git Bash have `sh`; a bare Windows shell may not.
 const hasSh = spawnSync("sh", ["-c", "exit 0"]).status === 0;
 
-// `docker`: records its arguments; `pg_dump` prints a dump, `pg_restore` reads one.
 const DOCKER = `#!/bin/sh
 echo "docker $*" >>"$FAKE/calls"
 pwd >>"$FAKE/folders"
@@ -33,7 +27,6 @@ esac
 exit 99
 `;
 
-// `restic`: records its arguments and keeps a copy of the file it was asked to back up.
 const RESTIC = `#!/bin/sh
 echo "restic $*" >>"$FAKE/calls"
 for last; do :; done

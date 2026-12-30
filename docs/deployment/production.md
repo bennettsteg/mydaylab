@@ -1,6 +1,6 @@
 # The production stack
 
-`docker-compose.yml` runs StudyDesk and its database on the VM. Nothing publishes a port: the app is reached only through the host's separately run Cloudflare tunnel, on a public HTTPS address, behind the login ([ADR-0004](../adr/0004-public-https-through-the-hosts-tunnel.md)).
+`docker-compose.yml` runs MyDayLab and its database on the VM. Nothing publishes a port: the app is reached only through the host's separately run Cloudflare tunnel, on a public HTTPS address, behind the login ([ADR-0004](../adr/0004-public-https-through-the-hosts-tunnel.md)).
 
 ```
 browser ──https──▶ Cloudflare ──tunnel──▶ cloudflared (run separately on the host)
@@ -87,7 +87,7 @@ Things that do not update themselves:
 **Migrations run on their own.** `migrate` applies every pending migration on the next `up`, so a merge to `main` changes the production schema within the updater's next run. A destructive migration can't be undone without a dump, and the nightly backup is up to a day old. So **before merging a pull request that removes data or columns**, dump the database. This is what that applies to:
 
 - any pull request whose migration or description says data or columns are removed;
-- the later migration that drops the leftover mail tables (not yet released).
+- the schema cleanup, which drops the leftover tables and columns and converts three columns and adds the Fitness ownership keys ([schema-cleanup.md](schema-cleanup.md)).
 
 If in doubt, dump: it takes seconds.
 

@@ -1,6 +1,6 @@
-# Installing StudyDesk as an app
+# Installing MyDayLab as an app
 
-StudyDesk is an installable PWA: it gets its own icon and opens in its own window with no browser address bar. Installing needs the app's HTTPS address ([production.md](production.md)), written `https://<your hostname>` below. Over plain HTTP the browser will not offer to install.
+MyDayLab is an installable PWA: it gets its own icon and opens in its own window with no browser address bar. Installing needs the app's HTTPS address ([production.md](production.md)), written `https://<your hostname>` below. Over plain HTTP the browser will not offer to install.
 
 ## iPhone / iPad (Safari)
 
@@ -8,8 +8,8 @@ Requires iOS or iPadOS 16.4 or later (needed for Reminders; installing itself wo
 
 1. Open `https://<your hostname>` in Safari and sign in.
 2. Tap the **Share** button (square with an arrow), scroll down, tap **Add to Home Screen**.
-3. Leave the name as "StudyDesk" and tap **Add**.
-4. Open StudyDesk from the new cap icon on the Home Screen. It opens full-screen without Safari's bars.
+3. Leave the name as "MyDayLab" and tap **Add**.
+4. Open MyDayLab from the new atom icon on the Home Screen. It opens full-screen without Safari's bars.
 
 Notes:
 
@@ -25,15 +25,15 @@ Both are Chromium-based and install the same way.
 
 1. Open `https://<your hostname>`.
 2. Menu (`...`), **Apps**, **Install this site as an app** (or click the install icon at the right end of the address bar).
-3. Confirm **Install**. StudyDesk opens in its own window and gets a Start menu / app launcher entry.
+3. Confirm **Install**. MyDayLab opens in its own window and gets a Start menu / app launcher entry.
 
 **Brave**
 
 1. Open `https://<your hostname>`.
-2. Menu (hamburger), **Save and share**, **Install StudyDesk...** (or click the install icon in the address bar).
-3. Confirm **Install**. StudyDesk opens in its own window.
+2. Menu (hamburger), **Save and share**, **Install MyDayLab...** (or click the install icon in the address bar).
+3. Confirm **Install**. MyDayLab opens in its own window.
 
-To uninstall, use the app window's menu (`...`), **Uninstall StudyDesk**, or remove it from your OS app list.
+To uninstall, use the app window's menu (`...`), **Uninstall MyDayLab**, or remove it from your OS app list.
 
 ## Reminders (push)
 
@@ -41,13 +41,13 @@ Once the app is installed, enable Reminders from Settings. Server keys, per-devi
 
 ## What happens when the server is unreachable
 
-If the installed app can't reach the server (the device is offline, or the app is down), it shows a "Can't reach StudyDesk" screen instead of a blank browser error. Tap **Try again**; the page also reloads on its own when the device reconnects. If the tunnel itself is down, Cloudflare shows its own error page instead.
+If the installed app can't reach the server (the device is offline, or the app is down), it shows a "Can't reach MyDayLab" screen instead of a blank browser error. Tap **Try again**; the page also reloads on its own when the device reconnects. If the tunnel itself is down, Cloudflare shows its own error page instead.
 
 The app is online-only. The service worker caches only that one offline screen. It never stores your data and there is no offline reading or editing.
 
 ## Updating the service worker
 
-`/sw.js` is served with `Cache-Control: no-cache`, so browsers pick up a new version on the next visit. If you change `public/offline.html`, bump `OFFLINE_CACHE` in `public/sw.js` (it is `studydesk-offline-v2` now) so installed copies drop the old page.
+`/sw.js` is served with `Cache-Control: no-cache`, so browsers pick up a new version on the next visit. If you change `public/offline.html`, bump `OFFLINE_CACHE` in `public/sw.js` (it is `mydaylab-offline-v3` now) so installed copies drop the old page. `src/lib/pwa/service-worker.test.ts` fails until you do, and tells you which pin to update.
 
 ## Regenerating the icons
 

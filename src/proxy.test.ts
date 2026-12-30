@@ -16,7 +16,6 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-/** Runs a request through the proxy the way Next would. */
 async function run(path: string, init?: ConstructorParameters<typeof NextRequest>[1]) {
   const { proxy } = await import("@/proxy");
   return proxy(new NextRequest(`${ORIGIN}${path}`, init), {} as NextFetchEvent);
@@ -27,7 +26,6 @@ const passedThrough = (response: Response) => response.headers.get("x-middleware
 
 const COOKIE = "authjs.session-token";
 
-/** A session cookie as signing in would set it. */
 async function sessionCookie({ secret = SECRET, maxAge = 3600 } = {}) {
   const token = await encode({
     token: { sub: "some-user", sessionVersion: 0 },
@@ -70,7 +68,6 @@ describe("proxy without a session", () => {
     "/offline.html",
     "/favicon.ico",
     "/icons/icon-192.png",
-    // The login page's own scripts, styles and fonts.
     "/_next/static/chunks/main.js",
   ])("lets %s through", async (path) => {
     expect(passedThrough(await run(path))).toBe(true);

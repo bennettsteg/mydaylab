@@ -1,17 +1,12 @@
-/**
- * Converting a local wall-clock reading in an IANA timezone to an absolute instant. Pure:
- * the timezone is an argument (the student's `User.timezone`), so the result never depends
- * on the browser's or the server's own zone.
- */
-
-import { zonedFormatter } from "./formatters";
+import { cachedZonedFormatter } from "./formatters";
+import type { LocalDate } from "./plainDay";
+import type { TimeOfDay } from "./timeOfDay";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** `timeZone`'s offset from UTC in milliseconds at `instant` (positive east of UTC). */
 function offsetAt(instant: number, timeZone: string): number {
   const parts: Record<string, number> = {};
-  for (const part of zonedFormatter("en-US", timeZone, {
+  for (const part of cachedZonedFormatter("en-US", timeZone, {
     year: "numeric",
     month: "numeric",
     day: "numeric",
@@ -33,6 +28,21 @@ function offsetAt(instant: number, timeZone: string): number {
   return wallAsUtc - Math.floor(instant / 1000) * 1000;
 }
 
+function candidateInstants(wallAsUtc: number, timeZone: string): number[] {
+  const offsetsWithinADay = new Set([
+    offsetAt(wallAsUtc - DAY_MS, timeZone),
+    offsetAt(wallAsUtc + DAY_MS, timeZone),
+  ]);
+  return [...offsetsWithinADay]
+    .map((offset) => wallAsUtc - offset)
+    .filter((candidate) => offsetAt(candidate, timeZone) === wallAsUtc - candidate)
+    .sort((a, b) => a - b);
+}
+
+function resolveSpringForwardGap(wallAsUtc: number, timeZone: string): number {
+  return wallAsUtc - offsetAt(wallAsUtc - DAY_MS, timeZone);
+}
+
 /**
  * The instant at which the clocks in `timeZone` read `day` (`YYYY-MM-DD`) and `time`
  * (`HH:mm`). Daylight saving is handled: a wall-clock time repeated by the autumn change
@@ -40,7 +50,7 @@ function offsetAt(instant: number, timeZone: string): number {
  * by the length of the gap (02:30 becomes 03:30). Throws `RangeError` on a malformed day
  * or time.
  */
-export function zonedTimeToInstant(day: string, time: string, timeZone: string): Date {
+export function zonedTimeToInstant(day: LocalDate, time: TimeOfDay, timeZone: string): Date {
   const dayMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(time);
   if (!dayMatch || !timeMatch) throw new RangeError(`Invalid local date/time: "${day}" "${time}"`);
@@ -50,18 +60,8 @@ export function zonedTimeToInstant(day: string, time: string, timeZone: string):
     throw new RangeError(`Invalid local date/time: "${day}" "${time}"`);
   }
 
-  // The wall-clock reading as if it were UTC; subtracting the zone's offset gives the instant.
-  // A zone has at most one offset change within a day, so the offsets a day either side of
-  // the reading are the only candidates.
   const wallAsUtc = Date.UTC(year, month - 1, date, hours, minutes);
-  const before = offsetAt(wallAsUtc - DAY_MS, timeZone);
-  const after = offsetAt(wallAsUtc + DAY_MS, timeZone);
-
-  const valid = [...new Set([before, after])]
-    .map((offset) => wallAsUtc - offset)
-    .filter((candidate) => offsetAt(candidate, timeZone) === wallAsUtc - candidate)
-    .sort((a, b) => a - b);
-
-  // No valid candidate means the reading falls in a spring-forward gap.
-  return new Date(valid.length > 0 ? valid[0] : wallAsUtc - before);
+  return new Date(
+    candidateInstants(wallAsUtc, timeZone).at(0) ?? resolveSpringForwardGap(wallAsUtc, timeZone),
+  );
 }

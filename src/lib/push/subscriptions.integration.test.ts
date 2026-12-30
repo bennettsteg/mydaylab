@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { asId } from "@/lib/ids";
 
 import {
   listSubscriptions,
@@ -8,8 +9,6 @@ import {
   removeSubscription,
   type PushSubscriptionInput,
 } from "./subscriptions";
-
-// Live-database tests: dedicated users are created in setup and deleted in teardown.
 
 const RUN = `${process.pid}-${Date.now()}`;
 const USER_ID = `push-sub-test-${RUN}`;
@@ -60,7 +59,7 @@ describe("push subscription registration", () => {
     await registerSubscription(USER_ID, phone);
     await registerSubscription(USER_ID, laptop);
 
-    await removeSubscription(USER_ID, phone.endpoint);
+    await removeSubscription(USER_ID, asId(phone.endpoint));
 
     expect((await listSubscriptions(USER_ID)).map((s) => s.endpoint)).toEqual([laptop.endpoint]);
   });
@@ -68,7 +67,7 @@ describe("push subscription registration", () => {
   it("never removes another user's device", async () => {
     await registerSubscription(OTHER_USER_ID, phone);
 
-    await removeSubscription(USER_ID, phone.endpoint);
+    await removeSubscription(USER_ID, asId(phone.endpoint));
 
     expect((await listSubscriptions(OTHER_USER_ID)).map((s) => s.endpoint)).toEqual([phone.endpoint]);
   });

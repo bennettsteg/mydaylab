@@ -1,11 +1,11 @@
 # Removing Microsoft and mail: the data purge
 
-StudyDesk no longer has any Microsoft or Outlook mail feature. Migration `prisma/migrations/20261204000300_purge_external_account_data` deletes what that feature stored:
+MyDayLab no longer has any Microsoft or Outlook mail feature. Migration `prisma/migrations/20261204000300_purge_external_account_data` deletes what that feature stored:
 
 - every `Account` row (the Microsoft access, refresh and ID tokens)
 - every `NotificationItem` row (the synced emails)
 
-**It is irreversible.** The only way back is a database dump taken beforehand. The tables themselves, and the sync bookkeeping in `MailSyncState`, are left in place; dropping them is a separate, later change. Nothing else is touched.
+**It is irreversible.** The only way back is a database dump taken beforehand. This migration deletes rows only. The tables themselves and the sync bookkeeping in `MailSyncState` are dropped by a later migration, `20261210000000_drop_unused_leftovers` ([schema-cleanup.md](schema-cleanup.md)), which runs right after it on a database that has neither yet. Nothing else is touched.
 
 This page is only needed when upgrading an install that had the feature. On a new database the migration deletes nothing. Moving an old install onto the production stack is [cutover.md](cutover.md), which covers steps 1 and 2 here; steps 3 and 4 still apply.
 
@@ -31,10 +31,12 @@ Deploy the production stack on that data ([production.md](production.md); to imp
 docker compose logs migrate   # expect "All migrations have been successfully applied."
 ```
 
-Check that both tables are empty (both counts must be 0):
+Check that the tables are gone, so nothing of the mail data is left in them (the count must be 0):
 
 ```bash
-docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM \"Account\") AS accounts, (SELECT count(*) FROM \"NotificationItem\") AS emails;"'
+docker compose exec -T mydaylab-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SELECT count(*) AS leftover_mail_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('Account', 'NotificationItem', 'MailSyncState');
+SQL
 ```
 
 Then:
@@ -47,7 +49,7 @@ Then:
 
 **Deleting the database rows does not revoke tokens that were already issued.** A copy of one (in a dump, a backup or a disk image) can still be used until Microsoft stops accepting it. Do both of these:
 
-1. **Delete the Entra app registration** (Microsoft Entra admin center, **App registrations**, your StudyDesk app, **Delete**). If you want to keep the registration, delete its client secret under **Certificates & secrets** instead, and remove the redirect URI `<AUTH_URL>/api/auth/callback/microsoft-entra-id`.
+1. **Delete the Entra app registration** (Microsoft Entra admin center, **App registrations**, your MyDayLab app, **Delete**). If you want to keep the registration, delete its client secret under **Certificates & secrets** instead, and remove the redirect URI `<AUTH_URL>/api/auth/callback/microsoft-entra-id`.
 2. **Remove the app's access to your Microsoft account**: for a personal account, <https://account.live.com/consent/Manage>. This withdraws the consent the tokens were issued under.
 
 An access token that was already issued can keep working until it expires on its own.

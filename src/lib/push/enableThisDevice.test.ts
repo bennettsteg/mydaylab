@@ -7,10 +7,6 @@ const OPTIONS = { userVisibleOnly: true };
 
 const HELD: RegisterResult = { ok: false, error: "held", heldByAnotherAccount: true };
 
-/**
- * A browser's push manager: one subscription at a time, handed back by subscribe() until it is
- * unsubscribed, after which the next one has a new endpoint.
- */
 function fakeBrowser() {
   let made = 0;
   let current: { endpoint: string } | null = null;
@@ -37,7 +33,6 @@ function fakeBrowser() {
   return manager;
 }
 
-/** A server that answers with `results` in turn (then ok) and records what it was sent. */
 function fakeServer(...results: RegisterResult[]) {
   const received: PushSubscriptionInput[] = [];
   const register = async (input: PushSubscriptionInput): Promise<RegisterResult> => {

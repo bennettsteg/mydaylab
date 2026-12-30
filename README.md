@@ -1,6 +1,6 @@
-# StudyDesk
+# MyDayLab
 
-A personal dashboard for one student: courses, assignments and grades entered by hand, and daily push Reminders for assignments due today. It is self-hosted with Docker on a VM, reached on a public HTTPS address through the host's Cloudflare tunnel, and installed as an app (PWA) on the student's own devices. It is not a multi-tenant service: there is no sign-up, though more than one account can be created on the server. Everything requires a username and password login.
+A personal app with two Sub-apps behind one login ([ADR-0005](docs/adr/0005-one-app-two-sub-apps.md)); signing in lands on the Hub, where you choose one. **Student** (under `/student`) is a dashboard for courses, assignments and grades entered by hand, with daily push Reminders for assignments due today. **Fitness** (under `/fitness`) is a strength-training log: Exercises, Workouts, logging a session with a Previous column, a month calendar of past Logs and a per-Exercise Progress chart. It is self-hosted with Docker on a VM, reached on a public HTTPS address through the host's Cloudflare tunnel, and installed as an app (PWA) on the operator's own devices. It is not a multi-tenant service: there is no sign-up, though more than one account can be created on the server. Everything requires a username and password login.
 
 Built with Next.js, Prisma 7 + Postgres, NextAuth (username and password) and Web Push. Domain terms are defined in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and code conventions in [CLAUDE.md](CLAUDE.md).
 
@@ -49,7 +49,7 @@ The `worker` service runs two ticks: a Reminders check every 5 minutes, and an h
 
 ### Updating and migrations
 
-Merging a pull request to `main` is the release: CI publishes `latest`, the VM pulls it and recreates the stack, and the `migrate` service applies pending migrations then. Nobody enters a tag; what is allowed onto `main` is guarded by the repository's branch protection. **Before merging a pull request with a destructive migration, dump the database**: [production.md](docs/deployment/production.md), "Releases". Two migrations so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)) and the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
+Merging a pull request to `main` is the release: CI publishes `latest`, the VM pulls it and recreates the stack, and the `migrate` service applies pending migrations then. Nobody enters a tag; what is allowed onto `main` is guarded by the repository's branch protection. **Before merging a pull request with a destructive migration, dump the database**: [production.md](docs/deployment/production.md), "Releases". Three changes so far are destructive: the Assignment model ([assignment-migration.md](docs/deployment/assignment-migration.md)), the data purge, irreversible without that dump ([external-data-purge.md](docs/deployment/external-data-purge.md)), and the schema cleanup that drops unused tables, converts three columns and adds the Fitness ownership keys ([schema-cleanup.md](docs/deployment/schema-cleanup.md)). The nightly backup covers only the database: keep your own copy of `.env` (especially the VAPID keys) and of the backup's repository password off the VM.
 
 ### Deployment docs
 
@@ -63,4 +63,5 @@ Merging a pull request to `main` is the release: CI publishes `latest`, the VM p
 - [cutover.md](docs/deployment/cutover.md): moving an existing instance's data onto the production stack, once, with verification and rollback
 - [assignment-migration.md](docs/deployment/assignment-migration.md): backup, migrate and roll back the Assignment model change
 - [external-data-purge.md](docs/deployment/external-data-purge.md): the irreversible data purge, what to dump first and what to revoke externally
+- [schema-cleanup.md](docs/deployment/schema-cleanup.md): the dropped tables and columns and the three converted columns, what to dump first and how to roll back
 - [manual-verification.md](docs/deployment/manual-verification.md): the real-device checklist to run after deploying

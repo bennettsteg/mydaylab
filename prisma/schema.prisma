@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,127 +7,66 @@ datasource db {
   provider = "postgresql"
 }
 
-// --- Auth.js (NextAuth) standard models ---
-// Shaped by the database adapter the app no longer uses. Sign-in is stateless (JWT), so
-// `Account` (emptied by migration 20261204000300), `Session` and `VerificationToken` are
-// unused; dropping them is a separate, later change.
-
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
+  id   String  @id @default(cuid())
+  name String?
 
-  // Owner credentials (issue #20). Set only by `cli/account.ts`'s subcommands, never over
-  // HTTP. `username`/`passwordHash` are both null until the CLI's bootstrap case runs.
-  // `sessionVersion` is bumped by set-password/disable/enable so existing sessions can be
-  // invalidated; `disabled` blocks login without deleting the account's data.
-  username       String?  @unique
+  username       String? @unique
   passwordHash   String?
-  sessionVersion Int      @default(0)
-  disabled       Boolean  @default(false)
+  sessionVersion Int     @default(0)
+  disabled       Boolean @default(false)
 
-  // Profile and reminder preferences (Settings). `name` above is the Profile's full name;
-  // `email`, `emailVerified` and `image` are unused.
-  program          String?
-  // Free-text Term label shown in page headers and the Dashboard greeting; not an entity.
-  termLabel        String?
-  // IANA timezone name. Anchors "due today" and both Reminder times of day, wherever the server runs.
+  program                String?
+  termLabel              String?
   timezone               String  @default("America/Chicago")
-  // Local wall-clock time of day (in `timezone`) for the Morning Reminder, "HH:mm".
   morningReminderTime    String  @default("08:00")
-  // Local wall-clock time of day (in `timezone`) for the Last-chance Reminder, "HH:mm".
   lastChanceReminderTime String  @default("23:30")
-  // Overall Reminder switch (both kinds); per-device push subscriptions are separate and
-  // survive turning it off.
   remindersEnabled       Boolean @default(false)
 
-  accounts          Account[]
-  sessions          Session[]
-  courses           Course[]
-  assignments       Assignment[]
-  notifications     NotificationItem[]
-  mailSyncState     MailSyncState?
-  reminderState     ReminderState?
-  links             Link[]
-  pushSubscriptions PushSubscription[]
+  courses            Course[]
+  assignments        Assignment[]
+  reminderState      ReminderState?
+  links              Link[]
+  pushSubscriptions  PushSubscription[]
+  fitnessExercises   FitnessExercise[]
+  fitnessWorkoutLogs FitnessWorkoutLog[]
+  fitnessWorkouts    FitnessWorkout[]
 }
 
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-}
-
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
-}
-
-// One failed login, counted by the attempt limiter (src/lib/accounts/rateLimit.ts). The row is
-// written when an attempt is admitted, before the password is checked, and deleted if the
-// password turns out to be right. Not tied to a User: unknown usernames count the same as real
-// ones. The worker prunes rows that are past any limit's reach.
 model LoginFailure {
   id           String   @id @default(cuid())
-  // The CF-Connecting-IP header, or "unknown" for a request without one.
   ip           String
   // SHA-256 of the submitted username: fixed size, and never stores what was typed (which may
   // be a password put in the wrong field).
   usernameHash String
   failedAt     DateTime
-  // Which failure this is in the IP's current run of them; sets the wait that follows it.
-  ipCount      Int      @default(1)
+  runPosition  Int      @default(1)
 
   @@index([ip, failedAt])
   @@index([usernameHash, failedAt])
   @@index([failedAt])
 }
 
-// --- App models ---
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+}
 
-// A manually-created course, combined with its weekly schedule meeting time.
-// Deleting a Course cascades to its Assignments, Grade Categories and Grade Entries.
 model Course {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
   name       String
   code       String?
   instructor String?
   color      String?
   location   String?
-  // ISO weekday numbers restricted to weekdays: 1=Monday ... 5=Friday.
-  daysOfWeek Int[]
-  // Local wall-clock time-of-day, stored as "HH:mm" (no timezone/date component).
+  daysOfWeek Weekday[]
   startTime  String
   endTime    String
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignments     Assignment[]
@@ -140,57 +76,43 @@ model Course {
   @@index([userId])
 }
 
-// A Grade Category: a named, weighted share of a Course's grade (e.g. Exams 40%). A Course's
-// Grade Categories are its Grade Scheme. The weights need not total 100 (the UI only warns).
-// Deleting one deletes its Grade Entries. Current Grade is derived from these at read time -
-// see src/lib/grades/currentGrade.ts - and never stored.
 model GradeCategory {
   id        String   @id @default(cuid())
   courseId  String
   name      String
-  // Percentage, 0 to 100, decimals allowed.
   weight    Float
   createdAt DateTime @default(now())
 
   course  Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   entries GradeEntry[]
 
+  @@unique([id, courseId])
   @@index([courseId])
 }
 
-// A Grade Entry: one score recorded by hand under a Grade Category. Standalone: it has no
-// reference to an Assignment. `courseId` duplicates the Category's Course so a Course's
-// entries can be counted and cascaded directly; the server actions keep the two consistent.
 model GradeEntry {
   id             String    @id @default(cuid())
   courseId       String
   categoryId     String
   name           String
   pointsEarned   Float
-  // Greater than zero (enforced by the server actions).
   pointsPossible Float
-  // Optional calendar date the score was earned, stored at UTC midnight.
-  date           DateTime?
+  date           DateTime? @db.Date
   createdAt      DateTime  @default(now())
 
   course   Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  category GradeCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category GradeCategory @relation(fields: [categoryId, courseId], references: [id, courseId], onDelete: Cascade)
 
   @@index([courseId])
   @@index([categoryId])
 }
 
-// A piece of work with a due date that belongs to a Course, entered by hand. Completing it
-// deletes the row. Status (Overdue / Due today / Due soon / Upcoming) is derived at read
-// time from `dueAt` — see src/lib/assignments/status.ts — and never stored.
 model Assignment {
   id        String   @id @default(cuid())
   userId    String
   courseId  String
   title     String
   notes     String?
-  // The due instant. The student's wall-clock due time is resolved to an instant in
-  // their own timezone before it is stored.
   dueAt     DateTime
   createdAt DateTime @default(now())
 
@@ -201,8 +123,6 @@ model Assignment {
   @@index([courseId])
 }
 
-// A user-added shortcut to an external site (school portal, course tools, etc.),
-// shown as a clickable tile on the Links tab.
 model Link {
   id        String   @id @default(cuid())
   userId    String
@@ -215,41 +135,111 @@ model Link {
   @@index([userId])
 }
 
-enum NotificationSource {
-  EMAIL
+enum ExerciseUnit {
+  KG
+  LB
 }
 
-// Unused: the feature that wrote these rows is gone and migration 20261204000300 emptied the
-// table. Dropping it (and MailSyncState below) is a separate, later change.
-model NotificationItem {
-  id          String             @id @default(cuid())
+model FitnessExercise {
+  id         String       @id @default(cuid())
+  userId     String
+  name       String
+  note       String?
+  unit       ExerciseUnit @default(KG)
+  archivedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutEntries FitnessWorkoutExercise[]
+  logExercises   FitnessLogExercise[]
+  sets           FitnessSet[]
+
+  @@unique([id, userId])
+  @@index([userId])
+}
+
+model FitnessWorkoutLog {
+  id          String   @id @default(cuid())
   userId      String
-  source      NotificationSource
-  externalId  String
-  threadId    String?
-  subject     String?
-  preview     String?
-  fromName    String?
-  fromAddress String?
-  webLink     String?
-  receivedAt  DateTime
-  isRead      Boolean            @default(false)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  localDate   DateTime @db.Date
+  createdAt   DateTime @default(now())
+  workoutId   String?
+  workoutName String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workout   FitnessWorkout?      @relation(fields: [workoutId], references: [id], onDelete: SetNull)
+  exercises FitnessLogExercise[]
+  sets      FitnessSet[]
 
-  @@unique([userId, source, externalId])
-  @@index([userId, isRead])
+  @@unique([id, userId])
+  @@index([userId, localDate])
+  @@index([workoutId])
 }
 
-// One enabled device (a browser/app install's Web Push subscription). A row exists only for
-// devices where the student pressed "Enable reminders on this device"; turning Reminders off
-// overall keeps these rows. Rows the push service reports as gone (404/410) are deleted on send.
+model FitnessLogExercise {
+  id         String   @id @default(cuid())
+  userId     String
+  logId      String
+  exerciseId String
+  position   Int
+  createdAt  DateTime @default(now())
+
+  log      FitnessWorkoutLog @relation(fields: [logId, userId], references: [id, userId], onDelete: Cascade)
+  exercise FitnessExercise   @relation(fields: [exerciseId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([logId, exerciseId])
+  @@index([exerciseId])
+}
+
+model FitnessSet {
+  id         String   @id @default(cuid())
+  userId     String
+  logId      String
+  exerciseId String
+  position   Int
+  weight     Decimal  @db.Decimal(7, 2)
+  reps       Int
+  createdAt  DateTime @default(now())
+
+  log      FitnessWorkoutLog @relation(fields: [logId, userId], references: [id, userId], onDelete: Cascade)
+  exercise FitnessExercise   @relation(fields: [exerciseId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@index([logId])
+  @@index([exerciseId])
+}
+
+model FitnessWorkout {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user      User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises FitnessWorkoutExercise[]
+  logs      FitnessWorkoutLog[]
+
+  @@unique([id, userId])
+  @@index([userId])
+}
+
+// One Exercise in a Workout, at `position` (0-based; gaps are fine, only the order matters).
+model FitnessWorkoutExercise {
+  id         String @id @default(cuid())
+  userId     String
+  workoutId  String
+  exerciseId String
+  position   Int
+
+  workout  FitnessWorkout  @relation(fields: [workoutId, userId], references: [id, userId], onDelete: Cascade)
+  exercise FitnessExercise @relation(fields: [exerciseId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([workoutId, exerciseId])
+  @@index([exerciseId])
+}
+
 model PushSubscription {
   id        String   @id @default(cuid())
   userId    String
-  // The push service URL for this device; globally unique, so re-enabling upserts.
   endpoint  String   @unique
   // Client public key and auth secret (base64url), needed to encrypt the payload.
   p256dh    String
@@ -261,34 +251,12 @@ model PushSubscription {
   @@index([userId])
 }
 
-// Per-user Reminder bookkeeping, written by the worker's reminder tick. Persisted (not kept in
-// memory) so a worker restart can never send a second Reminder of either kind in one local day.
 model ReminderState {
-  userId String @id
-  // The user's local calendar date (YYYY-MM-DD, in their timezone at send time) that the last
-  // Morning Reminder was sent for, or null if never (or only failed attempts have been
-  // recorded). The guard compares it with today's local date.
-  morningSentLocalDate String?
-  // When the last Morning Reminder attempt failed for a transient reason (no device accepted
-  // it). The guard waits before trying again; a later success or a new local day makes it
-  // irrelevant.
-  morningFailedAt DateTime?
-  // Same pair, for the Last-chance Reminder.
+  userId                  String    @id
+  morningSentLocalDate    String?
+  morningFailedAt         DateTime?
   lastChanceSentLocalDate String?
   lastChanceFailedAt      DateTime?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-// Unused (see NotificationItem above).
-model MailSyncState {
-  userId         String    @id
-  lastSuccessAt  DateTime?
-  lastNewMailAt  DateTime?
-  lastAttemptAt  DateTime?
-  lastError      String?
-  needsReconnect Boolean   @default(false)
-  syncStartedAt  DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

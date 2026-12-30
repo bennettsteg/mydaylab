@@ -3,14 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 
 import { getProfile, updateProfile } from "./profile";
-import type { ProfileInput } from "./validation";
-
-// Live-database tests (needs a reachable DATABASE_URL): a dedicated user is created in setup
-// and deleted in teardown, so nothing else's data is touched.
+import { DEFAULT_TIMEZONE, type ProfileInput } from "./validation";
 
 const USER_ID = `profile-test-${process.pid}-${Date.now()}`;
-// A leftover from the removed external sign-in: stored on the row, but not part of the Profile.
-const EMAIL = `${USER_ID}@example.edu`;
 
 const input: ProfileInput = {
   name: "Ada Lovelace",
@@ -23,7 +18,7 @@ const input: ProfileInput = {
 };
 
 beforeAll(async () => {
-  await prisma.user.create({ data: { id: USER_ID, email: EMAIL } });
+  await prisma.user.create({ data: { id: USER_ID } });
 });
 
 afterAll(async () => {
@@ -42,6 +37,16 @@ describe("profile", () => {
       lastChanceReminderTime: "23:30",
       remindersEnabled: false,
     });
+  });
+
+  it("gives a new account DEFAULT_TIMEZONE, the zone the database's column default sets", async () => {
+    const freshUserId = `${USER_ID}-fresh`;
+    await prisma.user.create({ data: { id: freshUserId } });
+    try {
+      expect((await getProfile(freshUserId)).timezone).toBe(DEFAULT_TIMEZONE);
+    } finally {
+      await prisma.user.delete({ where: { id: freshUserId } });
+    }
   });
 
   it("saves the profile and reminder preferences so a later read returns them", async () => {

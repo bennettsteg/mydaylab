@@ -3,26 +3,22 @@ import path from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { verifySession, requireUserId } from "@/lib/session";
+import { verifySession, requireSignedIn, requireUserId } from "@/lib/session";
 
-// The token reader and the database are replaced, so these run without a database (as CI does).
-// The same guard against real accounts and cookies is in session.integration.test.ts.
-
-const { auth, findUser, signOut, queries } = vi.hoisted(() => ({
+const { auth, findUser, signOut, touchedModels } = vi.hoisted(() => ({
   auth: vi.fn(),
   findUser: vi.fn(),
   signOut: vi.fn(),
-  queries: [] as string[],
+  touchedModels: [] as string[],
 }));
 
 vi.mock("@/lib/auth", () => ({ auth, signOut, signIn: vi.fn(), handlers: {} }));
-// Records any model that is touched, so "rejected before doing anything" can be asserted.
 vi.mock("@/lib/db", () => ({
   prisma: new Proxy(
     {},
     {
       get: (_target, model) => {
-        queries.push(String(model));
+        touchedModels.push(String(model));
         return model === "user" ? { findUnique: findUser } : undefined;
       },
     },
@@ -36,12 +32,13 @@ beforeEach(() => {
   auth.mockReset().mockResolvedValue(session);
   findUser.mockReset().mockResolvedValue({ sessionVersion: 2, disabled: false });
   signOut.mockReset();
-  queries.length = 0;
+  touchedModels.length = 0;
 });
 
 describe("the session guard", () => {
   it("accepts a session whose sessionVersion is the account's current one", async () => {
     expect(await requireUserId()).toBe("owner-id");
+    await expect(requireSignedIn()).resolves.toBeUndefined();
   });
 
   it.each([
@@ -53,6 +50,7 @@ describe("the session guard", () => {
 
     expect(await verifySession()).toBeNull();
     await expect(requireUserId()).rejects.toMatchObject(toLogin);
+    await expect(requireSignedIn()).rejects.toMatchObject(toLogin);
   });
 
   it("denies the request when the database check fails", async () => {
@@ -76,18 +74,24 @@ describe("the session guard", () => {
     auth.mockResolvedValue({ message: "There was a problem with the server configuration." });
 
     expect(await verifySession()).toBeNull();
-    expect(queries).toEqual([]);
+    expect(touchedModels).toEqual([]);
   });
 });
 
-// Found on disk, so a page or action added later is covered without being listed here.
 const SRC = path.resolve(__dirname, "..");
 const filesUnder = (dir: string, wanted: (name: string) => boolean) =>
   readdirSync(path.join(SRC, dir), { recursive: true, encoding: "utf8" })
     .filter((file) => wanted(path.basename(file)))
     .map((file) => path.join(dir, file).replaceAll("\\", "/"));
 
-const pages = filesUnder("app/(dashboard)", (name) => name === "page.tsx" || name === "layout.tsx");
+const ROOT_LAYOUT = "app/layout.tsx";
+const LOGIN_ROUTE_GROUP = "app/(auth)/";
+const isGuardExempt = (file: string) => file === ROOT_LAYOUT || file.startsWith(LOGIN_ROUTE_GROUP);
+const SIGN_IN_ACTION = "login";
+
+const pages = filesUnder("app", (name) => name === "page.tsx" || name === "layout.tsx").filter(
+  (file) => !isGuardExempt(file),
+);
 
 const actionFiles = filesUnder("server-actions", (name) => name.endsWith(".ts"));
 const actions = (
@@ -100,8 +104,7 @@ const actions = (
   )
 )
   .flat()
-  // Signing in is how a session is made, so it is the one action that can't require one.
-  .filter(([name]) => name !== "login");
+  .filter(([name]) => name !== SIGN_IN_ACTION);
 
 describe("without a session", () => {
   beforeEach(() => auth.mockResolvedValue(null));
@@ -111,19 +114,36 @@ describe("without a session", () => {
     const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) };
 
     await expect(Page(props)).rejects.toMatchObject(toLogin);
-    expect(queries).toEqual([]);
+    expect(touchedModels).toEqual([]);
   });
 
   it.each(actions)("%s() is rejected without doing anything", async (_name, action) => {
     await expect(action()).rejects.toMatchObject(toLogin);
-    expect(queries).toEqual([]);
+    expect(touchedModels).toEqual([]);
     expect(signOut).not.toHaveBeenCalled();
   });
 
   it("found the pages and actions it is meant to sweep", () => {
     expect(pages).toEqual(
-      expect.arrayContaining(["app/(dashboard)/page.tsx", "app/(dashboard)/layout.tsx"]),
+      expect.arrayContaining([
+        "app/(hub)/page.tsx",
+        "app/(hub)/layout.tsx",
+        "app/(hub)/settings/page.tsx",
+        "app/student/page.tsx",
+        "app/student/layout.tsx",
+        "app/student/settings/page.tsx",
+        "app/student/courses/[courseId]/page.tsx",
+        "app/fitness/layout.tsx",
+        "app/fitness/page.tsx",
+        "app/fitness/log/page.tsx",
+        "app/fitness/log/[logId]/page.tsx",
+        "app/fitness/progress/page.tsx",
+        "app/fitness/workouts/page.tsx",
+        "app/fitness/exercises/page.tsx",
+        "app/fitness/settings/page.tsx",
+      ]),
     );
+    expect(pages).not.toContain("app/layout.tsx");
     expect(actions.map(([name]) => name)).toEqual(
       expect.arrayContaining(["createAssignment", "saveProfile", "logout"]),
     );

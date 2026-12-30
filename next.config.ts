@@ -1,13 +1,15 @@
 import type { NextConfig } from "next";
 
+import { legacyStudentRedirects } from "./src/lib/student/routing/legacyRedirects";
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  async redirects() {
+    return legacyStudentRedirects();
+  },
   async headers() {
     return [
       {
-        // The service worker is a static file in public/ (the standalone Docker image copies
-        // public/ next to server.js, so it is served from /sw.js). Browsers must never serve it
-        // from the HTTP cache, or an updated worker would not be picked up.
         source: "/sw.js",
         headers: [
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },
@@ -16,7 +18,6 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // The worker precaches this page on install; make sure it fetches the current copy.
         source: "/offline.html",
         headers: [{ key: "Cache-Control", value: "no-cache" }],
       },

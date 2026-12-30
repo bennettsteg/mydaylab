@@ -1,43 +1,36 @@
-import {
-  BookOpen,
-  CalendarDays,
-  ClipboardList,
-  Clock,
-  LayoutDashboard,
-  Link2,
-  SlidersHorizontal,
-  type LucideIcon,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 export interface NavSection {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** Shown as its own tab in the phone bottom bar; otherwise it lives behind "More". */
   phoneTab: boolean;
+  exact: boolean;
 }
 
-/** The app's seven sections, in sidebar order. */
-export const NAV_SECTIONS: readonly NavSection[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard, phoneTab: true },
-  { href: "/assignments", label: "Assignments", icon: ClipboardList, phoneTab: true },
-  { href: "/courses", label: "Courses", icon: BookOpen, phoneTab: true },
-  { href: "/schedule", label: "Schedule", icon: Clock, phoneTab: false },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays, phoneTab: false },
-  { href: "/links", label: "Links", icon: Link2, phoneTab: false },
-  { href: "/settings", label: "Settings", icon: SlidersHorizontal, phoneTab: false },
-];
+export interface NavConfig {
+  brand: { name: string; icon: LucideIcon };
+  sections: readonly NavSection[];
+  hub: { href: string; label: string; icon: LucideIcon };
+}
 
-export const PHONE_TABS = NAV_SECTIONS.filter((s) => s.phoneTab);
-export const MORE_SECTIONS = NAV_SECTIONS.filter((s) => !s.phoneTab);
+export function phoneTabs(config: NavConfig): NavSection[] {
+  return config.sections.filter((s) => s.phoneTab);
+}
 
-/** True when `href`'s section should be highlighted for the current `pathname`. */
-export function isNavActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
+export function moreSections(config: NavConfig): NavSection[] {
+  return config.sections.filter((s) => !s.phoneTab);
+}
+
+export function isNavActive(pathname: string, href: string, exact: boolean): boolean {
+  if (exact) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** True when the current page is one of the sections behind the phone "More" tab. */
-export function isMoreActive(pathname: string): boolean {
-  return MORE_SECTIONS.some((s) => isNavActive(pathname, s.href));
+export function isSectionActive(pathname: string, section: NavSection): boolean {
+  return isNavActive(pathname, section.href, section.exact);
+}
+
+export function isMoreActive(config: NavConfig, pathname: string): boolean {
+  return moreSections(config).some((s) => isSectionActive(pathname, s));
 }

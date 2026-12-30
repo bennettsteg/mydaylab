@@ -1,46 +1,58 @@
+import { Dumbbell, LayoutGrid, ListChecks, Settings, TrendingUp } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
-import { MORE_SECTIONS, NAV_SECTIONS, PHONE_TABS, isMoreActive, isNavActive } from "./nav";
+import { type NavConfig, isMoreActive, isNavActive, moreSections, phoneTabs } from "./nav";
 
-describe("nav sections", () => {
-  it("lists the seven sections in the agreed sidebar order", () => {
-    expect(NAV_SECTIONS.map((s) => [s.label, s.href])).toEqual([
-      ["Dashboard", "/"],
-      ["Assignments", "/assignments"],
-      ["Courses", "/courses"],
-      ["Schedule", "/schedule"],
-      ["Calendar", "/calendar"],
-      ["Links", "/links"],
-      ["Settings", "/settings"],
-    ]);
+const fake: NavConfig = {
+  brand: { name: "Fake", icon: Dumbbell },
+  sections: [
+    { href: "/fake", label: "Home", icon: Dumbbell, phoneTab: true, exact: true },
+    { href: "/fake/log", label: "Log", icon: ListChecks, phoneTab: true, exact: false },
+    { href: "/fake/progress", label: "Progress", icon: TrendingUp, phoneTab: true, exact: false },
+    { href: "/fake/settings", label: "Settings", icon: Settings, phoneTab: false, exact: false },
+  ],
+  hub: { href: "/", label: "Hub", icon: LayoutGrid },
+};
+
+describe("phoneTabs and moreSections", () => {
+  it("split a config's sections by the phoneTab flag, keeping order", () => {
+    expect(phoneTabs(fake).map((s) => s.label)).toEqual(["Home", "Log", "Progress"]);
+    expect(moreSections(fake).map((s) => s.label)).toEqual(["Settings"]);
+  });
+});
+
+describe("isMoreActive", () => {
+  it("is true on a section behind More, including nested paths", () => {
+    expect(isMoreActive(fake, "/fake/settings")).toBe(true);
+    expect(isMoreActive(fake, "/fake/settings/x")).toBe(true);
   });
 
-  it("puts three sections in the phone tab bar and the rest behind More", () => {
-    expect(PHONE_TABS.map((s) => s.label)).toEqual(["Dashboard", "Assignments", "Courses"]);
-    expect(MORE_SECTIONS.map((s) => s.label)).toEqual(["Schedule", "Calendar", "Links", "Settings"]);
-  });
-
-  it("highlights More when the current page is one of its sections", () => {
-    expect(isMoreActive("/links")).toBe(true);
-    expect(isMoreActive("/settings")).toBe(true);
-    expect(isMoreActive("/courses")).toBe(false);
-    expect(isMoreActive("/")).toBe(false);
+  it("is false on a phone tab, and never for the Hub link", () => {
+    expect(isMoreActive(fake, "/fake/log")).toBe(false);
+    expect(isMoreActive(fake, "/fake")).toBe(false);
+    expect(isMoreActive(fake, "/")).toBe(false);
   });
 });
 
 describe("isNavActive", () => {
-  it("marks Dashboard active only on the root path", () => {
-    expect(isNavActive("/", "/")).toBe(true);
-    expect(isNavActive("/assignments", "/")).toBe(false);
+  it("marks the root path active only on the root path", () => {
+    expect(isNavActive("/", "/", true)).toBe(true);
+    expect(isNavActive("/assignments", "/", true)).toBe(false);
   });
 
   it("marks a section active on its own path and on nested paths", () => {
-    expect(isNavActive("/assignments", "/assignments")).toBe(true);
-    expect(isNavActive("/assignments/abc123", "/assignments")).toBe(true);
+    expect(isNavActive("/assignments", "/assignments", false)).toBe(true);
+    expect(isNavActive("/assignments/abc123", "/assignments", false)).toBe(true);
   });
 
   it("does not mark a section active for a path that merely shares a prefix", () => {
-    expect(isNavActive("/coursesfoo", "/courses")).toBe(false);
-    expect(isNavActive("/calendar", "/courses")).toBe(false);
+    expect(isNavActive("/coursesfoo", "/courses", false)).toBe(false);
+    expect(isNavActive("/calendar", "/courses", false)).toBe(false);
+  });
+
+  it("with exact, matches the path only, so a prefix-level home is not always lit", () => {
+    expect(isNavActive("/fake", "/fake", true)).toBe(true);
+    expect(isNavActive("/fake/log", "/fake", true)).toBe(false);
+    expect(isNavActive("/fake/log", "/fake", false)).toBe(true);
   });
 });

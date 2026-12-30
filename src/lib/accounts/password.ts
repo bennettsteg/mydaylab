@@ -5,15 +5,16 @@ import { processSemaphore } from "./semaphore";
 // Sized for a 512MB memory budget (issue #20): 64 MiB per hash, 3 passes, 4 lanes.
 // Algorithm defaults to Argon2id (not set explicitly: @node-rs/argon2's `Algorithm` is an
 // ambient const enum, which `isolatedModules` can't import as a value).
+const KIB_PER_MIB = 1024;
+
 const ARGON2_OPTIONS = {
-  memoryCost: 65536,
+  memoryCost: 64 * KIB_PER_MIB,
   timeCost: 3,
   parallelism: 4,
 };
 
-// Each verify holds its 64 MiB while it runs, so a burst of logins is capped at 4 at a time
-// across the process (256 MiB); the rest wait their turn.
-const MAX_CONCURRENT_VERIFIES = 4;
+const CONCURRENT_VERIFY_MEMORY_BUDGET_KIB = 256 * KIB_PER_MIB;
+const MAX_CONCURRENT_VERIFIES = CONCURRENT_VERIFY_MEMORY_BUDGET_KIB / ARGON2_OPTIONS.memoryCost;
 
 export function hashPassword(password: string): Promise<string> {
   return hash(password, ARGON2_OPTIONS);

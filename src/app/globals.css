@@ -39,12 +39,15 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* StudyDesk extras (see :root). */
+  /* Extra palette colors (see :root). */
   --color-highlight: var(--highlight);
   --color-due-soon: var(--due-soon);
   --color-due-soon-foreground: var(--due-soon-foreground);
   --color-success: var(--success);
   --color-surface-sunken: var(--surface-sunken);
+  /* Hub tile borders, one per Sub-app (see :root). */
+  --color-subapp-student: var(--subapp-student);
+  --color-subapp-fitness: var(--subapp-fitness);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -55,7 +58,7 @@
 }
 
 /*
- * StudyDesk palette, sampled from the design mockups (design/*.png): warm charcoal
+ * Palette, sampled from the design mockups (design/*.png): warm charcoal
  * surfaces, a deep oxblood red primary, soft rose highlights, and a cream "Due soon"
  * badge. There is a single (dark) palette and no light/dark toggle.
  */
@@ -79,6 +82,8 @@
   --input: #554f4f;
   --ring: #c68f8f;
   --highlight: #c68f8f; /* grade bars, text links */
+  --subapp-student: #810505; /* Hub tile border: Student's oxblood */
+  --subapp-fitness: #2dd4a8; /* Hub tile border: Fitness's teal */
   --due-soon: #fbebd0;
   --due-soon-foreground: #7a3e00;
   --success: #6fae7f;
@@ -97,6 +102,50 @@
   --sidebar-accent-foreground: #eeebeb;
   --sidebar-border: #423e3e;
   --sidebar-ring: #c68f8f;
+}
+
+/*
+ * Fitness theme: the same tokens as :root, overridden on the wrapper in app/fitness/layout.tsx so
+ * every shared primitive restyles with no component changes. Slate-tinted surfaces and a teal
+ * accent; text on teal is near-black (white on teal fails contrast). The body is covered too, so the
+ * safe-area strip and overscroll behind the wrapper match instead of showing Student's charcoal.
+ * The Hub and Student never carry the class, so their palette is untouched.
+ */
+.fitness-theme,
+body:has(.fitness-theme) {
+  --background: #0f1620; /* page */
+  --foreground: #e6edf3;
+  --card: #17202c; /* cards, table, sidebar */
+  --card-foreground: #e6edf3;
+  --popover: #17202c;
+  --popover-foreground: #e6edf3;
+  --primary: #2dd4a8; /* active nav, primary buttons, today */
+  --primary-foreground: #062b22;
+  --secondary: #223042;
+  --secondary-foreground: #e6edf3;
+  --muted: #223042;
+  --muted-foreground: #93a4b8;
+  --accent: #1f2c3d; /* hover */
+  --accent-foreground: #e6edf3;
+  --border: #2a3a4e;
+  --input: #3a4d66;
+  --ring: #2dd4a8;
+  --highlight: #2dd4a8; /* text links, active phone tab */
+  --success: #2dd4a8;
+  --surface-sunken: #0c121a;
+  --chart-1: #2dd4a8;
+  --chart-2: #5b8def;
+  --chart-3: #e6edf3;
+  --chart-4: #93a4b8;
+  --chart-5: #f0b35c;
+  --sidebar: #17202c;
+  --sidebar-foreground: #b8c5d4;
+  --sidebar-primary: #2dd4a8;
+  --sidebar-primary-foreground: #062b22;
+  --sidebar-accent: #223042;
+  --sidebar-accent-foreground: #e6edf3;
+  --sidebar-border: #2a3a4e;
+  --sidebar-ring: #2dd4a8;
 }
 
 @layer base {
