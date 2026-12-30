@@ -40,6 +40,12 @@ export interface CourseGradesDTO {
 
 const FLOAT_ROUNDING_TOLERANCE = 1e-9;
 
+const NO_GRADE_LABEL = {
+  graded: undefined,
+  "nothing-graded": "No current grade yet",
+  "zero-weight": "No current grade: the graded categories have 0% weight",
+} as const;
+
 export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
   const router = useRouter();
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
@@ -50,7 +56,8 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const { categories } = course;
-  const grade = currentGrade(categories);
+  const currentGradeResult = currentGrade(categories);
+  const grade = currentGradeResult.kind === "graded" ? currentGradeResult.percent : null;
   const total = weightTotal(categories);
   const weightsOff = categories.length > 0 && Math.abs(total - 100) > FLOAT_ROUNDING_TOLERANCE;
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
@@ -102,10 +109,13 @@ export function CourseGradesView({ course }: { course: CourseGradesDTO }) {
             <p className="text-xs text-muted-foreground">Current grade</p>
             <p
               className={`text-3xl font-bold ${grade === null ? "text-muted-foreground" : ""}`}
-              aria-label={grade === null ? "No current grade yet" : undefined}
+              aria-label={grade === null ? NO_GRADE_LABEL[currentGradeResult.kind] : undefined}
             >
               {formatPercent(grade, 1)}
             </p>
+            {currentGradeResult.kind === "zero-weight" && (
+              <p className="text-xs text-muted-foreground">Graded categories have 0% weight</p>
+            )}
           </div>
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
