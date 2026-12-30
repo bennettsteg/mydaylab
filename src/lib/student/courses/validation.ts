@@ -75,5 +75,6 @@ export function parseCourseInput(input: CourseInput): ParseCourseResult {
 
 export function meetingSummary(daysOfWeek: number[], startTime: string): string | null {
   if (daysOfWeek.length === 0 || !startTime) return null;
-  return `${daysOfWeek.map((d) => ISO_WEEKDAY_ABBREVIATIONS[d]).join(" / ")}, ${formatTimeOfDay(startTime)}`;
+  const days = daysOfWeek.map((d) => ISO_WEEKDAY_ABBREVIATIONS[d]).join(" / ");
+  return `${days}, ${formatTimeOfDay(startTime)}`;
 }

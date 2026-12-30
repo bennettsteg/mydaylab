@@ -28,7 +28,10 @@ interface Span {
   end: number;
 }
 
-function clipToVisibleHours(startTime: string, endTime: string): { start: number; end: number } | null {
+function clipToVisibleHours(
+  startTime: string,
+  endTime: string,
+): { start: number; end: number } | null {
   const start = Math.max(minutesSinceMidnight(startTime), SCHEDULE_START_HOUR * 60);
   const end = Math.min(minutesSinceMidnight(endTime), SCHEDULE_END_HOUR * 60);
   if (!(end > start)) return null;
