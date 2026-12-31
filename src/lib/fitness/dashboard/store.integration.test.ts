@@ -61,14 +61,18 @@ beforeEach(async () => {
 
 describe("getFitnessDashboard", () => {
   it("for a new Account: nothing last, nothing this week, and what's missing to start", async () => {
-    expect(await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO)).toEqual({
+    const dashboard = await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO);
+    expect(dashboard).toMatchObject({
       today: "2026-12-29",
       timeZone: "America/Chicago",
       lastWorkout: null,
       weekCount: 0,
+      workouts: [],
       hasActiveExercises: false,
       hasWorkouts: false,
     });
+    expect(dashboard.weekDays).toHaveLength(7);
+    expect(dashboard.weekDays.every((day) => day.logCount === 0)).toBe(true);
   });
 
   it("reports whether there is an Exercise and a Workout to start from", async () => {
@@ -85,6 +89,54 @@ describe("getFitnessDashboard", () => {
       hasActiveExercises: true,
       hasWorkouts: true,
     });
+  });
+
+  it("lists the Workouts to start from, with what's in them and when each was last done", async () => {
+    const bench = await exercise(USER_ID, "Bench");
+    const row = await exercise(USER_ID, "Row");
+    const curl = await exercise(USER_ID, "Curl");
+    const make = async (name: string, ids: string[]) =>
+      (
+        await prisma.fitnessWorkout.create({
+          data: {
+            userId: USER_ID,
+            name,
+            exercises: { create: ids.map((exerciseId, position) => ({ exerciseId, position })) },
+          },
+        })
+      ).id;
+    const push = await make("Push", [bench, curl, row]);
+    await make("Pull", [row]);
+    await make("Empty", []);
+
+    const logFrom = async (workoutId: string, date: LocalDate, sets: number) => {
+      const id = await log(USER_ID, date, [{ id: bench, sets }]);
+      await prisma.fitnessWorkoutLog.update({ where: { id }, data: { workoutId } });
+    };
+    await logFrom(push, asLocalDate("2026-12-20"), 2);
+    await logFrom(push, asLocalDate("2026-12-26"), 1);
+    await logFrom(push, asLocalDate("2026-12-28"), 0);
+
+    const { workouts, hasWorkouts } = await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO);
+    expect(hasWorkouts).toBe(true);
+    expect(workouts).toEqual([
+      { id: expect.any(String), name: "Empty", exerciseCount: 0, summary: "No exercises yet", lastDoneLabel: null },
+      { id: expect.any(String), name: "Pull", exerciseCount: 1, summary: "Row", lastDoneLabel: null },
+      { id: push, name: "Push", exerciseCount: 3, summary: "Bench, Curl +1", lastDoneLabel: "3 days ago" },
+    ]);
+  });
+
+  it("marks the days of this week that have a Log with Sets", async () => {
+    const squat = await exercise(USER_ID, "Squat");
+    await log(USER_ID, asLocalDate("2026-12-28"), [{ id: squat, sets: 1 }]);
+    await log(USER_ID, asLocalDate("2026-12-29"), [{ id: squat, sets: 1 }]);
+    await log(USER_ID, asLocalDate("2026-12-29"), [{ id: squat, sets: 2 }]);
+    await log(USER_ID, asLocalDate("2026-12-30"), [{ id: squat, sets: 0 }]);
+    await log(USER_ID, asLocalDate("2026-12-27"), [{ id: squat, sets: 1 }]);
+
+    const { weekDays } = await getFitnessDashboard(USER_ID, TUESDAY_10AM_CHICAGO);
+    expect(weekDays.map((day) => day.logCount)).toEqual([1, 2, 0, 0, 0, 0, 0]);
+    expect(weekDays.find((day) => day.isToday)?.date).toBe("2026-12-29");
   });
 
   it("doesn't count archived Exercises as something to log", async () => {

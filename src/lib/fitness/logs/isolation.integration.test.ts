@@ -405,10 +405,21 @@ describe("what the Fitness Dashboard shows", () => {
         exercises: { create: { exerciseId: bExercise, position: 0 } },
       },
     });
+    const aWorkout = await prisma.fitnessWorkout.create({
+      data: {
+        userId: A,
+        name: "Alpha day",
+        exercises: { create: { exerciseId: aExercise, position: 0 } },
+      },
+    });
+    await prisma.fitnessWorkoutLog.update({ where: { id: aLog }, data: { workoutId: aWorkout.id } });
     const now = new Date("2026-12-20T18:00:00Z");
     const mine = await getFitnessDashboard(B, now);
     expect(mine).toMatchObject({ hasActiveExercises: true, hasWorkouts: true, weekCount: 1 });
     expect(mine.lastWorkout).toMatchObject({ id: bLog, exerciseNames: ["Bravo Press"] });
+    expect(mine.workouts.map((workout) => workout.name)).toEqual(["Bravo day"]);
+    expect(mine.workouts[0].lastDoneLabel).toBeNull();
+    expect(JSON.stringify(mine)).not.toContain("Alpha");
 
     await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: B } });
     await prisma.fitnessWorkout.deleteMany({ where: { userId: B } });
@@ -419,7 +430,14 @@ describe("what the Fitness Dashboard shows", () => {
       hasActiveExercises: false,
       hasWorkouts: false,
     });
-    expect((await getFitnessDashboard(A, now)).lastWorkout).toMatchObject({ id: aLog });
+    expect(await getFitnessDashboard(B, now)).toMatchObject({ workouts: [] });
+    const theirs = await getFitnessDashboard(A, now);
+    expect(theirs.lastWorkout).toMatchObject({ id: aLog });
+    expect(theirs.workouts).toMatchObject([{ id: aWorkout.id, name: "Alpha day" }]);
+    expect(theirs.workouts[0].lastDoneLabel).not.toBeNull();
+
+    await prisma.fitnessWorkoutLog.update({ where: { id: aLog }, data: { workoutId: null } });
+    await prisma.fitnessWorkout.delete({ where: { id: aWorkout.id } });
   });
 });
 

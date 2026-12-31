@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,8 @@ interface ExerciseCardProps {
   exercise: LogExerciseDetail;
   previous: PreviousSet[];
   onRemoveExercise: () => void;
+  /** Reports the ticked and total set rows, so the screen can show whole-workout progress. */
+  onCounts: (exerciseId: string, ticked: number, total: number) => void;
 }
 
 let draftRowsMade = 0;
@@ -32,7 +34,13 @@ const newDraftRowKey = () => `draft-${++draftRowsMade}`;
 
 const headerClass = "text-center text-xs font-medium uppercase text-muted-foreground";
 
-export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: ExerciseCardProps) {
+export function ExerciseCard({
+  logId,
+  exercise,
+  previous,
+  onRemoveExercise,
+  onCounts,
+}: ExerciseCardProps) {
   const [rows, setRows] = useState<SetRow[]>(() =>
     initialRows(exercise.sets, previous, newDraftRowKey),
   );
@@ -98,23 +106,29 @@ export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: Ex
   }
 
   const done = tickedCount(rows);
+  const total = rows.length;
+
+  useEffect(() => {
+    onCounts(exercise.exerciseId, done, total);
+  }, [exercise.exerciseId, done, total, onCounts]);
 
   return (
     <section
       aria-label={exercise.name}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold">{exercise.name}</h2>
+          <h2 className="truncate text-lg font-bold">{exercise.name}</h2>
           <p className="text-xs text-muted-foreground">
-            {unitLabel(exercise.unit)} · {done} of {rows.length} done
+            {unitLabel(exercise.unit)} · {done} of {total} done
           </p>
         </div>
         <Button
           type="button"
-          size="icon-sm"
+          size="icon-lg"
           variant="ghost"
+          className="size-11"
           aria-label={`Remove ${exercise.name} from this workout log`}
           onClick={onRemoveExercise}
         >
@@ -124,7 +138,10 @@ export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: Ex
 
       <div className={SET_GRID} aria-hidden>
         <span className={headerClass}>Set</span>
-        <span className={headerClass}>Previous</span>
+        <span className={headerClass}>
+          <span className="min-[360px]:hidden">Prev</span>
+          <span className="max-[359px]:hidden">Previous</span>
+        </span>
         <span className={headerClass}>{unitLabel(exercise.unit)}</span>
         <span className={headerClass}>Reps</span>
         <span />
@@ -147,7 +164,12 @@ export function ExerciseCard({ logId, exercise, previous, onRemoveExercise }: Ex
         ))}
       </ul>
 
-      <Button type="button" variant="secondary" onClick={() => setRows((r) => addRow(r, newDraftRowKey()))}>
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-11 text-sm font-semibold text-highlight"
+        onClick={() => setRows((r) => addRow(r, newDraftRowKey()))}
+      >
         <Plus data-icon="inline-start" />
         Add set
       </Button>

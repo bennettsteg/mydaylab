@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ActionResult } from "@/lib/actionResult";
 import type { ExerciseRow } from "@/lib/fitness/exercises/store";
@@ -36,9 +36,25 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [counts, setCounts] = useState<Record<string, { ticked: number; total: number }>>({});
+
+  const reportCounts = useCallback((exerciseId: string, ticked: number, total: number) => {
+    setCounts((current) => {
+      const known = current[exerciseId];
+      if (known && known.ticked === ticked && known.total === total) return current;
+      return { ...current, [exerciseId]: { ticked, total } };
+    });
+  }, []);
 
   const inLogIds = new Set(inLog.map((e) => e.exerciseId));
   const choices = exercises.filter((exercise) => !inLogIds.has(exercise.id));
+
+  let ticked = 0;
+  let total = 0;
+  for (const exercise of inLog) {
+    ticked += counts[exercise.exerciseId]?.ticked ?? 0;
+    total += counts[exercise.exerciseId]?.total ?? 0;
+  }
 
   async function addExercise(exercise: ExerciseRow) {
     setAdding(true);
@@ -83,32 +99,33 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
-      <div>
+    <div className="group/log flex min-w-0 flex-1 flex-col gap-4">
+      <header className="sticky top-[env(safe-area-inset-top)] z-20 -mx-4 -mt-6 flex items-center gap-1 border-b border-border bg-background px-2 py-2 md:static md:mx-0 md:mt-0 md:border-0 md:bg-transparent md:p-0">
         <Link
           href="/fitness/log"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          aria-label="Back to the log"
+          className={buttonVariants({ variant: "ghost", size: "icon-lg", className: "size-11" })}
         >
-          <ArrowLeft className="size-4" aria-hidden />
-          Log
+          <ArrowLeft className="size-5" aria-hidden />
         </Link>
-      </div>
-
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-3xl font-bold">{log.workoutName ?? "Workout"}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{formatLogDay(log.date)}</p>
+        <div className="min-w-0 flex-1 text-center md:text-left">
+          <h1 className="truncate text-lg font-bold md:text-3xl">{log.workoutName ?? "Workout"}</h1>
+          <p className="text-xs text-muted-foreground md:mt-1 md:text-sm">
+            {formatLogDay(log.date)}
+            {total > 0 && ` · ${ticked} of ${total} sets done`}
+          </p>
         </div>
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-lg"
+          className="size-11"
           aria-label="Delete this workout log"
           onClick={() => setConfirmDelete(true)}
         >
           <Trash2 />
         </Button>
-      </div>
+      </header>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
@@ -125,20 +142,24 @@ export function LoggingScreen({ log, exercises, initialPrevious }: LoggingScreen
           exercise={exercise}
           previous={previous[exercise.exerciseId] ?? []}
           onRemoveExercise={() => removeExercise(exercise.exerciseId)}
+          onCounts={reportCounts}
         />
       ))}
 
-      <Button
-        type="button"
-        size="lg"
-        onClick={() => {
-          setPickerError(null);
-          setPickerOpen(true);
-        }}
-      >
-        <Plus data-icon="inline-start" />
-        Add exercise
-      </Button>
+      <div className="fixed inset-x-0 bottom-0 z-30 group-has-[input:not([readonly]):focus]/log:max-md:hidden border-t border-border bg-background px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
+        <Button
+          type="button"
+          size="lg"
+          className="h-14 w-full text-base md:h-9 md:text-sm"
+          onClick={() => {
+            setPickerError(null);
+            setPickerOpen(true);
+          }}
+        >
+          <Plus data-icon="inline-start" />
+          Add exercise
+        </Button>
+      </div>
 
       <AddExerciseDialog
         open={pickerOpen}
