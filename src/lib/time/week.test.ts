@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { daysOfWeek, isInWeek, weekContaining, weekOf } from "./week";
+import { daysOfWeek, isInWeek, weekContaining, weekdayName, weekOf } from "./week";
 import { asLocalDate } from "./plainDay";
 
 const TUESDAY_10AM_CHICAGO = new Date("2026-12-29T16:00:00Z");
@@ -77,5 +77,13 @@ describe("weekOf", () => {
       start: "2026-03-09",
       end: "2026-03-15",
     });
+  });
+});
+
+describe("weekdayName", () => {
+  it("names the day of a plain date, whatever the server's own zone", () => {
+    expect(weekdayName(asLocalDate("2026-12-31"))).toBe("Thursday");
+    expect(weekdayName(asLocalDate("2026-12-28"))).toBe("Monday");
+    expect(weekdayName(asLocalDate("2027-01-03"))).toBe("Sunday");
   });
 });

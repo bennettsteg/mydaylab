@@ -4,7 +4,7 @@ export interface HubSubapp {
   description: string;
   href: string;
   icon: string;
-  /** Tailwind border-colour class from the theme tokens (a full literal so Tailwind finds it). */
+  /** Tailwind hover border-colour class from the theme tokens (a full literal so Tailwind finds it). */
   accentClass: string;
 }
 
@@ -15,7 +15,7 @@ export const HUB_SUBAPPS: readonly HubSubapp[] = [
     description: "Courses, assignments and grades",
     href: "/student",
     icon: "/icons/subapp-student.svg",
-    accentClass: "border-subapp-student",
+    accentClass: "hover:border-subapp-student focus-visible:border-subapp-student",
   },
   {
     id: "fitness",
@@ -23,6 +23,6 @@ export const HUB_SUBAPPS: readonly HubSubapp[] = [
     description: "Workouts and strength progress",
     href: "/fitness",
     icon: "/icons/subapp-fitness.svg",
-    accentClass: "border-subapp-fitness",
+    accentClass: "hover:border-subapp-fitness focus-visible:border-subapp-fitness",
   },
 ];

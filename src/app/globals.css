@@ -105,6 +105,18 @@
 }
 
 /*
+ * The phone tab bar's height (MobileNav and the Hub's bar draw it). Everything that has to clear it
+ * is measured from here: the pages' bottom padding (`pb-above-tabbar`) and the More menu.
+ */
+:root {
+  --tabbar-height: 3.25rem;
+}
+
+@utility pb-above-tabbar {
+  padding-bottom: calc(var(--tabbar-height) + 2.25rem + env(safe-area-inset-bottom));
+}
+
+/*
  * Fitness theme: the same tokens as :root, overridden on the wrapper in app/fitness/layout.tsx so
  * every shared primitive restyles with no component changes. Slate-tinted surfaces and a teal
  * accent; text on teal is near-black (white on teal fails contrast). The body is covered too, so the

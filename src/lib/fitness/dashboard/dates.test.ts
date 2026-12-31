@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { daysAgoLabel, daysSince } from "./dates";
-import { asLocalDate } from "@/lib/time";
+import { daysAgoLabel, daysSince, exerciseSummary, logsInWeek, weekDots } from "./dates";
+import { asLocalDate, weekContaining } from "@/lib/time";
 
 describe("daysSince", () => {
   it("is 0 for the same day, 1 for yesterday and 3 for three days earlier", () => {
@@ -40,5 +40,49 @@ describe("daysAgoLabel", () => {
 
   it("calls a day that is ahead of today Today rather than inventing a future", () => {
     expect(daysAgoLabel(-1)).toBe("Today");
+  });
+});
+
+const week = weekContaining(asLocalDate("2026-12-31"));
+
+describe("weekDots", () => {
+  it("lists Monday to Sunday with their names and the days marked", () => {
+    const dots = weekDots(week, asLocalDate("2026-12-31"), []);
+    expect(dots.map((d) => d.date)).toEqual([
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+    ]);
+    expect(dots.map((d) => d.weekday)[0]).toBe("Monday");
+    expect(dots.map((d) => d.weekday)[6]).toBe("Sunday");
+    expect(dots.filter((d) => d.isToday).map((d) => d.date)).toEqual(["2026-12-31"]);
+  });
+
+  it("counts the Logs on each day, several on one day included", () => {
+    const logs = [asLocalDate("2026-12-28"), asLocalDate("2026-12-29"), asLocalDate("2026-12-29")];
+    expect(weekDots(week, asLocalDate("2026-12-31"), logs).map((d) => d.logCount)).toEqual([
+      1, 2, 0, 0, 0, 0, 0,
+    ]);
+  });
+});
+
+describe("logsInWeek", () => {
+  it("totals the Logs over the week", () => {
+    const logs = [asLocalDate("2026-12-28"), asLocalDate("2026-12-29"), asLocalDate("2026-12-29")];
+    expect(logsInWeek(weekDots(week, asLocalDate("2026-12-31"), logs))).toBe(3);
+    expect(logsInWeek(weekDots(week, asLocalDate("2026-12-31"), []))).toBe(0);
+  });
+});
+
+describe("exerciseSummary", () => {
+  it("lists up to two names and counts the rest", () => {
+    expect(exerciseSummary([])).toBe("No exercises yet");
+    expect(exerciseSummary(["Bench"])).toBe("Bench");
+    expect(exerciseSummary(["Bench", "Row"])).toBe("Bench, Row");
+    expect(exerciseSummary(["Bench", "Row", "Curl", "Dip", "Fly"])).toBe("Bench, Row +3");
   });
 });
