@@ -14,6 +14,11 @@ export interface SavedSet {
   reps: number;
 }
 
+let draftRowsMade = 0;
+
+/** A key for a row with no saved Set yet. One counter for the whole page, so keys never repeat. */
+export const newDraftRowKey = () => `draft-${++draftRowsMade}`;
+
 export function initialRows(
   sets: SavedSet[],
   previous: PreviousSet[],

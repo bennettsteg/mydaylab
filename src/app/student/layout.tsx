@@ -12,7 +12,7 @@ export default async function StudentLayout({
   return (
     <div className="flex flex-1 min-w-0">
       <StudentSidebar />
-      <main className="flex min-w-0 flex-1 flex-col px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-10 md:pt-9 md:pb-10">
+      <main className="flex min-w-0 flex-1 flex-col px-4 pt-6 pb-above-tabbar md:px-10 md:pt-9 md:pb-10">
         {children}
       </main>
       <StudentMobileNav />

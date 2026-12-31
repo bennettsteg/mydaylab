@@ -6,11 +6,7 @@ import { useState } from "react";
 import { Ellipsis } from "lucide-react";
 
 import { type NavConfig, isMoreActive, isSectionActive, moreSections, phoneTabs } from "./nav";
-
-const tabClass = (active: boolean) =>
-  `relative flex flex-1 flex-col items-center gap-1 px-0.5 pt-2 pb-1.5 text-[11px] leading-none font-medium ${
-    active ? "text-highlight" : "text-muted-foreground"
-  }`;
+import { TabBar, tabClass } from "./TabBar";
 
 export function MobileNav({ config }: { config: NavConfig }) {
   const pathname = usePathname();
@@ -32,7 +28,7 @@ export function MobileNav({ config }: { config: NavConfig }) {
             id="more-sections"
             aria-label="More sections"
             className="fixed inset-x-3 z-30 flex flex-col gap-1 rounded-xl border border-border bg-popover p-2 shadow-lg"
-            style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
+            style={{ bottom: "calc(var(--tabbar-height) + 1rem + env(safe-area-inset-bottom))" }}
           >
             {moreSections(config).map((item) => {
               const active = isSectionActive(pathname, item);
@@ -66,10 +62,7 @@ export function MobileNav({ config }: { config: NavConfig }) {
         </>
       )}
 
-      <nav
-        aria-label="Sections"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-sidebar-border bg-sidebar pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
-      >
+      <TabBar label="Sections">
         {phoneTabs(config).map((item) => {
           const active = isSectionActive(pathname, item);
           const Icon = item.icon;
@@ -96,7 +89,7 @@ export function MobileNav({ config }: { config: NavConfig }) {
           <Ellipsis className="size-5" />
           <span className="w-full truncate text-center">More</span>
         </button>
-      </nav>
+      </TabBar>
     </div>
   );
 }

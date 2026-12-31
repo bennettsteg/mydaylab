@@ -11,14 +11,6 @@ import {
 
 import type { NavConfig } from "@/components/layout/nav";
 
-/**
- * The logging screen (`/fitness/log/<id>`) has its own pinned bar, so the tab bar steps aside there
- * on a phone. The Log page itself (`/fitness/log`) keeps it.
- */
-export function isLoggingScreen(pathname: string | null): boolean {
-  return pathname !== null && /^\/fitness\/log\/[^/]+\/?$/.test(pathname);
-}
-
 export const fitnessNav: NavConfig = {
   brand: { name: "Fitness", icon: Dumbbell },
   sections: [

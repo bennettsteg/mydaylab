@@ -9,13 +9,17 @@ export default async function FitnessLayout({
 }) {
   await requireSignedIn();
 
+  // A screen that contains `data-focus-screen` (the logging screen) owns the whole phone: the tab
+  // bar and this padding step aside for it, and it draws its own header and bottom bar.
   return (
-    <div className="fitness-theme flex min-w-0 flex-1 bg-background text-foreground">
+    <div className="group/shell fitness-theme flex min-w-0 flex-1 bg-background text-foreground">
       <FitnessSidebar />
-      <main className="flex min-w-0 flex-1 flex-col px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-10 md:pt-9 md:pb-10">
+      <main className="flex min-w-0 flex-1 flex-col px-4 pt-6 pb-above-tabbar group-has-[[data-focus-screen]]/shell:max-md:p-0 md:px-10 md:pt-9 md:pb-10">
         {children}
       </main>
-      <FitnessMobileNav />
+      <div className="group-has-[[data-focus-screen]]/shell:hidden">
+        <FitnessMobileNav />
+      </div>
     </div>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { PreviousSet } from "@/lib/fitness/logs/prefill";
 import {
   addRow,
-  initialRows,
+  newDraftRowKey,
   removeRow,
   rowToSetInput,
   tickedCount,
@@ -24,13 +24,11 @@ interface ExerciseCardProps {
   logId: string;
   exercise: LogExerciseDetail;
   previous: PreviousSet[];
+  /** The rows belong to the screen, which totals them for its header. */
+  rows: SetRow[];
+  onRowsChange: (update: (rows: SetRow[]) => SetRow[]) => void;
   onRemoveExercise: () => void;
-  /** Reports the ticked and total set rows, so the screen can show whole-workout progress. */
-  onCounts: (exerciseId: string, ticked: number, total: number) => void;
 }
-
-let draftRowsMade = 0;
-const newDraftRowKey = () => `draft-${++draftRowsMade}`;
 
 const headerClass = "text-center text-xs font-medium uppercase text-muted-foreground";
 
@@ -38,12 +36,10 @@ export function ExerciseCard({
   logId,
   exercise,
   previous,
+  rows,
+  onRowsChange: setRows,
   onRemoveExercise,
-  onCounts,
 }: ExerciseCardProps) {
-  const [rows, setRows] = useState<SetRow[]>(() =>
-    initialRows(exercise.sets, previous, newDraftRowKey),
-  );
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -106,11 +102,6 @@ export function ExerciseCard({
   }
 
   const done = tickedCount(rows);
-  const total = rows.length;
-
-  useEffect(() => {
-    onCounts(exercise.exerciseId, done, total);
-  }, [exercise.exerciseId, done, total, onCounts]);
 
   return (
     <section
@@ -121,14 +112,13 @@ export function ExerciseCard({
         <div className="min-w-0">
           <h2 className="truncate text-lg font-bold">{exercise.name}</h2>
           <p className="text-xs text-muted-foreground">
-            {unitLabel(exercise.unit)} · {done} of {total} done
+            {unitLabel(exercise.unit)} · {done} of {rows.length} done
           </p>
         </div>
         <Button
           type="button"
-          size="icon-lg"
+          size="icon-touch"
           variant="ghost"
-          className="size-11"
           aria-label={`Remove ${exercise.name} from this workout log`}
           onClick={onRemoveExercise}
         >
@@ -138,10 +128,7 @@ export function ExerciseCard({
 
       <div className={SET_GRID} aria-hidden>
         <span className={headerClass}>Set</span>
-        <span className={headerClass}>
-          <span className="min-[360px]:hidden">Prev</span>
-          <span className="max-[359px]:hidden">Previous</span>
-        </span>
+        <span className={headerClass}>Prev</span>
         <span className={headerClass}>{unitLabel(exercise.unit)}</span>
         <span className={headerClass}>Reps</span>
         <span />
@@ -167,7 +154,8 @@ export function ExerciseCard({
       <Button
         type="button"
         variant="ghost"
-        className="h-11 text-sm font-semibold text-highlight"
+        size="touch"
+        className="font-semibold text-highlight"
         onClick={() => setRows((r) => addRow(r, newDraftRowKey()))}
       >
         <Plus data-icon="inline-start" />

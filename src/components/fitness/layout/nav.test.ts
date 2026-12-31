@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isSectionActive } from "@/components/layout/nav";
 
-import { fitnessNav, isLoggingScreen } from "./nav";
+import { fitnessNav } from "./nav";
 
 const [dashboard, ...others] = fitnessNav.sections;
 
@@ -20,17 +20,5 @@ describe("the Fitness nav", () => {
       expect(isSectionActive(`${section.href}/abc`, section)).toBe(true);
       expect(isSectionActive("/fitness", section)).toBe(false);
     }
-  });
-});
-
-describe("isLoggingScreen", () => {
-  it("is true on one workout log's page and nowhere else", () => {
-    expect(isLoggingScreen("/fitness/log/abc123")).toBe(true);
-    expect(isLoggingScreen("/fitness/log/abc123/")).toBe(true);
-    expect(isLoggingScreen("/fitness/log")).toBe(false);
-    expect(isLoggingScreen("/fitness")).toBe(false);
-    expect(isLoggingScreen("/fitness/progress")).toBe(false);
-    expect(isLoggingScreen("/student/log/abc123")).toBe(false);
-    expect(isLoggingScreen(null)).toBe(false);
   });
 });

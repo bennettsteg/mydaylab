@@ -21,7 +21,6 @@ export interface LastWorkout {
 export interface StartableWorkout {
   id: string;
   name: string;
-  exerciseCount: number;
   /** The first Exercise names, then "+N". */
   summary: string;
   /** When a Log with Sets was last made from it ("3 days ago"); null if never. */
@@ -32,13 +31,11 @@ export interface FitnessDashboard {
   today: LocalDate;
   timeZone: string;
   lastWorkout: LastWorkout | null;
-  weekCount: number;
   /** The current Monday-to-Sunday week, one entry per day. */
   weekDays: WeekDot[];
   /** The Account's Workouts, by name. */
   workouts: StartableWorkout[];
   hasActiveExercises: boolean;
-  hasWorkouts: boolean;
 }
 
 export async function getFitnessDashboard(
@@ -101,7 +98,6 @@ export async function getFitnessDashboard(
     return {
       id: workout.id,
       name: workout.name,
-      exerciseCount: workout.exercises.length,
       summary: exerciseSummary(workout.exercises.map((exercise) => exercise.name)),
       lastDoneLabel: done ? daysAgoLabel(daysSince(done, today)) : null,
     };
@@ -111,7 +107,6 @@ export async function getFitnessDashboard(
     today,
     timeZone: timezone,
     lastWorkout,
-    weekCount: weekLogs.length,
     weekDays: weekDots(
       week,
       today,
@@ -119,6 +114,5 @@ export async function getFitnessDashboard(
     ),
     workouts,
     hasActiveExercises: activeExerciseCount > 0,
-    hasWorkouts: workouts.length > 0,
   };
 }

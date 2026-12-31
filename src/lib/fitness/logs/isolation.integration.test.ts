@@ -5,6 +5,7 @@ import FitnessLogPage from "@/app/fitness/log/page";
 import FitnessLogDetailPage from "@/app/fitness/log/[logId]/page";
 import { prisma } from "@/lib/db";
 import { asId, type Id } from "@/lib/ids";
+import { logsInWeek } from "@/lib/fitness/dashboard/dates";
 import { getFitnessDashboard } from "@/lib/fitness/dashboard/store";
 import { getLogDay, getLogMonth } from "@/lib/fitness/calendar/store";
 import { deleteExercise, updateExercise } from "@/lib/fitness/exercises/store";
@@ -415,7 +416,8 @@ describe("what the Fitness Dashboard shows", () => {
     await prisma.fitnessWorkoutLog.update({ where: { id: aLog }, data: { workoutId: aWorkout.id } });
     const now = new Date("2026-12-20T18:00:00Z");
     const mine = await getFitnessDashboard(B, now);
-    expect(mine).toMatchObject({ hasActiveExercises: true, hasWorkouts: true, weekCount: 1 });
+    expect(mine.hasActiveExercises).toBe(true);
+    expect(logsInWeek(mine.weekDays)).toBe(1);
     expect(mine.lastWorkout).toMatchObject({ id: bLog, exerciseNames: ["Bravo Press"] });
     expect(mine.workouts.map((workout) => workout.name)).toEqual(["Bravo day"]);
     expect(mine.workouts[0].lastDoneLabel).toBeNull();
@@ -424,13 +426,9 @@ describe("what the Fitness Dashboard shows", () => {
     await prisma.fitnessWorkoutLog.deleteMany({ where: { userId: B } });
     await prisma.fitnessWorkout.deleteMany({ where: { userId: B } });
     await prisma.fitnessExercise.deleteMany({ where: { userId: B } });
-    expect(await getFitnessDashboard(B, now)).toMatchObject({
-      lastWorkout: null,
-      weekCount: 0,
-      hasActiveExercises: false,
-      hasWorkouts: false,
-    });
-    expect(await getFitnessDashboard(B, now)).toMatchObject({ workouts: [] });
+    const empty = await getFitnessDashboard(B, now);
+    expect(empty).toMatchObject({ lastWorkout: null, workouts: [], hasActiveExercises: false });
+    expect(logsInWeek(empty.weekDays)).toBe(0);
     const theirs = await getFitnessDashboard(A, now);
     expect(theirs.lastWorkout).toMatchObject({ id: aLog });
     expect(theirs.workouts).toMatchObject([{ id: aWorkout.id, name: "Alpha day" }]);

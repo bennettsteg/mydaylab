@@ -10,6 +10,21 @@ const DAYS_IN_WEEK = 7;
 
 const daysSinceMonday = (day: LocalDate) => (utcMidnightOf(day).getUTCDay() + 6) % DAYS_IN_WEEK;
 
+export const WEEKDAY_NAMES = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
+/** The weekday name of a plain day, with no time zone maths. */
+export function weekdayName(day: LocalDate): string {
+  return WEEKDAY_NAMES[daysSinceMonday(day)];
+}
+
 export function weekContaining(day: LocalDate): Week {
   const start = addDays(day, -daysSinceMonday(day));
   return { start, end: addDays(start, DAYS_IN_WEEK - 1) };

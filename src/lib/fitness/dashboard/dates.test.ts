@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { daysAgoLabel, daysSince, exerciseSummary, weekDots, weekdayName } from "./dates";
+import { daysAgoLabel, daysSince, exerciseSummary, logsInWeek, weekDots } from "./dates";
 import { asLocalDate, weekContaining } from "@/lib/time";
 
 describe("daysSince", () => {
@@ -43,10 +43,10 @@ describe("daysAgoLabel", () => {
   });
 });
 
-describe("weekDots", () => {
-  const week = weekContaining(asLocalDate("2026-12-31"));
+const week = weekContaining(asLocalDate("2026-12-31"));
 
-  it("lists Monday to Sunday with their letters and the days marked", () => {
+describe("weekDots", () => {
+  it("lists Monday to Sunday with their names and the days marked", () => {
     const dots = weekDots(week, asLocalDate("2026-12-31"), []);
     expect(dots.map((d) => d.date)).toEqual([
       "2026-12-28",
@@ -57,7 +57,7 @@ describe("weekDots", () => {
       "2027-01-02",
       "2027-01-03",
     ]);
-    expect(dots.map((d) => d.letter).join("")).toBe("MTWTFSS");
+    expect(dots.map((d) => d.weekday)[0]).toBe("Monday");
     expect(dots.map((d) => d.weekday)[6]).toBe("Sunday");
     expect(dots.filter((d) => d.isToday).map((d) => d.date)).toEqual(["2026-12-31"]);
   });
@@ -70,11 +70,11 @@ describe("weekDots", () => {
   });
 });
 
-describe("weekdayName", () => {
-  it("names the day of a plain date, whatever the server's own zone", () => {
-    expect(weekdayName(asLocalDate("2026-12-31"))).toBe("Thursday");
-    expect(weekdayName(asLocalDate("2026-12-28"))).toBe("Monday");
-    expect(weekdayName(asLocalDate("2027-01-03"))).toBe("Sunday");
+describe("logsInWeek", () => {
+  it("totals the Logs over the week", () => {
+    const logs = [asLocalDate("2026-12-28"), asLocalDate("2026-12-29"), asLocalDate("2026-12-29")];
+    expect(logsInWeek(weekDots(week, asLocalDate("2026-12-31"), logs))).toBe(3);
+    expect(logsInWeek(weekDots(week, asLocalDate("2026-12-31"), []))).toBe(0);
   });
 });
 
